@@ -186,6 +186,24 @@ make install-moonlab
 See [the website](https://miracle-wm-org.github.io/moonswing/start/moonlab/) for what it
 shares with the shell.
 
+## Moonsettings, the settings on their own
+
+Every setting — the machine's (network, Bluetooth, displays, audio, keyboard, power,
+default apps, accounts) and the shell's own (panels, modules, theme, wallpaper, the window
+manager) — is also an app of its own, [`moonsettings/`](moonsettings/), with its own
+launcher icon: the overview's Settings tab, search and all, in a window. It edits the same
+files the shell does, and the two follow each other, so a change made in either is live in
+the other; the shell does not have to be running. The snap includes it (`moonsettings`, or
+`moonswing.moonsettings`); from source, `make install` installs it beside the shell, or on
+its own:
+
+```sh
+make install-moonsettings
+```
+
+Name a page to open it there: `moonsettings audio`, `moonsettings shell Wallpaper`. See
+[the website](https://miracle-wm-org.github.io/moonswing/start/moonsettings/) for more.
+
 ## Running in development
 
 ```sh
