@@ -16,8 +16,8 @@
 # starting at once each leave a whole one.
 #
 # The variable is inherited by everything either starts, which is all the
-# host's; the shell's lib/host_process.dart and Moonkan's
-# lib/app/host_environment.dart take it back off for them, as they do the
+# host's; the shell's lib/host_process.dart and moonswing_host's
+# standalone/host_environment.dart (Moonkan's) take it back off for them, as they do the
 # staged LD_LIBRARY_PATH entries. A failed generation exports nothing and
 # leaves the process as it was rather than with no loaders at all.
 #

@@ -15,11 +15,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:moonkan/host/hover_region.dart';
-import 'package:moonkan/host/kanban_controls.dart';
-import 'package:moonkan/host/kanban_glyph.dart';
-import 'package:moonkan/host/kanban_host.dart';
-import 'package:moonkan/host/kanban_style.dart';
+import 'package:moonswing_host/moonswing_host.dart';
 import 'package:moonkan/todo/todo_backup_panel.dart';
 import 'package:moonkan/todo/todo_caldav_sync.dart';
 import 'package:moonkan/todo/todo_checklist.dart';
@@ -115,17 +111,17 @@ class TodoBoard extends StatefulWidget {
   final TodoCalDavSync? sync;
 
   /// Opens wherever CalDAV accounts are signed in to. The overview passes its
-  /// own tab switch; the default is the host's [KanbanHost.openAccounts].
+  /// own tab switch; the default is the host's [MoonswingHost.openAccountSettings].
   final VoidCallback? onOpenAccounts;
 
   /// What a click on a link in a card's title or body does with its address.
-  /// The host's [KanbanHost.openUri] by default; a widget test records it
+  /// The host's [MoonswingHost.openUri] by default; a widget test records it
   /// instead.
   final ValueChanged<String>? onOpenLink;
 
-  /// How a card menu's copy copies: the host's [KanbanHost.copyText] by
+  /// How a card menu's copy copies: the host's [MoonswingHost.copyText] by
   /// default; a widget test records instead of forking `wl-copy`.
-  final Future<KanbanCopyResult> Function(String text)? copy;
+  final Future<MoonswingCopyResult> Function(String text)? copy;
 
   @override
   State<TodoBoard> createState() => _TodoBoardState();
@@ -136,7 +132,7 @@ class _TodoBoardState extends State<TodoBoard> {
   late final TodoCalDavSync? _sync = widget.sync;
 
   /// The embedding, read once: a host is fixed for the life of a window.
-  late final KanbanHost _host = KanbanHost.of(context);
+  late final MoonswingHost _host = MoonswingHost.of(context);
 
   void _openLink(String url) {
     final open = widget.onOpenLink;
@@ -183,7 +179,7 @@ class _TodoBoardState extends State<TodoBoard> {
 
   /// Null where the embedding has nowhere to sign in.
   late final VoidCallback? _openAccounts =
-      widget.onOpenAccounts ?? _host.openAccounts;
+      widget.onOpenAccounts ?? _host.openAccountSettings;
 
   /// Whether the backups card is open. A notifier for [_editing]'s reason.
   final ValueNotifier<bool> _backups = ValueNotifier(false);
@@ -313,16 +309,17 @@ class _TodoBoardState extends State<TodoBoard> {
     final result = await copy(text);
     if (!mounted) return;
     _copyError.value = switch (result) {
-      KanbanCopyResult.copied => null,
-      KanbanCopyResult.unavailable =>
+      MoonswingCopyResult.copied => null,
+      MoonswingCopyResult.unavailable =>
         'Install ${_host.copyToolPackage} to copy from a card.',
-      KanbanCopyResult.failed => '${_host.copyToolCommand} could not copy it.',
+      MoonswingCopyResult.failed =>
+        '${_host.copyToolCommand} could not copy it.',
     };
   }
 
   Widget _buildSearchField(BuildContext context) => SizedBox(
     width: kTodoSearchWidth,
-    child: KanbanSearchField(
+    child: MoonswingSearchField(
       controller: _searchText,
       focusNode: _searchFocus,
       hint: 'Search todos',
@@ -411,19 +408,19 @@ class _TodoBoardState extends State<TodoBoard> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     return Directionality(
       textDirection: TextDirection.ltr,
       // Whatever the embedding has to supply for fields and keys to work: the
       // shell has no WidgetsApp above any window, so its host adds the
       // editing shortcuts, Tab between the editor's fields, and opaque popups
       // for the editor's dropdowns, which float over dense text.
-      child: _host.wrapBoard(
+      child: _host.wrapSurface(
         context,
         DefaultTextStyle(
           style: TextStyle(
             fontFamily: theme.fontFamily,
-            fontSize: KanbanFontSizes.body,
+            fontSize: MoonswingFontSizes.body,
             color: theme.popupForeground,
           ),
           // Hears every key the fields inside let through. Not autofocused:
@@ -494,7 +491,7 @@ class _TodoPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     return Stack(
       key: layersKey,
       children: [
@@ -589,7 +586,7 @@ class _TodoPanel extends StatelessWidget {
     );
   }
 
-  Widget _buildBoard(BuildContext context, KanbanStyle theme) {
+  Widget _buildBoard(BuildContext context, MoonswingStyle theme) {
     final loadError = store.loadError;
     final writeError = store.writeError;
     return Column(
@@ -609,10 +606,10 @@ class _TodoPanel extends StatelessWidget {
               ? const SizedBox.shrink()
               : Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: KanbanBanner(
+                  child: MoonswingBanner(
                     title: 'Nothing was copied',
                     message: error,
-                    action: KanbanActionButton(
+                    action: MoonswingActionButton(
                       label: 'OK',
                       compact: true,
                       onTap: () => copyError.value = null,
@@ -623,7 +620,7 @@ class _TodoPanel extends StatelessWidget {
         if (loadError != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: KanbanBanner(
+            child: MoonswingBanner(
               title: 'The todo list could not be read',
               message:
                   '$loadError\nNothing will be saved over it until it reads '
@@ -633,13 +630,13 @@ class _TodoPanel extends StatelessWidget {
               action: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  KanbanActionButton(
+                  MoonswingActionButton(
                     label: 'Backups…',
                     compact: true,
                     onTap: () => backups.value = true,
                   ),
                   const SizedBox(width: 8),
-                  KanbanActionButton(
+                  MoonswingActionButton(
                     label: 'Retry',
                     compact: true,
                     onTap: store.retry,
@@ -651,12 +648,12 @@ class _TodoPanel extends StatelessWidget {
         else if (store.recoveryNotice case final notice?)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: KanbanBanner(
+            child: MoonswingBanner(
               title: 'The board was restored from its backup',
               message:
                   '$notice\nAnything changed after that backup was written is '
                   'not on the board.',
-              action: KanbanActionButton(
+              action: MoonswingActionButton(
                 label: 'OK',
                 compact: true,
                 onTap: store.dismissRecoveryNotice,
@@ -666,10 +663,10 @@ class _TodoPanel extends StatelessWidget {
         else if (writeError != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: KanbanBanner(
+            child: MoonswingBanner(
               title: 'Changes are not being saved',
               message: writeError,
-              action: KanbanActionButton(
+              action: MoonswingActionButton(
                 label: 'Retry',
                 compact: true,
                 onTap: store.flush,
@@ -678,7 +675,7 @@ class _TodoPanel extends StatelessWidget {
           ),
         Expanded(
           child: !store.loaded
-              ? const Center(child: KanbanLoadingIndicator(size: 24))
+              ? const Center(child: MoonswingLoadingIndicator(size: 24))
               : Padding(
                   padding: const EdgeInsets.all(12),
                   child: Row(
@@ -736,7 +733,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     return Padding(
       // No title, icon or close button: the overview's tab strip above says
       // where this is and carries the one ✕, so the row is the search and the
@@ -750,7 +747,7 @@ class _Header extends StatelessWidget {
             Text(
               _describeMatches(search.matches?.length ?? 0),
               style: TextStyle(
-                fontSize: KanbanFontSizes.secondary,
+                fontSize: MoonswingFontSizes.secondary,
                 color: theme.popupForeground.withValues(alpha: 0.6),
               ),
             ),
@@ -761,9 +758,9 @@ class _Header extends StatelessWidget {
                   'Standup summaries: what was finished, started and still to '
                   'do since the last one',
               onTap: onStandup,
-              builder: (color) => KanbanIcon(
-                KanbanGlyph.bullhorn,
-                size: KanbanFontSizes.body,
+              builder: (color) => MoonswingIcon(
+                MoonswingGlyph.bullhorn,
+                size: MoonswingFontSizes.body,
                 color: color,
               ),
             ),
@@ -772,9 +769,9 @@ class _Header extends StatelessWidget {
           _HeaderButton(
             tooltip: 'Backups',
             onTap: onBackups,
-            builder: (color) => KanbanIcon(
-              KanbanGlyph.upload,
-              size: KanbanFontSizes.body,
+            builder: (color) => MoonswingIcon(
+              MoonswingGlyph.upload,
+              size: MoonswingFontSizes.body,
               color: color,
             ),
           ),
@@ -800,16 +797,16 @@ class _HeaderButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
-    return KanbanTooltip(
+    final theme = MoonswingStyle.of(context);
+    return MoonswingTooltip(
       message: tooltip,
-      child: KanbanHoverRegion(
+      child: MoonswingHoverRegion(
         onTap: onTap,
         builder: (context, hovered) => Container(
           width: 32,
           height: 32,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(KanbanRadii.control),
+            borderRadius: BorderRadius.circular(MoonswingRadii.control),
             color: hovered ? theme.surfaceHover : const Color(0x00000000),
           ),
           child: Center(
@@ -867,7 +864,7 @@ class _ColumnView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final editable = store.editable;
     // The column itself takes whatever lands below its last card (or on an
     // empty column), and puts it at the bottom. A card's own target sits
@@ -882,7 +879,7 @@ class _ColumnView extends StatelessWidget {
             color: hovering
                 ? theme.accent.withValues(alpha: 0.10)
                 : theme.controlSurface.atMostAlpha(0.5),
-            borderRadius: BorderRadius.circular(KanbanRadii.card),
+            borderRadius: BorderRadius.circular(MoonswingRadii.card),
             border: Border.all(color: hovering ? theme.accent : theme.divider),
           ),
           child: Column(
@@ -898,7 +895,7 @@ class _ColumnView extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: KanbanFontSizes.label,
+                          fontSize: MoonswingFontSizes.label,
                           fontWeight: FontWeight.w600,
                           color: theme.popupForeground,
                         ),
@@ -907,15 +904,15 @@ class _ColumnView extends StatelessWidget {
                     Text(
                       '${items.length}',
                       style: TextStyle(
-                        fontSize: KanbanFontSizes.secondary,
+                        fontSize: MoonswingFontSizes.secondary,
                         color: theme.popupForeground.withValues(alpha: 0.55),
                       ),
                     ),
                     const SizedBox(width: 4),
                     // An add button goes at the top right of the collection
                     // it adds to.
-                    KanbanIconButton(
-                      icon: KanbanGlyph.add,
+                    MoonswingIconButton(
+                      icon: MoonswingGlyph.add,
                       enabled: editable,
                       onTap: onAdd,
                       tooltip: 'Add a card to ${column.label}',
@@ -934,7 +931,7 @@ class _ColumnView extends StatelessWidget {
                               ? 'Drop a card here'
                               : '',
                           style: TextStyle(
-                            fontSize: KanbanFontSizes.secondary,
+                            fontSize: MoonswingFontSizes.secondary,
                             color: theme.popupForeground.withValues(
                               alpha: 0.35,
                             ),
@@ -1076,28 +1073,30 @@ class _DayHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final dim = theme.popupForeground.withValues(alpha: 0.6);
     // Its own layer, for a card's reason: the hover tint repaints the heading.
     return RepaintBoundary(
-      child: KanbanHoverRegion(
+      child: MoonswingHoverRegion(
         onTap: onTap,
         builder: (context, hovered) => Container(
           constraints: const BoxConstraints(
-            minHeight: KanbanSizes.minTapTarget + 4,
+            minHeight: MoonswingSizes.minTapTarget + 4,
           ),
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
             color: hovered ? theme.surfaceHover : const Color(0x00000000),
-            borderRadius: BorderRadius.circular(KanbanRadii.control),
+            borderRadius: BorderRadius.circular(MoonswingRadii.control),
           ),
           child: Row(
             children: [
               SizedBox(
                 width: 14,
-                child: KanbanIcon(
-                  open ? KanbanGlyph.chevronDown : KanbanGlyph.chevronRight,
-                  size: KanbanFontSizes.caption,
+                child: MoonswingIcon(
+                  open
+                      ? MoonswingGlyph.chevronDown
+                      : MoonswingGlyph.chevronRight,
+                  size: MoonswingFontSizes.caption,
                   color: dim,
                 ),
               ),
@@ -1108,7 +1107,7 @@ class _DayHeading extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: KanbanFontSizes.secondary,
+                    fontSize: MoonswingFontSizes.secondary,
                     fontWeight: FontWeight.w600,
                     color: theme.popupForeground.withValues(
                       alpha: hovered ? 0.9 : 0.75,
@@ -1118,7 +1117,10 @@ class _DayHeading extends StatelessWidget {
               ),
               Text(
                 '$count',
-                style: TextStyle(fontSize: KanbanFontSizes.caption, color: dim),
+                style: TextStyle(
+                  fontSize: MoonswingFontSizes.caption,
+                  color: dim,
+                ),
               ),
             ],
           ),
@@ -1157,7 +1159,7 @@ class _DraggableCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final face = _CardFace(
       item: item,
       today: store.now,
@@ -1169,10 +1171,10 @@ class _DraggableCard extends StatelessWidget {
     // The whole title once the pointer has rested on the card, since the face
     // cuts a long one off at two lines. Inside the drag: a press hides it, so
     // it never rides along with a card being carried.
-    final card = KanbanTooltip(
+    final card = MoonswingTooltip(
       message: title.isEmpty ? null : title,
       delay: kTodoCardTooltipDelay,
-      child: KanbanHoverRegion(
+      child: MoonswingHoverRegion(
         onTap: () => _open(context),
         onSecondaryTapDown: (details) => onMenu(item, details.globalPosition),
         builder: (context, hovered) =>
@@ -1246,7 +1248,7 @@ class _DraggableCard extends StatelessWidget {
 /// the theme's accent, the way the calendar overlay draws the same event. Null
 /// for a card the user made.
 @visibleForTesting
-Color? calendarCardColor(TodoItem item, KanbanStyle theme) {
+Color? calendarCardColor(TodoItem item, MoonswingStyle theme) {
   final external = item.external;
   if (external == null) return null;
   final hex = external.color;
@@ -1283,7 +1285,7 @@ class _CardChrome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     const padding = EdgeInsets.fromLTRB(10, 8, 10, 8);
     final stripe = this.stripe;
     return Container(
@@ -1297,7 +1299,7 @@ class _CardChrome extends StatelessWidget {
                 theme.opaqueFill,
               )
             : theme.opaqueFill,
-        borderRadius: BorderRadius.circular(KanbanRadii.control),
+        borderRadius: BorderRadius.circular(MoonswingRadii.control),
         border: Border.all(color: hovered ? theme.accent : theme.divider),
         boxShadow: lifted
             ? [
@@ -1356,7 +1358,7 @@ class _StripePainter extends BoxPainter {
     final size = configuration.size;
     if (size == null) return;
     // Inside the 1px border, so the inner radius is one less than the card's.
-    const inner = Radius.circular(KanbanRadii.control - 1);
+    const inner = Radius.circular(MoonswingRadii.control - 1);
     final rect = Rect.fromLTWH(
       offset.dx + 1,
       offset.dy + 1,
@@ -1377,7 +1379,7 @@ class _StripePainter extends BoxPainter {
 /// and not the card, because the text's recognizer sits deeper than the card's
 /// and so wins the tap. A link to a GitHub issue or pull request is drawn as a
 /// chip carrying its title and state instead, while there is a GitHub account
-/// to read it as — where the host has chips to offer ([KanbanLinkChips]); the
+/// to read it as — where the host has chips to offer ([MoonswingLinkChips]); the
 /// card then listens to them for the account coming and going, and nothing
 /// else.
 class _CardFace extends StatefulWidget {
@@ -1445,7 +1447,7 @@ class _CardFaceState extends State<_CardFace> {
     final titleLinks = findLinks(title);
     final bodyLinks = findLinks(body);
     _forgetAllBut([...titleLinks, ...bodyLinks]);
-    final linkChips = KanbanHost.of(context).linkChips(context);
+    final linkChips = MoonswingHost.of(context).linkChips(context);
     if (linkChips == null ||
         ![...titleLinks, ...bodyLinks].any((l) => linkChips.handles(l.url))) {
       return _face(
@@ -1479,11 +1481,11 @@ class _CardFaceState extends State<_CardFace> {
     List<TodoCheckItem> checklist,
     List<TodoLink> titleLinks,
     List<TodoLink> bodyLinks,
-    KanbanLinkChips? linkChips,
+    MoonswingLinkChips? linkChips,
   ) {
     final item = widget.item;
     final terms = widget.terms;
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final dim = theme.popupForeground.withValues(alpha: 0.6);
     final due = item.due;
     final recurrence = item.recurrence;
@@ -1498,10 +1500,12 @@ class _CardFaceState extends State<_CardFace> {
     );
     final chips = linkChips != null && linkChips.enabled ? linkChips : null;
     final expanded = widget.expanded;
-    final titleSize = expanded ? KanbanFontSizes.title : KanbanFontSizes.body;
+    final titleSize = expanded
+        ? MoonswingFontSizes.title
+        : MoonswingFontSizes.body;
     final bodySize = expanded
-        ? KanbanFontSizes.body
-        : KanbanFontSizes.secondary;
+        ? MoonswingFontSizes.body
+        : MoonswingFontSizes.secondary;
     List<InlineSpan> spans(String text, List<TodoLink> links, double size) =>
         highlightMatchesWithChips(
           text,
@@ -1551,16 +1555,16 @@ class _CardFaceState extends State<_CardFace> {
       children: [
         if (due != null) _DueChip(item: item, due: due, today: widget.today),
         if (recurrence != null)
-          _Fact(icon: KanbanGlyph.repeat, label: recurrence.describe()),
+          _Fact(icon: MoonswingGlyph.repeat, label: recurrence.describe()),
         if (item.external case final e?)
           _Fact(
-            icon: KanbanGlyph.calendar,
+            icon: MoonswingGlyph.calendar,
             label: e.calendar ?? 'Calendar',
             iconColor: calendarCardColor(item, theme),
           ),
         if (item.external?.link case final join? when item.column.isOpen)
           _JoinChip(onTap: () => widget.onOpenLink(join)),
-        _Fact(icon: KanbanGlyph.clock, label: formatMoment(item.movedAt)),
+        _Fact(icon: MoonswingGlyph.clock, label: formatMoment(item.movedAt)),
       ],
     );
     if (expanded) {
@@ -1612,7 +1616,7 @@ class _ChecklistBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final progress = checklistProgress(checklist);
     final complete = progress.total > 0 && progress.done == progress.total;
     final tint = complete
@@ -1639,9 +1643,9 @@ class _ChecklistBar extends StatelessWidget {
     if (!large) {
       return Row(
         children: [
-          KanbanIcon(
-            KanbanGlyph.listCheck,
-            size: KanbanFontSizes.caption - 1,
+          MoonswingIcon(
+            MoonswingGlyph.listCheck,
+            size: MoonswingFontSizes.caption - 1,
             color: tint,
           ),
           const SizedBox(width: 6),
@@ -1649,12 +1653,15 @@ class _ChecklistBar extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             '${progress.done}/${progress.total}',
-            style: TextStyle(fontSize: KanbanFontSizes.caption, color: tint),
+            style: TextStyle(fontSize: MoonswingFontSizes.caption, color: tint),
           ),
         ],
       );
     }
-    final style = TextStyle(fontSize: KanbanFontSizes.secondary, color: tint);
+    final style = TextStyle(
+      fontSize: MoonswingFontSizes.secondary,
+      color: tint,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -1692,16 +1699,16 @@ class _CheckBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
-    return KanbanHoverRegion(
+    final theme = MoonswingStyle.of(context);
+    return MoonswingHoverRegion(
       enabled: onTap != null,
       onTap: onTap,
       builder: (context, hovered) => SizedBox.square(
-        dimension: KanbanSizes.minTapTarget,
+        dimension: MoonswingSizes.minTapTarget,
         child: Center(
-          child: KanbanIcon(
-            done ? KanbanGlyph.squareCheck : KanbanGlyph.square,
-            size: KanbanFontSizes.body + 1,
+          child: MoonswingIcon(
+            done ? MoonswingGlyph.squareCheck : MoonswingGlyph.square,
+            size: MoonswingFontSizes.body + 1,
             color: done
                 ? theme.accent
                 : theme.popupForeground.withValues(alpha: hovered ? 0.9 : 0.55),
@@ -1721,19 +1728,19 @@ class _DueChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final day = dateOnly(today);
     final open = item.column.isOpen;
     final Color? color;
     if (open && due.isBefore(day)) {
-      color = kKanbanErrorColor;
+      color = kMoonswingErrorColor;
     } else if (open && due == day) {
       color = theme.accentText;
     } else {
       color = null;
     }
     return _Fact(
-      icon: KanbanGlyph.calendarDay,
+      icon: MoonswingGlyph.calendarDay,
       label: describeDueDate(due, today),
       color: color,
     );
@@ -1749,26 +1756,26 @@ class _JoinChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final chip = _Fact(
-      icon: KanbanGlyph.video,
+      icon: MoonswingGlyph.video,
       label: 'Join',
       color: theme.accentText,
     );
-    return KanbanTooltip(
+    return MoonswingTooltip(
       message: 'Join the meeting',
-      child: KanbanHoverRegion(
+      child: MoonswingHoverRegion(
         onTap: onTap,
         builder: (context, hovered) => Container(
           constraints: const BoxConstraints(
-            minHeight: KanbanSizes.minTapTarget,
+            minHeight: MoonswingSizes.minTapTarget,
           ),
           padding: const EdgeInsets.symmetric(horizontal: 6),
           decoration: BoxDecoration(
             color: hovered
                 ? theme.surfaceHover
                 : theme.accent.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(KanbanRadii.control),
+            borderRadius: BorderRadius.circular(MoonswingRadii.control),
           ),
           alignment: Alignment.center,
           child: chip,
@@ -1786,7 +1793,7 @@ class _Fact extends StatelessWidget {
     this.iconColor,
   });
 
-  final KanbanGlyph icon;
+  final MoonswingGlyph icon;
   final String label;
   final Color? color;
 
@@ -1795,14 +1802,14 @@ class _Fact extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final tint = color ?? theme.popupForeground.withValues(alpha: 0.5);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        KanbanIcon(
+        MoonswingIcon(
           icon,
-          size: KanbanFontSizes.caption - 1,
+          size: MoonswingFontSizes.caption - 1,
           color: iconColor ?? tint,
         ),
         const SizedBox(width: 4),
@@ -1811,7 +1818,7 @@ class _Fact extends StatelessWidget {
         Flexible(
           child: Text(
             label,
-            style: TextStyle(fontSize: KanbanFontSizes.caption, color: tint),
+            style: TextStyle(fontSize: MoonswingFontSizes.caption, color: tint),
           ),
         ),
       ],
@@ -1872,17 +1879,17 @@ class _CardMenuLayer extends StatelessWidget {
             // fall through to the barrier.
             child: Listener(
               behavior: HitTestBehavior.opaque,
-              child: KanbanMenuCard(
+              child: MoonswingMenuCard(
                 entries: [
-                  KanbanMenuEntry(
+                  MoonswingMenuEntry(
                     label: 'Copy title',
-                    icon: KanbanGlyph.copy,
+                    icon: MoonswingGlyph.copy,
                     enabled: title.isNotEmpty,
                     onTap: () => onCopy(title),
                   ),
-                  KanbanMenuEntry(
+                  MoonswingMenuEntry(
                     label: 'Copy description',
-                    icon: KanbanGlyph.alignLeft,
+                    icon: MoonswingGlyph.alignLeft,
                     enabled: body.isNotEmpty,
                     onTap: () => onCopy(body),
                   ),
@@ -1950,7 +1957,7 @@ String describeDueDate(DateTime due, DateTime today) {
 /// Asks before [item] is deleted, from its details or its editor.
 Future<bool> _confirmDelete(BuildContext context, TodoItem item) {
   final title = item.title.trim();
-  return showKanbanConfirm(
+  return showMoonswingConfirm(
     context,
     title: 'Delete this item?',
     message:
@@ -2109,7 +2116,7 @@ class _TodoDetails extends StatelessWidget {
     final editable = store.editable;
     final checklist = parseTodoBody(item.body).checklist;
     // The theme's popup card, as the card menu's is: the editor is the dialog.
-    return KanbanPopupCard(
+    return MoonswingPopupCard(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -2150,7 +2157,7 @@ class _TodoDetails extends StatelessWidget {
                 if (editable)
                   SizedBox(
                     width: 90,
-                    child: KanbanActionButton(
+                    child: MoonswingActionButton(
                       label: 'Delete',
                       onTap: () => _delete(context),
                     ),
@@ -2159,7 +2166,7 @@ class _TodoDetails extends StatelessWidget {
                 const Spacer(),
                 SizedBox(
                   width: 90,
-                  child: KanbanActionButton(
+                  child: MoonswingActionButton(
                     label: 'Edit',
                     primary: true,
                     enabled: editable,
@@ -2183,17 +2190,17 @@ class _ColumnBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: theme.accent.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(KanbanRadii.control),
+        borderRadius: BorderRadius.circular(MoonswingRadii.control),
       ),
       child: Text(
         column.label,
         style: TextStyle(
-          fontSize: KanbanFontSizes.caption,
+          fontSize: MoonswingFontSizes.caption,
           fontWeight: FontWeight.w600,
           color: theme.accentText,
         ),
@@ -2213,11 +2220,11 @@ class _CheckLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final text = Text(
       line.text,
       style: TextStyle(
-        fontSize: KanbanFontSizes.body,
+        fontSize: MoonswingFontSizes.body,
         color: theme.popupForeground.withValues(alpha: line.done ? 0.5 : 0.9),
         decoration: line.done ? TextDecoration.lineThrough : null,
         decorationColor: theme.popupForeground.withValues(alpha: 0.5),
@@ -2225,30 +2232,32 @@ class _CheckLine extends StatelessWidget {
     );
     // Its own layer, for a card's reason: the hover tint repaints the row.
     return RepaintBoundary(
-      child: KanbanHoverRegion(
+      child: MoonswingHoverRegion(
         enabled: onTap != null,
         onTap: onTap,
         builder: (context, hovered) => Container(
           constraints: const BoxConstraints(
-            minHeight: KanbanSizes.minTapTarget + 4,
+            minHeight: MoonswingSizes.minTapTarget + 4,
           ),
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
           decoration: BoxDecoration(
             color: hovered && onTap != null
                 ? theme.surfaceHover
                 : const Color(0x00000000),
-            borderRadius: BorderRadius.circular(KanbanRadii.control),
+            borderRadius: BorderRadius.circular(MoonswingRadii.control),
           ),
           child: Row(
             children: [
               // Drawn here rather than as a [_CheckBox], whose own click would
               // be a second target inside this one.
               SizedBox.square(
-                dimension: KanbanSizes.minTapTarget,
+                dimension: MoonswingSizes.minTapTarget,
                 child: Center(
-                  child: KanbanIcon(
-                    line.done ? KanbanGlyph.squareCheck : KanbanGlyph.square,
-                    size: KanbanFontSizes.body + 1,
+                  child: MoonswingIcon(
+                    line.done
+                        ? MoonswingGlyph.squareCheck
+                        : MoonswingGlyph.square,
+                    size: MoonswingFontSizes.body + 1,
                     color: line.done
                         ? theme.accent
                         : theme.popupForeground.withValues(
@@ -2282,7 +2291,7 @@ class _EditorLayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final id = request.id;
     final existing = id == null ? null : store.item(id);
     // The item went away under the editor (deleted from elsewhere, or a retry
@@ -2332,7 +2341,7 @@ class _DraftLine {
   final TextEditingController text;
   bool done;
 
-  /// The row's key for the life of the draft. A [KanbanTextField] seeds
+  /// The row's key for the life of the draft. A [MoonswingTextField] seeds
   /// itself once, so a row keyed by its index would keep the old text when a
   /// line above it is removed or a line is dragged past it.
   final Key key = UniqueKey();
@@ -2570,7 +2579,7 @@ class _TodoEditorState extends State<_TodoEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final existing = widget.existing;
     final draft = _validate();
     final today = dateOnly(widget.store.now);
@@ -2578,7 +2587,7 @@ class _TodoEditorState extends State<_TodoEditor> {
     return Container(
       decoration: BoxDecoration(
         color: theme.opaqueFill,
-        borderRadius: BorderRadius.circular(KanbanRadii.card),
+        borderRadius: BorderRadius.circular(MoonswingRadii.card),
         border: Border.all(color: theme.accent),
         boxShadow: [BoxShadow(color: theme.popupShadowColor, blurRadius: 24)],
       ),
@@ -2591,14 +2600,14 @@ class _TodoEditorState extends State<_TodoEditor> {
             Text(
               existing == null ? 'New item' : 'Edit item',
               style: TextStyle(
-                fontSize: KanbanFontSizes.title,
+                fontSize: MoonswingFontSizes.title,
                 fontWeight: FontWeight.w600,
                 color: theme.popupForeground,
               ),
             ),
             const SizedBox(height: 14),
             const _Label('Title'),
-            KanbanTextField(
+            MoonswingTextField(
               controller: _title,
               focusNode: _titleFocus,
               hint: 'What needs doing',
@@ -2607,7 +2616,7 @@ class _TodoEditorState extends State<_TodoEditor> {
             ),
             const SizedBox(height: 12),
             const _Label('Details'),
-            KanbanTextField(
+            MoonswingTextField(
               controller: _body,
               hint: 'Notes, links, anything else',
               maxLines: 8,
@@ -2621,7 +2630,7 @@ class _TodoEditorState extends State<_TodoEditor> {
               _ChecklistBar(checklist: checklist, large: true),
               const SizedBox(height: 8),
             ],
-            KanbanList(
+            MoonswingList(
               itemCount: _lines.length,
               itemKey: (i) => _lines[i].key,
               // Each row is a text field, so a drag inside one selects text;
@@ -2640,7 +2649,7 @@ class _TodoEditorState extends State<_TodoEditor> {
                   ),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: KanbanTextField(
+                    child: MoonswingTextField(
                       controller: _lines[i].text,
                       hint: 'A step',
                       onChanged: (_) {},
@@ -2648,7 +2657,7 @@ class _TodoEditorState extends State<_TodoEditor> {
                   ),
                 ],
               ),
-              adder: KanbanListAddField(
+              adder: MoonswingListAddField(
                 label: 'Add a step',
                 hint: 'Something to tick off on the way',
                 onSubmitted: _addLine,
@@ -2660,10 +2669,10 @@ class _TodoEditorState extends State<_TodoEditor> {
               alignment: Alignment.centerLeft,
               child: SizedBox(
                 width: 200,
-                child: KanbanDropdown<TodoColumn>(
+                child: MoonswingDropdown<TodoColumn>(
                   items: [
                     for (final column in TodoColumn.values)
-                      KanbanDropdownItem(value: column, label: column.label),
+                      MoonswingDropdownItem(value: column, label: column.label),
                   ],
                   selected: _column,
                   onSelected: (column) => setState(() => _column = column),
@@ -2676,14 +2685,14 @@ class _TodoEditorState extends State<_TodoEditor> {
               children: [
                 SizedBox(
                   width: 140,
-                  child: KanbanTextField(
+                  child: MoonswingTextField(
                     controller: _due,
                     hint: 'YYYY-MM-DD',
                     onChanged: (_) {},
                   ),
                 ),
                 const SizedBox(width: 4),
-                KanbanDatePickerButton(
+                MoonswingDatePickerButton(
                   selected: parsedDue,
                   today: today,
                   tooltip: 'Pick the due date',
@@ -2700,12 +2709,12 @@ class _TodoEditorState extends State<_TodoEditor> {
                         ('Tomorrow', addDays(today, 1)),
                         ('Next week', addDays(today, 7)),
                       ])
-                        KanbanOptionButton(
+                        MoonswingOptionButton(
                           label: label,
                           selected: parsedDue == day,
                           onTap: () => _due.text = formatDate(day),
                         ),
-                      KanbanOptionButton(
+                      MoonswingOptionButton(
                         label: 'None',
                         selected: _due.text.trim().isEmpty,
                         onTap: () => _due.text = '',
@@ -2719,7 +2728,7 @@ class _TodoEditorState extends State<_TodoEditor> {
             Row(
               children: [
                 const Expanded(child: _Label('Repeats', bottom: 0)),
-                KanbanToggle(
+                MoonswingToggle(
                   value: _repeats,
                   onChanged: (value) => setState(() => _repeats = value),
                 ),
@@ -2737,7 +2746,7 @@ class _TodoEditorState extends State<_TodoEditor> {
                   const Text('Every'),
                   SizedBox(
                     width: 64,
-                    child: KanbanTextField(
+                    child: MoonswingTextField(
                       controller: _every,
                       inputFormatters: [
                         FilteringTextInputFormatter.digitsOnly,
@@ -2748,10 +2757,13 @@ class _TodoEditorState extends State<_TodoEditor> {
                   ),
                   SizedBox(
                     width: 120,
-                    child: KanbanDropdown<RecurrenceUnit>(
+                    child: MoonswingDropdown<RecurrenceUnit>(
                       items: [
                         for (final unit in RecurrenceUnit.values)
-                          KanbanDropdownItem(value: unit, label: unit.plural),
+                          MoonswingDropdownItem(
+                            value: unit,
+                            label: unit.plural,
+                          ),
                       ],
                       selected: _unit,
                       onSelected: (unit) => setState(() => _unit = unit),
@@ -2764,14 +2776,14 @@ class _TodoEditorState extends State<_TodoEditor> {
                       const SizedBox(width: 8),
                       SizedBox(
                         width: 130,
-                        child: KanbanTextField(
+                        child: MoonswingTextField(
                           controller: _start,
                           hint: 'YYYY-MM-DD',
                           onChanged: (_) {},
                         ),
                       ),
                       const SizedBox(width: 4),
-                      KanbanDatePickerButton(
+                      MoonswingDatePickerButton(
                         selected: parseDate(_start.text),
                         today: today,
                         tooltip: 'Pick the first scheduled day',
@@ -2791,7 +2803,7 @@ class _TodoEditorState extends State<_TodoEditor> {
                   null => '',
                 },
                 style: TextStyle(
-                  fontSize: KanbanFontSizes.secondary,
+                  fontSize: MoonswingFontSizes.secondary,
                   color: theme.popupForeground.withValues(alpha: 0.6),
                 ),
               ),
@@ -2810,14 +2822,14 @@ class _TodoEditorState extends State<_TodoEditor> {
                               ? 'Created in ${move.to.label}'
                               : '${move.from!.label} → ${move.to.label}',
                           style: const TextStyle(
-                            fontSize: KanbanFontSizes.secondary,
+                            fontSize: MoonswingFontSizes.secondary,
                           ),
                         ),
                       ),
                       Text(
                         formatMoment(move.at),
                         style: TextStyle(
-                          fontSize: KanbanFontSizes.secondary,
+                          fontSize: MoonswingFontSizes.secondary,
                           color: theme.popupForeground.withValues(alpha: 0.6),
                         ),
                       ),
@@ -2830,8 +2842,8 @@ class _TodoEditorState extends State<_TodoEditor> {
               Text(
                 draft.error!,
                 style: const TextStyle(
-                  fontSize: KanbanFontSizes.secondary,
-                  color: kKanbanErrorColor,
+                  fontSize: MoonswingFontSizes.secondary,
+                  color: kMoonswingErrorColor,
                 ),
               ),
             ],
@@ -2841,12 +2853,15 @@ class _TodoEditorState extends State<_TodoEditor> {
                 if (existing != null)
                   SizedBox(
                     width: 90,
-                    child: KanbanActionButton(label: 'Delete', onTap: _delete),
+                    child: MoonswingActionButton(
+                      label: 'Delete',
+                      onTap: _delete,
+                    ),
                   ),
                 const Spacer(),
                 SizedBox(
                   width: 90,
-                  child: KanbanActionButton(
+                  child: MoonswingActionButton(
                     label: 'Cancel',
                     onTap: widget.onDone,
                   ),
@@ -2854,7 +2869,7 @@ class _TodoEditorState extends State<_TodoEditor> {
                 const SizedBox(width: 8),
                 SizedBox(
                   width: 90,
-                  child: KanbanActionButton(
+                  child: MoonswingActionButton(
                     label: 'Save',
                     primary: true,
                     enabled: draft.error == null && widget.store.editable,
@@ -2878,13 +2893,13 @@ class _Label extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     return Padding(
       padding: EdgeInsets.only(bottom: bottom),
       child: Text(
         text,
         style: TextStyle(
-          fontSize: KanbanFontSizes.secondary,
+          fontSize: MoonswingFontSizes.secondary,
           fontWeight: FontWeight.w600,
           color: theme.popupForeground.withValues(alpha: 0.75),
         ),

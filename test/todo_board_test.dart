@@ -15,7 +15,7 @@ import 'package:moonswing/github/github_api.dart';
 import 'package:moonswing/github/github_link_store.dart';
 import 'package:moonswing/github/github_token_store.dart';
 import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/kanban/shell_kanban_host.dart';
+import 'package:moonswing/shell_host.dart';
 import 'package:moonswing/icons/shell_icon.dart';
 import 'package:moonswing/modules/todo.dart';
 import 'package:moonswing/overlay/settings/controls.dart';
@@ -24,7 +24,7 @@ import 'package:moonswing/popup.dart';
 import 'package:moonswing/popup_coordinator.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing/theme/theme_config.dart';
-import 'package:moonkan/host/kanban_host.dart';
+import 'package:moonswing_host/moonswing_host.dart';
 import 'package:moonkan/todo/todo_backup_panel.dart';
 import 'package:moonkan/todo/todo_caldav_sync.dart';
 import 'package:moonkan/todo/todo_checklist.dart';
@@ -104,7 +104,7 @@ Widget _maybeScoped(TransientHandle? board, Widget child) =>
 
 void main() {
   // The board as the shell embeds it: the shell's theme, controls and icons.
-  setUpAll(() => KanbanHost.instance = const ShellKanbanHost());
+  setUpAll(() => MoonswingHost.instance = const ShellMoonswingHost());
 
   late ValueNotifier<bool> closing;
   late DateTime now;
@@ -128,7 +128,7 @@ void main() {
     VoidCallback? onOpenAccounts,
     ValueChanged<TodoCalDavSync>? withSync,
     GithubLinkStore? githubLinks,
-    Future<KanbanCopyResult> Function(String text)? copy,
+    Future<MoonswingCopyResult> Function(String text)? copy,
     TransientHandle? board,
     bool active = true,
   }) async {
@@ -175,7 +175,7 @@ void main() {
                 sync: sync,
                 onOpenAccounts: onOpenAccounts ?? () {},
                 onOpenLink: onOpenLink ?? (_) {},
-                copy: copy ?? (_) async => KanbanCopyResult.copied,
+                copy: copy ?? (_) async => MoonswingCopyResult.copied,
               ),
             ),
           ),
@@ -234,19 +234,19 @@ void main() {
     expect(icons, containsAll([const Color(0xFFFF0000), theme.accent]));
 
     expect(
-      calendarCardColor(meeting('m', '#ff0000'), kanbanStyleOf(theme)),
+      calendarCardColor(meeting('m', '#ff0000'), moonswingStyleOf(theme)),
       const Color(0xFFFF0000),
     );
     expect(
-      calendarCardColor(meeting('n', null), kanbanStyleOf(theme)),
+      calendarCardColor(meeting('n', null), moonswingStyleOf(theme)),
       theme.accent,
     );
     expect(
-      calendarCardColor(meeting('x', 'nonsense'), kanbanStyleOf(theme)),
+      calendarCardColor(meeting('x', 'nonsense'), moonswingStyleOf(theme)),
       theme.accent,
     );
     expect(
-      calendarCardColor(_item('a', TodoColumn.todo), kanbanStyleOf(theme)),
+      calendarCardColor(_item('a', TodoColumn.todo), moonswingStyleOf(theme)),
       isNull,
     );
   });
@@ -1035,7 +1035,7 @@ void main() {
       ],
       copy: (text) async {
         copied.add(text);
-        return KanbanCopyResult.copied;
+        return MoonswingCopyResult.copied;
       },
     );
     await rightClick(tester, find.text('Ship it'));
@@ -1068,7 +1068,7 @@ void main() {
       [_item('a', TodoColumn.inbox), _item('b', TodoColumn.inProgress)],
       copy: (text) async {
         copied.add(text);
-        return KanbanCopyResult.copied;
+        return MoonswingCopyResult.copied;
       },
     );
     await rightClick(tester, find.text('Card a'));
@@ -1095,7 +1095,7 @@ void main() {
       [_item('a', TodoColumn.inbox).copyWith(body: '  ')],
       copy: (text) async {
         copied.add(text);
-        return KanbanCopyResult.copied;
+        return MoonswingCopyResult.copied;
       },
     );
     await rightClick(tester, find.text('Card a'));
@@ -1109,7 +1109,7 @@ void main() {
   ) async {
     await pump(tester, [
       _item('a', TodoColumn.inbox),
-    ], copy: (_) async => KanbanCopyResult.unavailable);
+    ], copy: (_) async => MoonswingCopyResult.unavailable);
     await rightClick(tester, find.text('Card a'));
     await tester.tap(find.text('Copy title'));
     await tester.pumpAndSettle();
@@ -1257,7 +1257,7 @@ void main() {
     );
     addTearDown(store.dispose);
     final copied = <String>[];
-    var result = KanbanCopyResult.copied;
+    var result = MoonswingCopyResult.copied;
     final opened = <String>[];
     await tester.pumpWidget(
       ThemeScope(
@@ -1334,7 +1334,7 @@ void main() {
     expect(find.textContaining('wl-clipboard'), findsNothing);
 
     // A copy that fails says why.
-    result = KanbanCopyResult.unavailable;
+    result = MoonswingCopyResult.unavailable;
     await sendCtrl(tester, LogicalKeyboardKey.keyC);
     expect(find.text('Install wl-clipboard to copy it.'), findsOneWidget);
   });

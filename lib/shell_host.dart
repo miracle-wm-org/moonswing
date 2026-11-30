@@ -1,23 +1,23 @@
-// The shell's side of the seam the todo board is embedded through.
+// The shell as a Moonswing environment: its `MoonswingHost`
+// (`packages/moonswing_host`).
 //
-// The board is the `moonkan` package's (`moonkan/lib/todo/`), shared with the
-// standalone Moonkan app, and it cannot see the shell. Everything it needs from
-// around it is asked of a `KanbanHost`, and this is the shell's: the active
-// theme as its palette, the theme's icon pack for its glyphs, the settings
-// controls for every control it is built from — `KanbanActionButton` is a
-// `SettingsActionButton`, and so on, so the Kanban tab looks exactly like every
-// other overview tab — and the shell's own ways of opening a link, copying
-// text, reaching Settings › Accounts and drawing a GitHub link as a chip.
+// A client of that package — the todo board (`moonkan`) is the first — cannot
+// see the shell, which is what lets it also run as an app of its own.
+// Everything it needs from around it is asked of the host, and this is the
+// shell's: the active theme as its palette, the theme's icon pack for its
+// glyphs, the settings controls for every control it is built from —
+// `MoonswingActionButton` is a `SettingsActionButton`, and so on, so an
+// embedded client looks exactly like the shell's own surfaces — and the
+// shell's own ways of opening a link, copying text, reaching Settings ›
+// Accounts, drawing a GitHub link as a chip and posting a notification.
 //
-// `KanbanHost.instance` is set to this in `main()`, so a board pumped without a
-// `KanbanHostScope` above it (a test, a surface added later) still finds it.
+// `MoonswingHost.instance` is set to this in `main()`, so a client pumped
+// without a `MoonswingHostScope` above it (a test, a surface added later)
+// still finds it.
 
 import 'package:flutter/widgets.dart';
 
-import 'package:moonkan/host/kanban_controls.dart';
-import 'package:moonkan/host/kanban_glyph.dart';
-import 'package:moonkan/host/kanban_host.dart';
-import 'package:moonkan/host/kanban_style.dart';
+import 'package:moonswing_host/moonswing_host.dart';
 import 'package:moonswing/accounts/accounts_scope.dart';
 import 'package:moonswing/app_info.dart' show openUriWithDefault;
 import 'package:moonswing/desktop/desktop_menu.dart';
@@ -28,6 +28,7 @@ import 'package:moonswing/github/github_links.dart';
 import 'package:moonswing/icons/shell_glyph.dart';
 import 'package:moonswing/icons/shell_icon.dart';
 import 'package:moonswing/loading_indicator.dart';
+import 'package:moonswing/notification_service.dart';
 import 'package:moonswing/overlay/settings/controls.dart';
 import 'package:moonswing/overlay/settings_route.dart';
 import 'package:moonswing/overlay_search_field.dart';
@@ -39,7 +40,7 @@ import 'package:moonswing/tab_focus_traversal.dart';
 import 'package:moonswing/theme/theme_config.dart';
 
 /// The board's palette, from the shell theme it is drawn in.
-KanbanStyle kanbanStyleOf(ThemeConfig theme) => KanbanStyle(
+MoonswingStyle moonswingStyleOf(ThemeConfig theme) => MoonswingStyle(
   accent: theme.accent,
   accentText: theme.accentText,
   popupBackground: theme.popupBackground,
@@ -54,38 +55,38 @@ KanbanStyle kanbanStyleOf(ThemeConfig theme) => KanbanStyle(
 
 /// The shell glyph each board glyph is drawn as: the member of the same name.
 /// `test/kanban_host_test.dart` pins that every board glyph has one.
-final Map<KanbanGlyph, ShellGlyph> kShellGlyphOfKanban = {
-  for (final glyph in KanbanGlyph.values)
+final Map<MoonswingGlyph, ShellGlyph> kShellGlyphOf = {
+  for (final glyph in MoonswingGlyph.values)
     glyph: ShellGlyph.values.byName(glyph.name),
 };
 
-class ShellKanbanHost extends KanbanHost {
-  const ShellKanbanHost();
+class ShellMoonswingHost extends MoonswingHost {
+  const ShellMoonswingHost();
 
   @override
-  KanbanStyle style(BuildContext context) =>
-      kanbanStyleOf(ThemeScope.of(context));
+  MoonswingStyle style(BuildContext context) =>
+      moonswingStyleOf(ThemeScope.of(context));
 
   @override
   Widget icon(
     BuildContext context,
-    KanbanGlyph glyph, {
+    MoonswingGlyph glyph, {
     required double size,
     Color? color,
-  }) => ShellIcon(kShellGlyphOfKanban[glyph]!, size: size, color: color);
+  }) => ShellIcon(kShellGlyphOf[glyph]!, size: size, color: color);
 
   /// No `WidgetsApp` is above any shell window, so the editing keys a text
   /// field needs are supplied here, as the settings overlay does, and so is
   /// Tab between the editor's fields; and popups are opaque, for the settings
   /// overlay's reason — the editor's dropdowns float over dense text.
   @override
-  Widget wrapBoard(BuildContext context, Widget board) =>
+  Widget wrapSurface(BuildContext context, Widget surface) =>
       DefaultTextEditingShortcuts(
-        child: TabFocusTraversal(child: OpaquePopupScope(child: board)),
+        child: TabFocusTraversal(child: OpaquePopupScope(child: surface)),
       );
 
   @override
-  Widget actionButton(BuildContext context, KanbanActionButton spec) =>
+  Widget actionButton(BuildContext context, MoonswingActionButton spec) =>
       SettingsActionButton(
         label: spec.label,
         onTap: spec.onTap,
@@ -96,14 +97,14 @@ class ShellKanbanHost extends KanbanHost {
       );
 
   @override
-  Widget banner(BuildContext context, KanbanBanner spec) => SettingsBanner(
+  Widget banner(BuildContext context, MoonswingBanner spec) => SettingsBanner(
     title: spec.title,
     message: spec.message,
     action: spec.action,
   );
 
   @override
-  Widget dropdown<T>(BuildContext context, KanbanDropdown<T> spec) =>
+  Widget dropdown<T>(BuildContext context, MoonswingDropdown<T> spec) =>
       SettingsDropdown<T>(
         items: [
           for (final item in spec.items)
@@ -114,19 +115,20 @@ class ShellKanbanHost extends KanbanHost {
       );
 
   @override
-  Widget hint(BuildContext context, KanbanHint spec) => SettingsHint(spec.text);
+  Widget hint(BuildContext context, MoonswingHint spec) =>
+      SettingsHint(spec.text);
 
   @override
-  Widget iconButton(BuildContext context, KanbanIconButton spec) =>
+  Widget iconButton(BuildContext context, MoonswingIconButton spec) =>
       SettingsIconButton(
-        icon: kShellGlyphOfKanban[spec.icon]!,
+        icon: kShellGlyphOf[spec.icon]!,
         onTap: spec.onTap,
         enabled: spec.enabled,
         tooltip: spec.tooltip,
       );
 
   @override
-  Widget optionButton(BuildContext context, KanbanOptionButton spec) =>
+  Widget optionButton(BuildContext context, MoonswingOptionButton spec) =>
       SettingsOptionButton(
         label: spec.label,
         selected: spec.selected,
@@ -134,7 +136,7 @@ class ShellKanbanHost extends KanbanHost {
       );
 
   @override
-  Widget textField(BuildContext context, KanbanTextField spec) =>
+  Widget textField(BuildContext context, MoonswingTextField spec) =>
       SettingsTextField(
         controller: spec.controller,
         focusNode: spec.focusNode,
@@ -147,28 +149,31 @@ class ShellKanbanHost extends KanbanHost {
       );
 
   @override
-  Widget toggle(BuildContext context, KanbanToggle spec) =>
+  Widget toggle(BuildContext context, MoonswingToggle spec) =>
       SettingsToggle(value: spec.value, onChanged: spec.onChanged);
 
   @override
-  Widget tooltip(BuildContext context, KanbanTooltip spec) => SettingsTooltip(
-    message: spec.message,
-    delay: spec.delay,
-    child: spec.child,
-  );
-
-  @override
-  Widget datePickerButton(BuildContext context, KanbanDatePickerButton spec) =>
-      SettingsDatePickerButton(
-        selected: spec.selected,
-        today: spec.today,
-        weekStart: weekStart(context),
-        tooltip: spec.tooltip,
-        onPicked: spec.onPicked,
+  Widget tooltip(BuildContext context, MoonswingTooltip spec) =>
+      SettingsTooltip(
+        message: spec.message,
+        delay: spec.delay,
+        child: spec.child,
       );
 
   @override
-  Widget list(BuildContext context, KanbanList spec) => SettingsList(
+  Widget datePickerButton(
+    BuildContext context,
+    MoonswingDatePickerButton spec,
+  ) => SettingsDatePickerButton(
+    selected: spec.selected,
+    today: spec.today,
+    weekStart: weekStart(context),
+    tooltip: spec.tooltip,
+    onPicked: spec.onPicked,
+  );
+
+  @override
+  Widget list(BuildContext context, MoonswingList spec) => SettingsList(
     itemCount: spec.itemCount,
     itemBuilder: spec.itemBuilder,
     itemKey: spec.itemKey,
@@ -181,7 +186,7 @@ class ShellKanbanHost extends KanbanHost {
   );
 
   @override
-  Widget listAddField(BuildContext context, KanbanListAddField spec) =>
+  Widget listAddField(BuildContext context, MoonswingListAddField spec) =>
       SettingsListAddField(
         label: spec.label,
         hint: spec.hint,
@@ -189,27 +194,28 @@ class ShellKanbanHost extends KanbanHost {
       );
 
   @override
-  Widget menuCard(BuildContext context, KanbanMenuCard spec) => DesktopMenuCard(
-    entries: [
-      for (final entry in spec.entries)
-        DesktopMenuEntry(
-          label: entry.label,
-          icon: switch (entry.icon) {
-            final glyph? => kShellGlyphOfKanban[glyph],
-            null => null,
-          },
-          enabled: entry.enabled,
-          onTap: entry.onTap,
-        ),
-    ],
-  );
+  Widget menuCard(BuildContext context, MoonswingMenuCard spec) =>
+      DesktopMenuCard(
+        entries: [
+          for (final entry in spec.entries)
+            DesktopMenuEntry(
+              label: entry.label,
+              icon: switch (entry.icon) {
+                final glyph? => kShellGlyphOf[glyph],
+                null => null,
+              },
+              enabled: entry.enabled,
+              onTap: entry.onTap,
+            ),
+        ],
+      );
 
   @override
-  Widget popupCard(BuildContext context, KanbanPopupCard spec) =>
+  Widget popupCard(BuildContext context, MoonswingPopupCard spec) =>
       PopupCard(child: spec.child);
 
   @override
-  Widget searchField(BuildContext context, KanbanSearchField spec) =>
+  Widget searchField(BuildContext context, MoonswingSearchField spec) =>
       OverlaySearchField(
         controller: spec.controller,
         focusNode: spec.focusNode,
@@ -219,8 +225,10 @@ class ShellKanbanHost extends KanbanHost {
       );
 
   @override
-  Widget loadingIndicator(BuildContext context, KanbanLoadingIndicator spec) =>
-      LoadingIndicator(size: spec.size);
+  Widget loadingIndicator(
+    BuildContext context,
+    MoonswingLoadingIndicator spec,
+  ) => LoadingIndicator(size: spec.size);
 
   @override
   Future<bool> confirm(
@@ -253,22 +261,22 @@ class ShellKanbanHost extends KanbanHost {
   /// Asks the root to open Settings › Accounts; the overview passes its own
   /// tab switch instead.
   @override
-  VoidCallback? get openAccounts =>
+  VoidCallback? get openAccountSettings =>
       () => SettingsController.instance.open(SettingsRoute.accounts);
 
   @override
-  KanbanLinkChips? linkChips(BuildContext context) =>
+  MoonswingLinkChips? linkChips(BuildContext context) =>
       _GithubLinkChips.of(AccountsScope.githubLinksOf(context));
 
   @override
   bool openUri(String uri) => openUriWithDefault(uri);
 
   @override
-  Future<KanbanCopyResult> copyText(String text) async =>
+  Future<MoonswingCopyResult> copyText(String text) async =>
       switch (await copyTextToClipboard(text)) {
-        ClipboardResult.copied => KanbanCopyResult.copied,
-        ClipboardResult.unavailable => KanbanCopyResult.unavailable,
-        ClipboardResult.failed => KanbanCopyResult.failed,
+        ClipboardResult.copied => MoonswingCopyResult.copied,
+        ClipboardResult.unavailable => MoonswingCopyResult.unavailable,
+        ClipboardResult.failed => MoonswingCopyResult.failed,
       };
 
   @override
@@ -276,6 +284,30 @@ class ShellKanbanHost extends KanbanHost {
 
   @override
   String get copyToolCommand => kClipboardCommand;
+
+  /// Into the shell's own notification list: the shell is the session's
+  /// notification daemon, so this is a store write rather than a D-Bus round
+  /// trip to itself. No timeout: what a client posts has to still be there
+  /// when somebody looks.
+  @override
+  Future<void> notify({
+    required String appName,
+    required String summary,
+    String body = '',
+  }) async {
+    final store = NotificationStore.instance;
+    store.addOrReplace(
+      NotificationItem(
+        id: store.allocateId(),
+        appName: appName,
+        summary: summary,
+        body: body,
+        actions: const [],
+        expireTimeout: 0,
+        arrivedAt: DateTime.now(),
+      ),
+    );
+  }
 }
 
 /// A link to a GitHub issue or pull request, drawn as a chip with its title
@@ -283,7 +315,7 @@ class ShellKanbanHost extends KanbanHost {
 ///
 /// One per [GithubLinkStore], so a card's `ListenableBuilder` is handed the
 /// same listenable on every build rather than re-subscribing.
-class _GithubLinkChips implements KanbanLinkChips {
+class _GithubLinkChips implements MoonswingLinkChips {
   _GithubLinkChips(this._store);
 
   static final Expando<_GithubLinkChips> _cache = Expando('github chips');

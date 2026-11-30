@@ -5,10 +5,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:moonkan/host/hover_region.dart';
-import 'package:moonkan/host/kanban_controls.dart';
-import 'package:moonkan/host/kanban_host.dart';
-import 'package:moonkan/host/kanban_style.dart';
+import 'package:moonswing_host/moonswing_host.dart';
 import 'package:moonkan/todo/todo_links.dart';
 import 'package:moonkan/todo/todo_search.dart';
 import 'package:moonkan/todo/todo_standup.dart';
@@ -46,11 +43,11 @@ class TodoStandupLayer extends StatelessWidget {
 
   /// How a copy of the selected text copies: the host's by default; a test
   /// records instead of forking `wl-copy`.
-  final Future<KanbanCopyResult> Function(String text)? copy;
+  final Future<MoonswingCopyResult> Function(String text)? copy;
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     return GestureDetector(
       // Absorbs clicks meant for the board underneath.
       behavior: HitTestBehavior.opaque,
@@ -95,7 +92,7 @@ class _StandupCard extends StatefulWidget {
   final TodoStore store;
   final VoidCallback onDone;
   final ValueChanged<String> onOpenLink;
-  final Future<KanbanCopyResult> Function(String text)? copy;
+  final Future<MoonswingCopyResult> Function(String text)? copy;
 
   @override
   State<_StandupCard> createState() => _StandupCardState();
@@ -125,15 +122,16 @@ class _StandupCardState extends State<_StandupCard> {
   }
 
   Future<void> _copy(String text) async {
-    final host = KanbanHost.of(context);
+    final host = MoonswingHost.of(context);
     final result = await (widget.copy ?? host.copyText)(text);
     if (!mounted) return;
     setState(() {
       _copyError = switch (result) {
-        KanbanCopyResult.copied => null,
-        KanbanCopyResult.unavailable =>
+        MoonswingCopyResult.copied => null,
+        MoonswingCopyResult.unavailable =>
           'Install ${host.copyToolPackage} to copy it.',
-        KanbanCopyResult.failed => '${host.copyToolCommand} could not copy it.',
+        MoonswingCopyResult.failed =>
+          '${host.copyToolCommand} could not copy it.',
       };
     });
   }
@@ -149,12 +147,12 @@ class _StandupCardState extends State<_StandupCard> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final shown = _shown;
     return Container(
       decoration: BoxDecoration(
         color: theme.opaqueFill,
-        borderRadius: BorderRadius.circular(KanbanRadii.card),
+        borderRadius: BorderRadius.circular(MoonswingRadii.card),
         border: Border.all(color: theme.accent),
         boxShadow: [BoxShadow(color: theme.popupShadowColor, blurRadius: 24)],
       ),
@@ -169,7 +167,7 @@ class _StandupCardState extends State<_StandupCard> {
                 child: Text(
                   'Standup',
                   style: TextStyle(
-                    fontSize: KanbanFontSizes.title,
+                    fontSize: MoonswingFontSizes.title,
                     fontWeight: FontWeight.w600,
                     color: theme.popupForeground,
                   ),
@@ -177,7 +175,7 @@ class _StandupCardState extends State<_StandupCard> {
               ),
               SizedBox(
                 width: 120,
-                child: KanbanActionButton(
+                child: MoonswingActionButton(
                   label: 'New summary',
                   enabled: widget.store.editable,
                   onTap: _generate,
@@ -186,7 +184,7 @@ class _StandupCardState extends State<_StandupCard> {
               const SizedBox(width: 8),
               SizedBox(
                 width: 90,
-                child: KanbanActionButton(
+                child: MoonswingActionButton(
                   label: 'Done',
                   primary: true,
                   onTap: widget.onDone,
@@ -199,8 +197,8 @@ class _StandupCardState extends State<_StandupCard> {
             Text(
               error,
               style: TextStyle(
-                fontSize: KanbanFontSizes.secondary,
-                color: kKanbanErrorColor,
+                fontSize: MoonswingFontSizes.secondary,
+                color: kMoonswingErrorColor,
               ),
             ),
           ],
@@ -258,15 +256,15 @@ class _SummaryList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     return Container(
       decoration: BoxDecoration(
         color: theme.popupBackground,
-        borderRadius: BorderRadius.circular(KanbanRadii.control),
+        borderRadius: BorderRadius.circular(MoonswingRadii.control),
         border: Border.all(color: theme.divider),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(KanbanRadii.control),
+        borderRadius: BorderRadius.circular(MoonswingRadii.control),
         child: ListView.builder(
           padding: const EdgeInsets.symmetric(vertical: 4),
           itemExtent: kTodoStandupRowHeight,
@@ -308,8 +306,8 @@ class _SummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
-    return KanbanHoverRegion(
+    final theme = MoonswingStyle.of(context);
+    return MoonswingHoverRegion(
       onTap: onTap,
       builder: (context, hovered) => Container(
         margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
@@ -321,7 +319,7 @@ class _SummaryRow extends StatelessWidget {
               : hovered
               ? theme.surfaceHover
               : const Color(0x00000000),
-          borderRadius: BorderRadius.circular(KanbanRadii.control),
+          borderRadius: BorderRadius.circular(MoonswingRadii.control),
         ),
         child: Row(
           children: [
@@ -331,7 +329,7 @@ class _SummaryRow extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: KanbanFontSizes.secondary,
+                  fontSize: MoonswingFontSizes.secondary,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
                   color: theme.popupForeground,
                 ),
@@ -341,7 +339,7 @@ class _SummaryRow extends StatelessWidget {
               Text(
                 'Latest',
                 style: TextStyle(
-                  fontSize: KanbanFontSizes.caption,
+                  fontSize: MoonswingFontSizes.caption,
                   color: theme.accentText,
                 ),
               ),
@@ -368,12 +366,12 @@ class _ReportBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final summary = this.summary;
     return Container(
       decoration: BoxDecoration(
         color: theme.popupBackground,
-        borderRadius: BorderRadius.circular(KanbanRadii.control),
+        borderRadius: BorderRadius.circular(MoonswingRadii.control),
         border: Border.all(color: theme.divider),
       ),
       child: SingleChildScrollView(
@@ -386,7 +384,7 @@ class _ReportBox extends StatelessWidget {
                 'No summaries yet. "New summary" takes one of what was '
                 'finished, started and still to do.',
                 style: TextStyle(
-                  fontSize: KanbanFontSizes.body,
+                  fontSize: MoonswingFontSizes.body,
                   height: 1.4,
                   color: theme.popupForeground.withValues(alpha: 0.6),
                 ),
@@ -465,7 +463,7 @@ class _SelectableReportState extends State<_SelectableReport> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final text = widget.text;
     final links = findLinks(text);
     _forgetAllBut(links);
@@ -502,7 +500,7 @@ class _SelectableReportState extends State<_SelectableReport> {
                 ),
               ),
               style: TextStyle(
-                fontSize: KanbanFontSizes.body,
+                fontSize: MoonswingFontSizes.body,
                 height: 1.4,
                 color: theme.popupForeground,
               ),

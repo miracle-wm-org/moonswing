@@ -1,37 +1,36 @@
-// The controls the board is built from, as specs: each is a widget whose
-// build asks the [KanbanHost] to draw it.
+// The controls a client is built from, as specs: each is a widget whose
+// build asks the [MoonswingHost] to draw it.
 //
-// The fields are what the board sets, nothing more — they are the contract
-// between the board and every host. The shell's host draws each with the
-// settings control of the same shape (`KanbanActionButton` is a
-// `SettingsActionButton`, and so on), so the overview's Kanban tab is built
-// from exactly the controls the rest of the overview is; the standalone app
-// draws them with its own. A control the board needs and this file lacks is
-// added here, and to both hosts.
+// The fields are the contract between every client and every host. The
+// shell's host draws each with the settings control of the same shape
+// (`MoonswingActionButton` is a `SettingsActionButton`, and so on), so an
+// embedded client is built from exactly the controls the shell's own surfaces
+// are; the standalone host draws them with its own. A control a client needs
+// and this file lacks is added here, and to both hosts — never drawn by the
+// client itself, or it is the one control that does not follow the theme.
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:moonkan/host/kanban_glyph.dart';
-import 'package:moonkan/host/kanban_host.dart';
+import 'package:moonswing_host/moonswing_host.dart';
 
 /// An interface icon, resolved by the host.
-class KanbanIcon extends StatelessWidget {
-  const KanbanIcon(this.glyph, {super.key, this.size = 14, this.color});
+class MoonswingIcon extends StatelessWidget {
+  const MoonswingIcon(this.glyph, {super.key, this.size = 14, this.color});
 
-  final KanbanGlyph glyph;
+  final MoonswingGlyph glyph;
   final double size;
   final Color? color;
 
   @override
   Widget build(BuildContext context) =>
-      KanbanHost.of(context).icon(context, glyph, size: size, color: color);
+      MoonswingHost.of(context).icon(context, glyph, size: size, color: color);
 }
 
 /// A labelled button. [primary] is the one filled in the accent; [compact]
 /// is the shorter one that sits in a banner or a row of actions.
-class KanbanActionButton extends StatelessWidget {
-  const KanbanActionButton({
+class MoonswingActionButton extends StatelessWidget {
+  const MoonswingActionButton({
     super.key,
     required this.label,
     required this.onTap,
@@ -52,13 +51,13 @@ class KanbanActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      KanbanHost.of(context).actionButton(context, this);
+      MoonswingHost.of(context).actionButton(context, this);
 }
 
 /// Something wrong (or worth knowing) said above the content, with an
 /// optional action beside it.
-class KanbanBanner extends StatelessWidget {
-  const KanbanBanner({
+class MoonswingBanner extends StatelessWidget {
+  const MoonswingBanner({
     super.key,
     required this.title,
     required this.message,
@@ -71,50 +70,50 @@ class KanbanBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      KanbanHost.of(context).banner(context, this);
+      MoonswingHost.of(context).banner(context, this);
 }
 
-/// One choice in a [KanbanDropdown].
+/// One choice in a [MoonswingDropdown].
 @immutable
-class KanbanDropdownItem<T> {
-  const KanbanDropdownItem({required this.value, required this.label});
+class MoonswingDropdownItem<T> {
+  const MoonswingDropdownItem({required this.value, required this.label});
 
   final T value;
   final String label;
 }
 
 /// One of a short list of choices, shown as the chosen one until opened.
-class KanbanDropdown<T> extends StatelessWidget {
-  const KanbanDropdown({
+class MoonswingDropdown<T> extends StatelessWidget {
+  const MoonswingDropdown({
     super.key,
     required this.items,
     required this.selected,
     required this.onSelected,
   });
 
-  final List<KanbanDropdownItem<T>> items;
+  final List<MoonswingDropdownItem<T>> items;
   final T? selected;
   final ValueChanged<T> onSelected;
 
   @override
   Widget build(BuildContext context) =>
-      KanbanHost.of(context).dropdown<T>(context, this);
+      MoonswingHost.of(context).dropdown<T>(context, this);
 }
 
 /// A quiet line of text: an empty state, or what to do next.
-class KanbanHint extends StatelessWidget {
-  const KanbanHint(this.text, {super.key});
+class MoonswingHint extends StatelessWidget {
+  const MoonswingHint(this.text, {super.key});
 
   final String text;
 
   @override
   Widget build(BuildContext context) =>
-      KanbanHost.of(context).hint(context, this);
+      MoonswingHost.of(context).hint(context, this);
 }
 
 /// A glyph that is a button, named by its [tooltip].
-class KanbanIconButton extends StatelessWidget {
-  const KanbanIconButton({
+class MoonswingIconButton extends StatelessWidget {
+  const MoonswingIconButton({
     super.key,
     required this.icon,
     required this.onTap,
@@ -122,19 +121,19 @@ class KanbanIconButton extends StatelessWidget {
     this.tooltip,
   });
 
-  final KanbanGlyph icon;
+  final MoonswingGlyph icon;
   final VoidCallback onTap;
   final bool enabled;
   final String? tooltip;
 
   @override
   Widget build(BuildContext context) =>
-      KanbanHost.of(context).iconButton(context, this);
+      MoonswingHost.of(context).iconButton(context, this);
 }
 
 /// A pill among a few, lit while it is the [selected] one.
-class KanbanOptionButton extends StatelessWidget {
-  const KanbanOptionButton({
+class MoonswingOptionButton extends StatelessWidget {
+  const MoonswingOptionButton({
     super.key,
     required this.label,
     required this.selected,
@@ -147,12 +146,12 @@ class KanbanOptionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      KanbanHost.of(context).optionButton(context, this);
+      MoonswingHost.of(context).optionButton(context, this);
 }
 
-/// A text field over a [controller] the board owns.
-class KanbanTextField extends StatelessWidget {
-  const KanbanTextField({
+/// A text field over a [controller] the client owns.
+class MoonswingTextField extends StatelessWidget {
+  const MoonswingTextField({
     super.key,
     required this.controller,
     required this.onChanged,
@@ -178,33 +177,37 @@ class KanbanTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      KanbanHost.of(context).textField(context, this);
+      MoonswingHost.of(context).textField(context, this);
 }
 
 /// An on/off switch.
-class KanbanToggle extends StatelessWidget {
-  const KanbanToggle({super.key, required this.value, required this.onChanged});
+class MoonswingToggle extends StatelessWidget {
+  const MoonswingToggle({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
 
   final bool value;
   final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) =>
-      KanbanHost.of(context).toggle(context, this);
+      MoonswingHost.of(context).toggle(context, this);
 }
 
 /// How long the pointer rests on something before its tooltip shows, unless
-/// a [KanbanTooltip] says otherwise.
-const Duration kKanbanTooltipDelay = Duration(milliseconds: 500);
+/// a [MoonswingTooltip] says otherwise.
+const Duration kMoonswingTooltipDelay = Duration(milliseconds: 500);
 
 /// [message] over [child] once the pointer has rested on it for [delay]. A
 /// null [message] is no tooltip.
-class KanbanTooltip extends StatelessWidget {
-  const KanbanTooltip({
+class MoonswingTooltip extends StatelessWidget {
+  const MoonswingTooltip({
     super.key,
     required this.message,
     required this.child,
-    this.delay = kKanbanTooltipDelay,
+    this.delay = kMoonswingTooltipDelay,
   });
 
   final String? message;
@@ -213,13 +216,13 @@ class KanbanTooltip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      KanbanHost.of(context).tooltip(context, this);
+      MoonswingHost.of(context).tooltip(context, this);
 }
 
 /// A calendar button beside a date field: it opens a month to pick a day
-/// from, its weeks starting on the host's [KanbanHost.weekStart].
-class KanbanDatePickerButton extends StatelessWidget {
-  const KanbanDatePickerButton({
+/// from, its weeks starting on the host's [MoonswingHost.weekStart].
+class MoonswingDatePickerButton extends StatelessWidget {
+  const MoonswingDatePickerButton({
     super.key,
     required this.selected,
     required this.today,
@@ -234,13 +237,13 @@ class KanbanDatePickerButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      KanbanHost.of(context).datePickerButton(context, this);
+      MoonswingHost.of(context).datePickerButton(context, this);
 }
 
 /// An edited list: one box of rows, each with its own remove icon, reordered
 /// by drag, closed by its [adder] as the last row.
-class KanbanList extends StatelessWidget {
-  const KanbanList({
+class MoonswingList extends StatelessWidget {
+  const MoonswingList({
     super.key,
     required this.itemCount,
     required this.itemBuilder,
@@ -272,11 +275,11 @@ class KanbanList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      KanbanHost.of(context).list(context, this);
+      MoonswingHost.of(context).list(context, this);
 }
 
 /// A copy of [list] with the element at [from] moved so that it ends up at
-/// index [to] — the contract of [KanbanList.onReorder].
+/// index [to] — the contract of [MoonswingList.onReorder].
 List<T> reorderedList<T>(List<T> list, int from, int to) {
   final next = [...list];
   if (from < 0 || from >= next.length) return next;
@@ -285,9 +288,9 @@ List<T> reorderedList<T>(List<T> list, int from, int to) {
   return next;
 }
 
-/// A [KanbanList]'s last row: a field whose Enter adds what it holds.
-class KanbanListAddField extends StatelessWidget {
-  const KanbanListAddField({
+/// A [MoonswingList]'s last row: a field whose Enter adds what it holds.
+class MoonswingListAddField extends StatelessWidget {
+  const MoonswingListAddField({
     super.key,
     required this.label,
     required this.onSubmitted,
@@ -300,13 +303,13 @@ class KanbanListAddField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      KanbanHost.of(context).listAddField(context, this);
+      MoonswingHost.of(context).listAddField(context, this);
 }
 
-/// One row of a [KanbanMenuCard].
+/// One row of a [MoonswingMenuCard].
 @immutable
-class KanbanMenuEntry {
-  const KanbanMenuEntry({
+class MoonswingMenuEntry {
+  const MoonswingMenuEntry({
     required this.label,
     required this.onTap,
     this.icon,
@@ -315,36 +318,36 @@ class KanbanMenuEntry {
 
   final String label;
   final VoidCallback onTap;
-  final KanbanGlyph? icon;
+  final MoonswingGlyph? icon;
   final bool enabled;
 }
 
 /// A right-click menu's card.
-class KanbanMenuCard extends StatelessWidget {
-  const KanbanMenuCard({super.key, required this.entries});
+class MoonswingMenuCard extends StatelessWidget {
+  const MoonswingMenuCard({super.key, required this.entries});
 
-  final List<KanbanMenuEntry> entries;
+  final List<MoonswingMenuEntry> entries;
 
   @override
   Widget build(BuildContext context) =>
-      KanbanHost.of(context).menuCard(context, this);
+      MoonswingHost.of(context).menuCard(context, this);
 }
 
 /// The card a popup is drawn on: the host's popup surface, its rim and
 /// shadow, with [child] clipped inside it.
-class KanbanPopupCard extends StatelessWidget {
-  const KanbanPopupCard({super.key, required this.child});
+class MoonswingPopupCard extends StatelessWidget {
+  const MoonswingPopupCard({super.key, required this.child});
 
   final Widget child;
 
   @override
   Widget build(BuildContext context) =>
-      KanbanHost.of(context).popupCard(context, this);
+      MoonswingHost.of(context).popupCard(context, this);
 }
 
-/// The board's search field: a magnifier, the text, and a clear button.
-class KanbanSearchField extends StatelessWidget {
-  const KanbanSearchField({
+/// A search field: a magnifier, the text, and a clear button.
+class MoonswingSearchField extends StatelessWidget {
+  const MoonswingSearchField({
     super.key,
     required this.controller,
     required this.focusNode,
@@ -359,28 +362,28 @@ class KanbanSearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      KanbanHost.of(context).searchField(context, this);
+      MoonswingHost.of(context).searchField(context, this);
 }
 
-/// The one way the board shows that something is in flight.
-class KanbanLoadingIndicator extends StatelessWidget {
-  const KanbanLoadingIndicator({super.key, this.size = 16});
+/// The one way a client shows that something is in flight.
+class MoonswingLoadingIndicator extends StatelessWidget {
+  const MoonswingLoadingIndicator({super.key, this.size = 16});
 
   final double size;
 
   @override
   Widget build(BuildContext context) =>
-      KanbanHost.of(context).loadingIndicator(context, this);
+      MoonswingHost.of(context).loadingIndicator(context, this);
 }
 
 /// Asks the user to confirm through the host, and answers whether they did.
-Future<bool> showKanbanConfirm(
+Future<bool> showMoonswingConfirm(
   BuildContext context, {
   required String title,
   required String message,
   required String confirmLabel,
   String? warning,
-}) => KanbanHost.of(context).confirm(
+}) => MoonswingHost.of(context).confirm(
   context,
   title: title,
   message: message,

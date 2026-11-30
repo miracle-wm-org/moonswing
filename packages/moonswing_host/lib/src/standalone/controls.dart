@@ -1,12 +1,13 @@
-// The controls the standalone app draws the board's specs with.
+// The controls the standalone host draws a client's specs with.
 //
-// Inside the shell the board is built from the shell's settings controls; out
+// Inside the shell a client is built from the shell's settings controls; out
 // here there is no shell, so these are the app's own — drawn from the widgets
 // library alone, in the same palette, at the same sizes, to the same rules:
-// every press target is an opaque box at least `KanbanSizes.minTapTarget`
+// every press target is an opaque box at least `MoonswingSizes.minTapTarget`
 // tall, and what floats (a dropdown's list, the date picker, a tooltip, the
-// confirm card) floats in the board's own `Overlay` and is registered with
-// [StandaloneFloats], so the board's Escape closes it first.
+// confirm card) floats in the nearest `Overlay` — a client needs one above its
+// controls — and is registered with [StandaloneFloats], so a client's Escape
+// (through `MoonswingHost.dismissFloats`) closes it first.
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -15,16 +16,13 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:moonkan/host/hover_region.dart';
-import 'package:moonkan/host/kanban_controls.dart';
-import 'package:moonkan/host/kanban_glyph.dart';
-import 'package:moonkan/host/kanban_style.dart';
+import 'package:moonswing_host/moonswing_host.dart';
 
 /// White, for text on the accent.
 const Color _kOnAccent = Color(0xFFFFFFFF);
 const Color _kClear = Color(0x00000000);
 
-/// What floats over the board, newest last, so Escape can close the top one.
+/// What floats over a client, newest last, so Escape can close the top one.
 abstract final class StandaloneFloats {
   static final List<VoidCallback> _open = [];
 
@@ -112,16 +110,16 @@ class StandaloneCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     return Container(
       decoration: BoxDecoration(
         color: theme.opaqueFill,
-        borderRadius: BorderRadius.circular(KanbanRadii.card),
+        borderRadius: BorderRadius.circular(MoonswingRadii.card),
         border: Border.all(color: theme.divider),
         boxShadow: [BoxShadow(color: theme.popupShadowColor, blurRadius: 16)],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(KanbanRadii.card - 1),
+        borderRadius: BorderRadius.circular(MoonswingRadii.card - 1),
         child: Padding(padding: padding, child: child),
       ),
     );
@@ -131,15 +129,15 @@ class StandaloneCard extends StatelessWidget {
 class StandaloneActionButton extends StatelessWidget {
   const StandaloneActionButton(this.spec, {super.key});
 
-  final KanbanActionButton spec;
+  final MoonswingActionButton spec;
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final live = spec.enabled && !spec.loading;
     return Opacity(
       opacity: spec.enabled ? 1 : 0.45,
-      child: KanbanHoverRegion(
+      child: MoonswingHoverRegion(
         enabled: live,
         onTap: spec.onTap,
         builder: (context, hovered) => Container(
@@ -152,7 +150,7 @@ class StandaloneActionButton extends StatelessWidget {
                       ? Color.alphaBlend(const Color(0x22FFFFFF), theme.accent)
                       : theme.accent)
                 : (hovered && live ? theme.surfaceHover : theme.controlSurface),
-            borderRadius: BorderRadius.circular(KanbanRadii.control),
+            borderRadius: BorderRadius.circular(MoonswingRadii.control),
             border: Border.all(
               color: spec.primary ? theme.accent : theme.divider,
             ),
@@ -168,8 +166,8 @@ class StandaloneActionButton extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: spec.compact
-                        ? KanbanFontSizes.secondary
-                        : KanbanFontSizes.body,
+                        ? MoonswingFontSizes.secondary
+                        : MoonswingFontSizes.body,
                     fontWeight: spec.primary ? FontWeight.w600 : null,
                     color: spec.primary ? _kOnAccent : theme.popupForeground,
                   ),
@@ -183,17 +181,17 @@ class StandaloneActionButton extends StatelessWidget {
 class StandaloneBanner extends StatelessWidget {
   const StandaloneBanner(this.spec, {super.key});
 
-  final KanbanBanner spec;
+  final MoonswingBanner spec;
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: kKanbanErrorColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(KanbanRadii.control),
-        border: Border.all(color: kKanbanErrorColor.withValues(alpha: 0.5)),
+        color: kMoonswingErrorColor.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(MoonswingRadii.control),
+        border: Border.all(color: kMoonswingErrorColor.withValues(alpha: 0.5)),
       ),
       child: Row(
         children: [
@@ -213,7 +211,7 @@ class StandaloneBanner extends StatelessWidget {
                 Text(
                   spec.message,
                   style: TextStyle(
-                    fontSize: KanbanFontSizes.secondary,
+                    fontSize: MoonswingFontSizes.secondary,
                     color: theme.popupForeground.withValues(alpha: 0.8),
                   ),
                 ),
@@ -233,7 +231,7 @@ class StandaloneBanner extends StatelessWidget {
 class StandaloneDropdown<T> extends StatefulWidget {
   const StandaloneDropdown(this.spec, {super.key});
 
-  final KanbanDropdown<T> spec;
+  final MoonswingDropdown<T> spec;
 
   @override
   State<StandaloneDropdown<T>> createState() => _StandaloneDropdownState<T>();
@@ -262,7 +260,7 @@ class _StandaloneDropdownState<T> extends State<StandaloneDropdown<T>> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final spec = widget.spec;
     String? label;
     for (final item in spec.items) {
@@ -303,14 +301,14 @@ class _StandaloneDropdownState<T> extends State<StandaloneDropdown<T>> {
             ),
           ),
         ),
-        child: KanbanHoverRegion(
+        child: MoonswingHoverRegion(
           onTap: _open,
           builder: (context, hovered) => Container(
             height: 32,
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
               color: hovered ? theme.surfaceHover : theme.controlSurface,
-              borderRadius: BorderRadius.circular(KanbanRadii.control),
+              borderRadius: BorderRadius.circular(MoonswingRadii.control),
               border: Border.all(color: theme.divider),
             ),
             child: Row(
@@ -322,9 +320,9 @@ class _StandaloneDropdownState<T> extends State<StandaloneDropdown<T>> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                KanbanIcon(
-                  KanbanGlyph.chevronDown,
-                  size: KanbanFontSizes.caption,
+                MoonswingIcon(
+                  MoonswingGlyph.chevronDown,
+                  size: MoonswingFontSizes.caption,
                   color: theme.popupForeground.withValues(alpha: 0.6),
                 ),
               ],
@@ -347,15 +345,15 @@ class _MenuRow extends StatelessWidget {
 
   final String label;
   final VoidCallback onTap;
-  final KanbanGlyph? icon;
+  final MoonswingGlyph? icon;
   final bool selected;
   final bool enabled;
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final tint = theme.popupForeground.withValues(alpha: enabled ? 0.9 : 0.35);
-    return KanbanHoverRegion(
+    return MoonswingHoverRegion(
       enabled: enabled,
       onTap: onTap,
       builder: (context, hovered) => Container(
@@ -369,7 +367,11 @@ class _MenuRow extends StatelessWidget {
         child: Row(
           children: [
             if (icon case final icon?) ...[
-              KanbanIcon(icon, size: KanbanFontSizes.secondary, color: tint),
+              MoonswingIcon(
+                icon,
+                size: MoonswingFontSizes.secondary,
+                color: tint,
+              ),
               const SizedBox(width: 10),
             ],
             Flexible(
@@ -391,25 +393,25 @@ class _MenuRow extends StatelessWidget {
 class StandaloneIconButton extends StatelessWidget {
   const StandaloneIconButton(this.spec, {super.key});
 
-  final KanbanIconButton spec;
+  final MoonswingIconButton spec;
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final button = Opacity(
       opacity: spec.enabled ? 1 : 0.35,
-      child: KanbanHoverRegion(
+      child: MoonswingHoverRegion(
         enabled: spec.enabled,
         onTap: spec.onTap,
         builder: (context, hovered) => Container(
-          width: KanbanSizes.iconButton,
-          height: KanbanSizes.iconButton,
+          width: MoonswingSizes.iconButton,
+          height: MoonswingSizes.iconButton,
           decoration: BoxDecoration(
             color: hovered && spec.enabled ? theme.surfaceHover : _kClear,
-            borderRadius: BorderRadius.circular(KanbanRadii.control),
+            borderRadius: BorderRadius.circular(MoonswingRadii.control),
           ),
           alignment: Alignment.center,
-          child: KanbanIcon(
+          child: MoonswingIcon(
             spec.icon,
             size: 12,
             color: theme.popupForeground.withValues(
@@ -421,19 +423,19 @@ class StandaloneIconButton extends StatelessWidget {
     );
     return spec.tooltip == null
         ? button
-        : KanbanTooltip(message: spec.tooltip, child: button);
+        : MoonswingTooltip(message: spec.tooltip, child: button);
   }
 }
 
 class StandaloneOptionButton extends StatelessWidget {
   const StandaloneOptionButton(this.spec, {super.key});
 
-  final KanbanOptionButton spec;
+  final MoonswingOptionButton spec;
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
-    return KanbanHoverRegion(
+    final theme = MoonswingStyle.of(context);
+    return MoonswingHoverRegion(
       onTap: spec.onTap,
       builder: (context, hovered) => Container(
         height: 26,
@@ -453,7 +455,7 @@ class StandaloneOptionButton extends StatelessWidget {
         child: Text(
           spec.label,
           style: TextStyle(
-            fontSize: KanbanFontSizes.secondary,
+            fontSize: MoonswingFontSizes.secondary,
             color: spec.selected ? theme.accentText : theme.popupForeground,
           ),
         ),
@@ -518,7 +520,7 @@ class _StandaloneEditableTextState extends State<StandaloneEditableText>
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final style = DefaultTextStyle.of(
       context,
     ).style.copyWith(color: theme.popupForeground);
@@ -577,7 +579,7 @@ class _StandaloneEditableTextState extends State<StandaloneEditableText>
 class StandaloneTextField extends StatefulWidget {
   const StandaloneTextField(this.spec, {super.key});
 
-  final KanbanTextField spec;
+  final MoonswingTextField spec;
 
   @override
   State<StandaloneTextField> createState() => _StandaloneTextFieldState();
@@ -595,7 +597,7 @@ class _StandaloneTextFieldState extends State<StandaloneTextField> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final spec = widget.spec;
     return ListenableBuilder(
       listenable: _focus,
@@ -604,7 +606,7 @@ class _StandaloneTextFieldState extends State<StandaloneTextField> {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
           color: theme.controlSurface,
-          borderRadius: BorderRadius.circular(KanbanRadii.control),
+          borderRadius: BorderRadius.circular(MoonswingRadii.control),
           border: Border.all(
             color: _focus.hasFocus ? theme.accent : theme.divider,
           ),
@@ -628,16 +630,16 @@ class _StandaloneTextFieldState extends State<StandaloneTextField> {
 class StandaloneToggle extends StatelessWidget {
   const StandaloneToggle(this.spec, {super.key});
 
-  final KanbanToggle spec;
+  final MoonswingToggle spec;
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
-    return KanbanHoverRegion(
+    final theme = MoonswingStyle.of(context);
+    return MoonswingHoverRegion(
       onTap: () => spec.onChanged(!spec.value),
       builder: (context, hovered) => SizedBox(
         width: 40,
-        height: KanbanSizes.minTapTarget,
+        height: MoonswingSizes.minTapTarget,
         child: Center(
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 110),
@@ -676,7 +678,7 @@ class StandaloneToggle extends StatelessWidget {
 class StandaloneTooltip extends StatefulWidget {
   const StandaloneTooltip(this.spec, {super.key});
 
-  final KanbanTooltip spec;
+  final MoonswingTooltip spec;
 
   @override
   State<StandaloneTooltip> createState() => _StandaloneTooltipState();
@@ -711,7 +713,7 @@ class _StandaloneTooltipState extends State<StandaloneTooltip> {
   Widget build(BuildContext context) {
     final message = widget.spec.message;
     if (message == null) return widget.spec.child;
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     return OverlayPortal(
       controller: _portal,
       overlayChildBuilder: (context) => CompositedTransformFollower(
@@ -729,7 +731,7 @@ class _StandaloneTooltipState extends State<StandaloneTooltip> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                 decoration: BoxDecoration(
                   color: theme.opaqueFill,
-                  borderRadius: BorderRadius.circular(KanbanRadii.control),
+                  borderRadius: BorderRadius.circular(MoonswingRadii.control),
                   border: Border.all(color: theme.divider),
                   boxShadow: [
                     BoxShadow(color: theme.popupShadowColor, blurRadius: 8),
@@ -738,7 +740,7 @@ class _StandaloneTooltipState extends State<StandaloneTooltip> {
                 child: Text(
                   message,
                   style: TextStyle(
-                    fontSize: KanbanFontSizes.secondary,
+                    fontSize: MoonswingFontSizes.secondary,
                     color: theme.popupForeground,
                   ),
                 ),
@@ -789,7 +791,7 @@ class StandaloneDatePickerButton extends StatefulWidget {
     required this.weekStart,
   });
 
-  final KanbanDatePickerButton spec;
+  final MoonswingDatePickerButton spec;
   final int weekStart;
 
   @override
@@ -840,8 +842,8 @@ class _StandaloneDatePickerButtonState
       ),
     ),
     child: StandaloneIconButton(
-      KanbanIconButton(
-        icon: KanbanGlyph.calendarDay,
+      MoonswingIconButton(
+        icon: MoonswingGlyph.calendarDay,
         tooltip: widget.spec.tooltip,
         onTap: _open,
       ),
@@ -868,7 +870,7 @@ class _MonthCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final lead = (DateTime(month.year, month.month).weekday - weekStart) % 7;
     final days = DateTime(month.year, month.month + 1, 0).day;
     final letters = [
@@ -888,8 +890,8 @@ class _MonthCard extends StatelessWidget {
             Row(
               children: [
                 StandaloneIconButton(
-                  KanbanIconButton(
-                    icon: KanbanGlyph.chevronLeft,
+                  MoonswingIconButton(
+                    icon: MoonswingGlyph.chevronLeft,
                     onTap: () => onMonth(DateTime(month.year, month.month - 1)),
                   ),
                 ),
@@ -901,8 +903,8 @@ class _MonthCard extends StatelessWidget {
                   ),
                 ),
                 StandaloneIconButton(
-                  KanbanIconButton(
-                    icon: KanbanGlyph.chevronRight,
+                  MoonswingIconButton(
+                    icon: MoonswingGlyph.chevronRight,
                     onTap: () => onMonth(DateTime(month.year, month.month + 1)),
                   ),
                 ),
@@ -918,7 +920,7 @@ class _MonthCard extends StatelessWidget {
                       letter,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: KanbanFontSizes.caption,
+                        fontSize: MoonswingFontSizes.caption,
                         color: theme.popupForeground.withValues(alpha: 0.5),
                       ),
                     ),
@@ -960,8 +962,8 @@ class _DayCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
-    return KanbanHoverRegion(
+    final theme = MoonswingStyle.of(context);
+    return MoonswingHoverRegion(
       onTap: () => onTap(day),
       builder: (context, hovered) => Container(
         width: 32,
@@ -973,7 +975,7 @@ class _DayCell extends StatelessWidget {
               : hovered
               ? theme.surfaceHover
               : _kClear,
-          borderRadius: BorderRadius.circular(KanbanRadii.control),
+          borderRadius: BorderRadius.circular(MoonswingRadii.control),
           border: isToday && !isSelected
               ? Border.all(color: theme.accentText)
               : null,
@@ -981,7 +983,7 @@ class _DayCell extends StatelessWidget {
         child: Text(
           '${day.day}',
           style: TextStyle(
-            fontSize: KanbanFontSizes.secondary,
+            fontSize: MoonswingFontSizes.secondary,
             color: isSelected ? _kOnAccent : theme.popupForeground,
           ),
         ),
@@ -993,15 +995,15 @@ class _DayCell extends StatelessWidget {
 class StandaloneList extends StatelessWidget {
   const StandaloneList(this.spec, {super.key});
 
-  final KanbanList spec;
+  final MoonswingList spec;
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final dim = theme.popupForeground.withValues(alpha: 0.5);
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(KanbanRadii.control),
+        borderRadius: BorderRadius.circular(MoonswingRadii.control),
         border: Border.all(color: theme.divider),
       ),
       child: Column(
@@ -1026,7 +1028,7 @@ class StandaloneList extends StatelessWidget {
                         cursor: SystemMouseCursors.grab,
                         child: SizedBox(
                           width: 20,
-                          height: KanbanSizes.minTapTarget,
+                          height: MoonswingSizes.minTapTarget,
                           child: Center(
                             child: Text(
                               '⋮⋮',
@@ -1043,15 +1045,15 @@ class StandaloneList extends StatelessWidget {
                           '${i + 1}',
                           style: TextStyle(
                             color: dim,
-                            fontSize: KanbanFontSizes.secondary,
+                            fontSize: MoonswingFontSizes.secondary,
                           ),
                         ),
                       ),
                     ],
                     Expanded(child: spec.itemBuilder(context, i)),
                     StandaloneIconButton(
-                      KanbanIconButton(
-                        icon: KanbanGlyph.close,
+                      MoonswingIconButton(
+                        icon: MoonswingGlyph.close,
                         tooltip: spec.removeTooltip,
                         onTap: () => spec.onRemove(i),
                       ),
@@ -1080,7 +1082,7 @@ class StandaloneList extends StatelessWidget {
 class StandaloneListAddField extends StatefulWidget {
   const StandaloneListAddField(this.spec, {super.key});
 
-  final KanbanListAddField spec;
+  final MoonswingListAddField spec;
 
   @override
   State<StandaloneListAddField> createState() => _StandaloneListAddFieldState();
@@ -1108,14 +1110,14 @@ class _StandaloneListAddFieldState extends State<StandaloneListAddField> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     return Row(
       children: [
         SizedBox(
           width: 20 + 4,
-          child: KanbanIcon(
-            KanbanGlyph.add,
-            size: KanbanFontSizes.caption,
+          child: MoonswingIcon(
+            MoonswingGlyph.add,
+            size: MoonswingFontSizes.caption,
             color: theme.popupForeground.withValues(alpha: 0.5),
           ),
         ),
@@ -1135,7 +1137,7 @@ class _StandaloneListAddFieldState extends State<StandaloneListAddField> {
 class StandaloneMenuCard extends StatelessWidget {
   const StandaloneMenuCard(this.spec, {super.key});
 
-  final KanbanMenuCard spec;
+  final MoonswingMenuCard spec;
 
   @override
   Widget build(BuildContext context) => IntrinsicWidth(
@@ -1164,11 +1166,11 @@ class StandaloneMenuCard extends StatelessWidget {
 class StandaloneSearchField extends StatelessWidget {
   const StandaloneSearchField(this.spec, {super.key});
 
-  final KanbanSearchField spec;
+  final MoonswingSearchField spec;
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final dim = theme.popupForeground.withValues(alpha: 0.5);
     return ListenableBuilder(
       listenable: spec.focusNode,
@@ -1177,7 +1179,7 @@ class StandaloneSearchField extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           color: theme.controlSurface,
-          borderRadius: BorderRadius.circular(KanbanRadii.control),
+          borderRadius: BorderRadius.circular(MoonswingRadii.control),
           border: Border.all(
             color: spec.focusNode.hasFocus ? theme.accent : theme.divider,
           ),
@@ -1186,9 +1188,9 @@ class StandaloneSearchField extends StatelessWidget {
       ),
       child: Row(
         children: [
-          KanbanIcon(
-            KanbanGlyph.search,
-            size: KanbanFontSizes.secondary,
+          MoonswingIcon(
+            MoonswingGlyph.search,
+            size: MoonswingFontSizes.secondary,
             color: dim,
           ),
           const SizedBox(width: 8),
@@ -1205,8 +1207,8 @@ class StandaloneSearchField extends StatelessWidget {
             builder: (context, _) => spec.controller.text.isEmpty
                 ? const SizedBox.shrink()
                 : StandaloneIconButton(
-                    KanbanIconButton(
-                      icon: KanbanGlyph.close,
+                    MoonswingIconButton(
+                      icon: MoonswingGlyph.close,
                       tooltip: 'Clear',
                       onTap: () {
                         spec.controller.clear();
@@ -1255,7 +1257,7 @@ class _StandaloneSpinnerState extends State<StandaloneSpinner>
 
   @override
   Widget build(BuildContext context) {
-    final color = widget.color ?? KanbanStyle.of(context).accentText;
+    final color = widget.color ?? MoonswingStyle.of(context).accentText;
     return RepaintBoundary(
       child: SizedBox.square(
         dimension: widget.size,
@@ -1293,7 +1295,8 @@ class _RingPainter extends CustomPainter {
       old.color != color || old.turn != turn;
 }
 
-/// The confirm card, over a scrim covering the board, until answered.
+/// The confirm card, over a scrim covering the nearest `Overlay`, until
+/// answered.
 Future<bool> showStandaloneConfirm(
   BuildContext context, {
   required String title,
@@ -1316,7 +1319,7 @@ Future<bool> showStandaloneConfirm(
   cancel = () => answer(false);
   entry = OverlayEntry(
     builder: (context) {
-      final theme = KanbanStyle.of(context);
+      final theme = MoonswingStyle.of(context);
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () {},
@@ -1345,7 +1348,7 @@ Future<bool> showStandaloneConfirm(
                       Text(
                         title,
                         style: TextStyle(
-                          fontSize: KanbanFontSizes.title,
+                          fontSize: MoonswingFontSizes.title,
                           fontWeight: FontWeight.w600,
                           color: theme.popupForeground,
                         ),
@@ -1362,8 +1365,8 @@ Future<bool> showStandaloneConfirm(
                         Text(
                           warning,
                           style: const TextStyle(
-                            fontSize: KanbanFontSizes.secondary,
-                            color: kKanbanErrorColor,
+                            fontSize: MoonswingFontSizes.secondary,
+                            color: kMoonswingErrorColor,
                           ),
                         ),
                       ],
@@ -1374,7 +1377,7 @@ Future<bool> showStandaloneConfirm(
                           SizedBox(
                             width: 90,
                             child: StandaloneActionButton(
-                              KanbanActionButton(
+                              MoonswingActionButton(
                                 label: 'Cancel',
                                 onTap: () => answer(false),
                               ),
@@ -1384,7 +1387,7 @@ Future<bool> showStandaloneConfirm(
                           SizedBox(
                             width: 90,
                             child: StandaloneActionButton(
-                              KanbanActionButton(
+                              MoonswingActionButton(
                                 label: confirmLabel,
                                 primary: true,
                                 onTap: () => answer(true),

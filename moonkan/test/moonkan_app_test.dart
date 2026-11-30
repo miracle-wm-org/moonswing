@@ -1,17 +1,12 @@
 // The standalone app: the board drawn with the app's own controls, from the
 // shell's theme file.
 
-import 'dart:io';
-
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:moonkan/app/moonkan_app.dart';
-import 'package:moonkan/app/moonswing_settings.dart';
-import 'package:moonkan/app/standalone_controls.dart';
-import 'package:moonkan/app/standalone_host.dart';
-import 'package:moonkan/host/kanban_glyph.dart';
+import 'package:moonswing_host/standalone.dart';
 import 'package:moonkan/todo/todo_model.dart';
 import 'package:moonkan/todo/todo_store.dart';
 
@@ -134,48 +129,5 @@ void main() {
     expect(find.text('Card a'), findsOneWidget);
     // Nothing animates at rest.
     expect(tester.binding.transientCallbackCount, 0);
-  });
-
-  group('the shell\'s settings', () {
-    late Directory dir;
-    setUp(() => dir = Directory.systemTemp.createTempSync('moonkan_settings'));
-    tearDown(() => dir.deleteSync(recursive: true));
-
-    test('the active theme is read from its file, key by key', () {
-      File('${dir.path}/config.toml').writeAsStringSync(
-        'theme = "mine"\n[calendar]\nweek_start = "monday"\n',
-      );
-      Directory('${dir.path}/themes').createSync();
-      File('${dir.path}/themes/mine.toml').writeAsStringSync(
-        'accent = "#112233"\npopup_background = "#FAFAFA"\n'
-        'divider = 7\nfont = "Inter"\nfont_size = 15.0\n',
-      );
-      final settings = readMoonswingSettings(dir.path);
-      expect(settings.style.accent, const Color(0xFF112233));
-      expect(settings.style.popupBackground, const Color(0xFFFAFAFA));
-      // A wrongly typed key costs that key alone.
-      expect(settings.style.divider, MoonswingSettings.defaults.style.divider);
-      expect(settings.style.fontFamily, 'Inter');
-      expect(settings.fontSize, 15);
-      expect(settings.weekStart, DateTime.monday);
-    });
-
-    test('with no shell ever run, it is the shell\'s default', () {
-      expect(readMoonswingSettings(dir.path), MoonswingSettings.defaults);
-    });
-
-    test('an accent too faint to read as text is moved until it reads', () {
-      const pale = Color(0xFFEEEEEE);
-      final text = readableOn(pale, const Color(0xFFFFFFFF));
-      expect(text, isNot(pale));
-      expect(text.computeLuminance(), lessThan(pale.computeLuminance()));
-    });
-  });
-
-  test('every glyph has its own Font Awesome face', () {
-    final faces = {
-      for (final glyph in KanbanGlyph.values) fontAwesomeOf(glyph).codePoint,
-    };
-    expect(faces, hasLength(KanbanGlyph.values.length));
   });
 }

@@ -11,11 +11,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 
 import 'package:caldav/caldav_client.dart';
-import 'package:moonkan/host/hover_region.dart';
-import 'package:moonkan/host/kanban_controls.dart';
-import 'package:moonkan/host/kanban_glyph.dart';
-import 'package:moonkan/host/kanban_host.dart';
-import 'package:moonkan/host/kanban_style.dart';
+import 'package:moonswing_host/moonswing_host.dart';
 import 'package:moonkan/todo/todo_backup.dart';
 import 'package:moonkan/todo/todo_caldav_sync.dart';
 import 'package:moonkan/todo/todo_model.dart';
@@ -69,7 +65,7 @@ class TodoBackupFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     final sync = this.sync;
     return ListenableBuilder(
       listenable: sync == null ? store : Listenable.merge([store, sync]),
@@ -90,21 +86,21 @@ class TodoBackupFooter extends StatelessWidget {
           );
         }
         final warn = error != null || failing;
-        return KanbanHoverRegion(
+        return MoonswingHoverRegion(
           onTap: onOpen,
           builder: (context, hovered) => Container(
             constraints: const BoxConstraints(
-              minHeight: KanbanSizes.minTapTarget,
+              minHeight: MoonswingSizes.minTapTarget,
             ),
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
             color: hovered ? theme.surfaceHover : const Color(0x00000000),
             child: Row(
               children: [
-                KanbanIcon(
-                  warn ? KanbanGlyph.warning : KanbanGlyph.save,
-                  size: KanbanFontSizes.caption,
+                MoonswingIcon(
+                  warn ? MoonswingGlyph.warning : MoonswingGlyph.save,
+                  size: MoonswingFontSizes.caption,
                   color: warn
-                      ? kKanbanErrorColor
+                      ? kMoonswingErrorColor
                       : theme.popupForeground.withValues(alpha: 0.55),
                 ),
                 const SizedBox(width: 8),
@@ -114,9 +110,9 @@ class TodoBackupFooter extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: KanbanFontSizes.secondary,
+                      fontSize: MoonswingFontSizes.secondary,
                       color: warn
-                          ? kKanbanErrorColor
+                          ? kMoonswingErrorColor
                           : theme.popupForeground.withValues(alpha: 0.6),
                     ),
                   ),
@@ -125,7 +121,7 @@ class TodoBackupFooter extends StatelessWidget {
                 Text(
                   'Backups…',
                   style: TextStyle(
-                    fontSize: KanbanFontSizes.secondary,
+                    fontSize: MoonswingFontSizes.secondary,
                     color: theme.accentText,
                   ),
                 ),
@@ -162,7 +158,7 @@ class TodoBackupLayer extends StatelessWidget {
 
   /// How "Copy path" copies: the host's by default; a test records instead
   /// of forking `wl-copy`.
-  final Future<KanbanCopyResult> Function(String text)? copy;
+  final Future<MoonswingCopyResult> Function(String text)? copy;
 
   /// How "Open folder" opens: the host's by default; a test records instead
   /// of launching one.
@@ -170,8 +166,8 @@ class TodoBackupLayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
-    final host = KanbanHost.of(context);
+    final theme = MoonswingStyle.of(context);
+    final host = MoonswingHost.of(context);
     return GestureDetector(
       // Absorbs clicks meant for the board underneath; not a dismiss, which is
       // Done's alone.
@@ -224,7 +220,7 @@ class _BackupCard extends StatefulWidget {
   final TodoCalDavSync? sync;
   final VoidCallback onDone;
   final VoidCallback? onOpenAccounts;
-  final Future<KanbanCopyResult> Function(String text) copy;
+  final Future<MoonswingCopyResult> Function(String text) copy;
   final bool Function(String directory) openFolder;
 
   @override
@@ -258,14 +254,15 @@ class _BackupCardState extends State<_BackupCard> {
   }
 
   Future<void> _copyPath() async {
-    final host = KanbanHost.of(context);
+    final host = MoonswingHost.of(context);
     final result = await widget.copy(widget.store.backupPath);
     _say(switch (result) {
-      KanbanCopyResult.copied => 'The path is on the clipboard.',
-      KanbanCopyResult.unavailable =>
+      MoonswingCopyResult.copied => 'The path is on the clipboard.',
+      MoonswingCopyResult.unavailable =>
         'Install ${host.copyToolPackage} to copy it, or select it above.',
-      KanbanCopyResult.failed => '${host.copyToolCommand} could not copy it.',
-    }, error: result != KanbanCopyResult.copied);
+      MoonswingCopyResult.failed =>
+        '${host.copyToolCommand} could not copy it.',
+    }, error: result != MoonswingCopyResult.copied);
   }
 
   void _openFolder() {
@@ -294,7 +291,7 @@ class _BackupCardState extends State<_BackupCard> {
     }
     if (!mounted) return;
     final store = widget.store;
-    final confirmed = await showKanbanConfirm(
+    final confirmed = await showMoonswingConfirm(
       context,
       title: 'Replace the board?',
       message:
@@ -338,11 +335,11 @@ class _BackupCardState extends State<_BackupCard> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     return Container(
       decoration: BoxDecoration(
         color: theme.opaqueFill,
-        borderRadius: BorderRadius.circular(KanbanRadii.card),
+        borderRadius: BorderRadius.circular(MoonswingRadii.card),
         border: Border.all(color: theme.accent),
         boxShadow: [BoxShadow(color: theme.popupShadowColor, blurRadius: 24)],
       ),
@@ -360,7 +357,7 @@ class _BackupCardState extends State<_BackupCard> {
                     child: Text(
                       'Backups',
                       style: TextStyle(
-                        fontSize: KanbanFontSizes.title,
+                        fontSize: MoonswingFontSizes.title,
                         fontWeight: FontWeight.w600,
                         color: theme.popupForeground,
                       ),
@@ -368,7 +365,7 @@ class _BackupCardState extends State<_BackupCard> {
                   ),
                   SizedBox(
                     width: 90,
-                    child: KanbanActionButton(
+                    child: MoonswingActionButton(
                       label: 'Done',
                       primary: true,
                       onTap: widget.onDone,
@@ -381,9 +378,9 @@ class _BackupCardState extends State<_BackupCard> {
                 Text(
                   _message!,
                   style: TextStyle(
-                    fontSize: KanbanFontSizes.secondary,
+                    fontSize: MoonswingFontSizes.secondary,
                     color: _messageIsError
-                        ? kKanbanErrorColor
+                        ? kMoonswingErrorColor
                         : theme.accentText,
                   ),
                 ),
@@ -401,7 +398,7 @@ class _BackupCardState extends State<_BackupCard> {
 
   Future<void> _link(CalDavCollection list) async {
     if (_replaceBoard) {
-      final confirmed = await showKanbanConfirm(
+      final confirmed = await showMoonswingConfirm(
         context,
         title: 'Replace the board with ${list.name}?',
         message:
@@ -437,7 +434,7 @@ class _BackupCardState extends State<_BackupCard> {
     final sync = widget.sync;
     final link = sync?.link;
     if (sync == null || link == null) return;
-    final confirmed = await showKanbanConfirm(
+    final confirmed = await showMoonswingConfirm(
       context,
       title: 'Stop syncing with ${link.name}?',
       message:
@@ -448,13 +445,13 @@ class _BackupCardState extends State<_BackupCard> {
     if (confirmed) await sync.unlink();
   }
 
-  List<Widget> _buildSyncSection(KanbanStyle theme) {
+  List<Widget> _buildSyncSection(MoonswingStyle theme) {
     final muted = theme.popupForeground.withValues(alpha: 0.7);
     final intro = Text(
       'Keep the board in step with a task list on a CalDAV server, so a phone '
       'or another computer can read and change the same cards. Meetings from '
       'the calendar stay on this board only.',
-      style: TextStyle(fontSize: KanbanFontSizes.secondary, color: muted),
+      style: TextStyle(fontSize: MoonswingFontSizes.secondary, color: muted),
     );
     final sync = widget.sync;
     if (sync == null) return _buildUnsyncedSection(theme, intro);
@@ -477,10 +474,10 @@ class _BackupCardState extends State<_BackupCard> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: theme.popupBackground,
-            borderRadius: BorderRadius.circular(KanbanRadii.control),
+            borderRadius: BorderRadius.circular(MoonswingRadii.control),
             border: Border.all(
               color: error != null
-                  ? kKanbanErrorColor.withValues(alpha: 0.5)
+                  ? kMoonswingErrorColor.withValues(alpha: 0.5)
                   : theme.divider,
             ),
           ),
@@ -489,9 +486,9 @@ class _BackupCardState extends State<_BackupCard> {
             children: [
               Row(
                 children: [
-                  KanbanIcon(
-                    KanbanGlyph.listCheck,
-                    size: KanbanFontSizes.caption,
+                  MoonswingIcon(
+                    MoonswingGlyph.listCheck,
+                    size: MoonswingFontSizes.caption,
                     color: _parseColor(link.color) ?? theme.accentText,
                   ),
                   const SizedBox(width: 8),
@@ -511,7 +508,7 @@ class _BackupCardState extends State<_BackupCard> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: KanbanFontSizes.secondary,
+                  fontSize: MoonswingFontSizes.secondary,
                   color: theme.popupForeground.withValues(alpha: 0.6),
                 ),
               ),
@@ -519,9 +516,9 @@ class _BackupCardState extends State<_BackupCard> {
               Text(
                 status,
                 style: TextStyle(
-                  fontSize: KanbanFontSizes.secondary,
+                  fontSize: MoonswingFontSizes.secondary,
                   color: error != null && !sync.running
-                      ? kKanbanErrorColor
+                      ? kMoonswingErrorColor
                       : theme.popupForeground.withValues(alpha: 0.75),
                 ),
               ),
@@ -530,7 +527,7 @@ class _BackupCardState extends State<_BackupCard> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  KanbanActionButton(
+                  MoonswingActionButton(
                     label: 'Sync now',
                     compact: true,
                     loading: sync.running,
@@ -539,12 +536,12 @@ class _BackupCardState extends State<_BackupCard> {
                   if (widget.onOpenAccounts case final open?
                       when accounts.clientForCollection(Uri.parse(link.url)) ==
                           null)
-                    KanbanActionButton(
+                    MoonswingActionButton(
                       label: 'Sign in…',
                       compact: true,
                       onTap: open,
                     ),
-                  KanbanActionButton(
+                  MoonswingActionButton(
                     label: 'Unlink',
                     compact: true,
                     enabled: !sync.running,
@@ -557,13 +554,13 @@ class _BackupCardState extends State<_BackupCard> {
         ),
         if (sync.conflicts.isNotEmpty) ...[
           const SizedBox(height: 10),
-          KanbanBanner(
+          MoonswingBanner(
             title: 'Changed in both places',
             message:
                 'These cards were changed here and on the server at once. '
                 "The server's version of each field was kept:\n"
                 '${sync.conflicts.map((c) => '• $c').join('\n')}',
-            action: KanbanActionButton(
+            action: MoonswingActionButton(
               label: 'Dismiss',
               compact: true,
               onTap: sync.dismissConflicts,
@@ -580,11 +577,11 @@ class _BackupCardState extends State<_BackupCard> {
         Row(
           children: [
             const Expanded(
-              child: KanbanHint('No CalDAV server is signed in to.'),
+              child: MoonswingHint('No CalDAV server is signed in to.'),
             ),
             if (widget.onOpenAccounts case final open?) ...[
               const SizedBox(width: 8),
-              KanbanActionButton(
+              MoonswingActionButton(
                 label: 'Set up in Settings…',
                 compact: true,
                 onTap: open,
@@ -613,8 +610,8 @@ class _BackupCardState extends State<_BackupCard> {
         Text(
           accounts.refreshError,
           style: const TextStyle(
-            fontSize: KanbanFontSizes.secondary,
-            color: kKanbanErrorColor,
+            fontSize: MoonswingFontSizes.secondary,
+            color: kMoonswingErrorColor,
           ),
         ),
         const SizedBox(height: 8),
@@ -623,13 +620,13 @@ class _BackupCardState extends State<_BackupCard> {
         Row(
           children: [
             Expanded(
-              child: KanbanHint(
+              child: MoonswingHint(
                 'No task lists found on '
                 '${accounts.accountLabels.join(', ')}.',
               ),
             ),
             const SizedBox(width: 8),
-            KanbanActionButton(
+            MoonswingActionButton(
               label: 'Look again',
               compact: true,
               loading: accounts.busy,
@@ -641,17 +638,17 @@ class _BackupCardState extends State<_BackupCard> {
         Row(
           children: [
             Expanded(
-              child: KanbanDropdown<CalDavCollection>(
+              child: MoonswingDropdown<CalDavCollection>(
                 items: [
                   for (final l in lists)
-                    KanbanDropdownItem(value: l, label: labelOf(l)),
+                    MoonswingDropdownItem(value: l, label: labelOf(l)),
                 ],
                 selected: chosen,
                 onSelected: (l) => setState(() => _chosen = l),
               ),
             ),
             const SizedBox(width: 8),
-            KanbanActionButton(
+            MoonswingActionButton(
               label: 'Link',
               primary: true,
               compact: true,
@@ -672,13 +669,13 @@ class _BackupCardState extends State<_BackupCard> {
                     : 'Merge: every card goes to the list, and every task on '
                           'it comes to the board.',
                 style: TextStyle(
-                  fontSize: KanbanFontSizes.secondary,
+                  fontSize: MoonswingFontSizes.secondary,
                   color: muted,
                 ),
               ),
             ),
             const SizedBox(width: 10),
-            KanbanToggle(
+            MoonswingToggle(
               value: _replaceBoard,
               onChanged: (v) => setState(() => _replaceBoard = v),
             ),
@@ -691,13 +688,13 @@ class _BackupCardState extends State<_BackupCard> {
   /// The task-list section where this process does not sync: the standalone
   /// app. The link lives in the database, so it is said; the shell is what
   /// keeps it in step.
-  List<Widget> _buildUnsyncedSection(KanbanStyle theme, Widget intro) {
+  List<Widget> _buildUnsyncedSection(MoonswingStyle theme, Widget intro) {
     final link = widget.store.remoteLink;
     return [
       const _Heading('Task list'),
       intro,
       const SizedBox(height: 10),
-      KanbanHint(
+      MoonswingHint(
         link == null
             ? 'A task list is linked from the board in Moonswing\'s overview, '
                   'with a CalDAV account signed in to under Settings › '
@@ -715,7 +712,7 @@ class _BackupCardState extends State<_BackupCard> {
     return Color(0xFF000000 | int.parse(match[1]!, radix: 16));
   }
 
-  List<Widget> _buildFileSection(KanbanStyle theme) {
+  List<Widget> _buildFileSection(MoonswingStyle theme) {
     final store = widget.store;
     final saved = store.backupSaved;
     final error = store.backupError;
@@ -727,7 +724,7 @@ class _BackupCardState extends State<_BackupCard> {
         'Every change to the board is also saved to this file. If the '
         'database is ever damaged or missing, the board is rebuilt from it '
         'when the board is next opened.',
-        style: TextStyle(fontSize: KanbanFontSizes.secondary, color: muted),
+        style: TextStyle(fontSize: MoonswingFontSizes.secondary, color: muted),
       ),
       const SizedBox(height: 10),
       _CodeBox(text: displayPath(store.backupPath)),
@@ -738,8 +735,8 @@ class _BackupCardState extends State<_BackupCard> {
                 ? 'Not written yet — it is written as soon as the board is.'
                 : 'Last written ${describeBackupMoment(saved, store.now)}.'),
         style: TextStyle(
-          fontSize: KanbanFontSizes.secondary,
-          color: error != null ? kKanbanErrorColor : muted,
+          fontSize: MoonswingFontSizes.secondary,
+          color: error != null ? kMoonswingErrorColor : muted,
         ),
       ),
       const SizedBox(height: 10),
@@ -747,17 +744,17 @@ class _BackupCardState extends State<_BackupCard> {
         spacing: 8,
         runSpacing: 8,
         children: [
-          KanbanActionButton(
+          MoonswingActionButton(
             label: 'Copy path',
             compact: true,
             onTap: _copyPath,
           ),
-          KanbanActionButton(
+          MoonswingActionButton(
             label: 'Open folder',
             compact: true,
             onTap: _openFolder,
           ),
-          KanbanActionButton(
+          MoonswingActionButton(
             label: 'Restore from this file…',
             compact: true,
             loading: _restoring,
@@ -770,7 +767,7 @@ class _BackupCardState extends State<_BackupCard> {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: theme.accent.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(KanbanRadii.control),
+          borderRadius: BorderRadius.circular(MoonswingRadii.control),
           border: Border.all(color: theme.accent.withValues(alpha: 0.3)),
         ),
         child: Column(
@@ -779,7 +776,7 @@ class _BackupCardState extends State<_BackupCard> {
             Text(
               'Keep a copy somewhere else',
               style: TextStyle(
-                fontSize: KanbanFontSizes.secondary,
+                fontSize: MoonswingFontSizes.secondary,
                 fontWeight: FontWeight.w600,
                 color: theme.popupForeground,
               ),
@@ -790,7 +787,7 @@ class _BackupCardState extends State<_BackupCard> {
               'folder holds nothing but this file, so it can be a Git '
               'repository with a remote of your own:',
               style: TextStyle(
-                fontSize: KanbanFontSizes.secondary,
+                fontSize: MoonswingFontSizes.secondary,
                 color: muted,
               ),
             ),
@@ -808,7 +805,7 @@ class _BackupCardState extends State<_BackupCard> {
               'The file changes only when the board does, so each commit is '
               'exactly what changed.',
               style: TextStyle(
-                fontSize: KanbanFontSizes.secondary,
+                fontSize: MoonswingFontSizes.secondary,
                 color: muted,
               ),
             ),
@@ -826,13 +823,13 @@ class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(
         text,
         style: TextStyle(
-          fontSize: KanbanFontSizes.body,
+          fontSize: MoonswingFontSizes.body,
           fontWeight: FontWeight.w600,
           color: theme.popupForeground,
         ),
@@ -849,19 +846,19 @@ class _CodeBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KanbanStyle.of(context);
+    final theme = MoonswingStyle.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: theme.popupBackground,
-        borderRadius: BorderRadius.circular(KanbanRadii.control),
+        borderRadius: BorderRadius.circular(MoonswingRadii.control),
         border: Border.all(color: theme.divider),
       ),
       child: Text(
         text,
         style: TextStyle(
           fontFamily: 'monospace',
-          fontSize: KanbanFontSizes.secondary,
+          fontSize: MoonswingFontSizes.secondary,
           color: theme.popupForeground,
         ),
       ),

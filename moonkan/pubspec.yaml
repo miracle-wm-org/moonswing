@@ -18,13 +18,10 @@ dependencies:
   # downloads a prebuilt, hash-checked libsqlite3 (FTS5 compiled in) into the
   # bundle: the board's trigram index needs 3.34+, newer than some hosts.
   sqlite3: ^3.6.0
-  # The standalone app only, below. The session's notification daemon, for
-  # the start-of-day reminder.
-  dbus: ^0.7.11
-  # The standalone app's icons: the shell's default pack.
-  font_awesome_flutter: ^11.0.0
-  # The shell's theme file, which the standalone app is drawn in.
-  toml: ^0.18.0
+  # How the board reaches whatever it runs in — the shell's theme and
+  # controls when embedded, the standalone host here.
+  moonswing_host:
+    path: ../packages/moonswing_host
 
 dev_dependencies:
   flutter_test:

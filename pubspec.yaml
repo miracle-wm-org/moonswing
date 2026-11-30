@@ -26,12 +26,17 @@ dependencies:
     path: packages/ext_session_lock
   # The todo board — its store, database, sync and widgets — which is also
   # the standalone Moonkan app. The overview's Kanban tab embeds it through
-  # `lib/kanban/shell_kanban_host.dart`.
+  # the shell's host (lib/shell_host.dart).
   moonkan:
     path: moonkan
   # CalDAV and iCalendar, for the calendar tab and the board's task-list sync.
   caldav:
     path: packages/caldav
+  # The interface a Flutter client is drawn through — theme, icons, controls,
+  # links, clipboard, notifications. The shell implements it in
+  # lib/shell_host.dart, for the board and any client after it.
+  moonswing_host:
+    path: packages/moonswing_host
   http: ^1.2.0
   # CalDAV's multistatus answers (lib/caldav, over packages/caldav); also
   # what test/wl_interfaces_test.dart diffs the Wayland tables against the

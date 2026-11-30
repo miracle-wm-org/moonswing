@@ -105,13 +105,15 @@ jobs:
         run: flutter --version
 
       # The shell, the standalone todo board (`moonkan`, which the shell also
-      # embeds) and the CalDAV package both use — each its own package, each
-      # resolved so its own analysis and tests can run.
+      # embeds), and the two packages they share — CalDAV, and the host
+      # interface a client is drawn through — each resolved so its own
+      # analysis and tests can run.
       - name: Install dependencies
         run: |
           flutter pub get
           (cd moonkan && flutter pub get)
           (cd packages/caldav && dart pub get)
+          (cd packages/moonswing_host && flutter pub get)
 
       # This is what turns an upstream rename of a private windowing API into a
       # precise analyzer error instead of a compiler dump ten minutes later.
@@ -130,6 +132,7 @@ jobs:
           flutter test
           (cd moonkan && flutter test)
           (cd packages/caldav && dart test)
+          (cd packages/moonswing_host && flutter test)
 
       - name: Build
         run: |

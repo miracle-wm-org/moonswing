@@ -42,10 +42,10 @@ import 'package:moonswing/hover_region.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing/segmented_tabs.dart';
 import 'package:moonswing/tab_focus_traversal.dart';
-import 'package:moonkan/host/kanban_host.dart';
+import 'package:moonswing_host/moonswing_host.dart';
 import 'package:moonkan/todo/todo_board.dart';
 import 'package:moonswing/kanban/kanban_services.dart';
-import 'package:moonswing/kanban/shell_kanban_host.dart';
+import 'package:moonswing/shell_host.dart';
 
 /// The panel is a share of the display rather than a fixed box, so it reads the
 /// same on a 1080p laptop and on a 4K desktop. Its shape is the theme's
@@ -726,8 +726,8 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
       case OverviewTab.todo:
         // The board is the `moonkan` package's, shared with the standalone
         // app; the shell's host draws it in the shell's theme and controls.
-        return KanbanHostScope(
-          host: const ShellKanbanHost(),
+        return MoonswingHostScope(
+          host: const ShellMoonswingHost(),
           child: TodoBoard(
             // The overview's own: Escape with nothing left on the board to
             // back out of closes the overview, and a date picker goes as it

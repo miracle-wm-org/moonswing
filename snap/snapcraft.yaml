@@ -75,7 +75,8 @@ apps:
       # $ORIGIN RUNPATH. Then the staged GTK the shell runs on, for the reason
       # the shell's entry above gives; none of libmpv's subdirectories, since
       # nothing here links it. Host programs it starts (xdg-open) have the
-      # staged entries taken back off by lib/app/host_environment.dart.
+      # staged entries taken back off by packages/moonswing_host's
+      # host_environment.dart.
       LD_LIBRARY_PATH: $SNAP/moonkan/lib:$SNAP/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH
 
 parts:
@@ -110,7 +111,8 @@ parts:
              "${CRAFT_PART_SRC}/moonkan/.dart_tool" \
              "${CRAFT_PART_SRC}/moonkan/linux/flutter/ephemeral" \
              "${CRAFT_PART_SRC}/moonkan/.flutter-plugins-dependencies" \
-             "${CRAFT_PART_SRC}/packages/caldav/.dart_tool"
+             "${CRAFT_PART_SRC}/packages/caldav/.dart_tool" \
+             "${CRAFT_PART_SRC}/packages/moonswing_host/.dart_tool"
     override-build: |
       # An explicit list, not a wildcard: flutter-distro lives under
       # CRAFT_PART_BUILD too and is deliberately persisted across builds by the
@@ -124,7 +126,8 @@ parts:
              "${CRAFT_PART_BUILD}/moonkan/.dart_tool" \
              "${CRAFT_PART_BUILD}/moonkan/linux/flutter/ephemeral" \
              "${CRAFT_PART_BUILD}/moonkan/.flutter-plugins-dependencies" \
-             "${CRAFT_PART_BUILD}/packages/caldav/.dart_tool"
+             "${CRAFT_PART_BUILD}/packages/caldav/.dart_tool" \
+             "${CRAFT_PART_BUILD}/packages/moonswing_host/.dart_tool"
       if [ ! -d "${CRAFT_PART_BUILD}/flutter-distro" ]; then
         # Full clone (not --depth 1): Flutter derives its SDK version from
         # `git describe --tags`, which needs tag history. A shallow master

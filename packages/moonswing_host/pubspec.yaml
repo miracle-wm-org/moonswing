@@ -1,0 +1,23 @@
+name: moonswing_host
+description: "How a Flutter surface interfaces with the Moonswing environment — theme, icons, controls, links, clipboard, notifications — embedded in the shell or standalone."
+publish_to: "none"
+version: 0.1.0
+
+environment:
+  sdk: ^3.11.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # The standalone host only, below — and only what `standalone.dart` exports
+  # pulls them in. The session's notification daemon.
+  dbus: ^0.7.11
+  # The standalone host's icons: the shell's default pack.
+  font_awesome_flutter: ^11.0.0
+  # The shell's config.toml and theme files.
+  toml: ^0.18.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

@@ -72,10 +72,10 @@ import 'package:moonswing/input_trigger/input_trigger_service.dart';
 import 'package:moonswing/input_trigger/input_trigger_store.dart';
 import 'package:moonswing/keybinds/keybind_store.dart';
 import 'package:moonswing/keybinds/shell_keybind_store.dart';
-import 'package:moonkan/host/kanban_host.dart';
+import 'package:moonswing_host/moonswing_host.dart';
 import 'package:moonkan/todo/todo_store.dart';
 import 'package:moonswing/kanban/kanban_services.dart';
-import 'package:moonswing/kanban/shell_kanban_host.dart';
+import 'package:moonswing/shell_host.dart';
 import 'package:moonswing/scratchpad/scratchpad_store.dart';
 import 'package:moonswing/launcher/app_index.dart';
 import 'package:moonswing/launcher/app_search.dart';
@@ -176,7 +176,7 @@ void main() async {
   MediaKit.ensureInitialized();
   // The todo board is the `moonkan` package's, drawn through this host
   // wherever it is pumped without a scope of its own.
-  KanbanHost.instance = const ShellKanbanHost();
+  MoonswingHost.instance = const ShellMoonswingHost();
 
   Module.register(workspacesModule);
   Module.register(mediaPlayerModule);

@@ -1,16 +1,16 @@
-// What the standalone app takes from the shell's own files: the active theme,
-// for the board's palette, font and type size, and the calendar's first day of
+// What the standalone host takes from the shell's own files: the active theme,
+// for a client's palette, font and type size, and the calendar's first day of
 // the week, for the date pickers.
 //
 // Read, never written: `~/.config/moonswing/config.toml` names the theme
 // (`theme = "dracula"`) and has a `[calendar]` table, and the theme is a flat
 // table in `~/.config/moonswing/themes/<name>.toml`, which the shell writes
 // out for its shipped themes as well as the user's own. With no shell ever
-// run — no file, or a theme that will not parse — the app falls back to the
+// run — no file, or a theme that will not parse — it falls back to the
 // shell's default palette, one key at a time, the way the shell's own reader
 // does: a wrong value costs that key, never the theme.
 //
-// Watched: a theme switched in the shell restyles an open board.
+// Watched: a theme switched in the shell restyles an open client.
 
 import 'dart:async';
 import 'dart:io';
@@ -20,7 +20,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:toml/toml.dart';
 
-import 'package:moonkan/host/kanban_style.dart';
+import 'package:moonswing_host/moonswing_host.dart';
 
 /// The type size the shell's scale is written against: a theme's
 /// `font_size` over this is the text scale.
@@ -40,7 +40,7 @@ class MoonswingSettings {
     style: styleFromTheme(const {}),
   );
 
-  final KanbanStyle style;
+  final MoonswingStyle style;
 
   /// The theme's `font_size`, which the app scales its text by.
   final double fontSize;
@@ -105,14 +105,14 @@ MoonswingSettings readMoonswingSettings(String directory) {
   );
 }
 
-/// A theme file's table as the board's palette.
-KanbanStyle styleFromTheme(Map<String, Object?> theme) {
+/// A theme file's table as a client's palette.
+MoonswingStyle styleFromTheme(Map<String, Object?> theme) {
   Color color(String key, Color fallback) =>
       parseThemeColor(theme[key]) ?? fallback;
   final accent = color('accent', _kAccent);
   final background = color('popup_background', _kPopupBackground);
   final font = theme['font'];
-  return KanbanStyle(
+  return MoonswingStyle(
     accent: accent,
     accentText: readableOn(accent, background),
     popupBackground: background,
@@ -171,7 +171,7 @@ Map<String, Object?> _readToml(String path) {
     if (!file.existsSync()) return const {};
     return TomlDocument.parse(file.readAsStringSync()).toMap();
   } catch (e) {
-    debugPrint('moonkan: could not read $path: $e');
+    debugPrint('moonswing_host: could not read $path: $e');
     return const {};
   }
 }
@@ -206,7 +206,7 @@ class MoonswingSettingsStore extends ValueNotifier<MoonswingSettings> {
           }),
         );
       } catch (e) {
-        debugPrint('moonkan: could not watch $path: $e');
+        debugPrint('moonswing_host: could not watch $path: $e');
       }
     }
   }

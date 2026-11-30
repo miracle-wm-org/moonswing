@@ -1,4 +1,4 @@
-// The board's copy of the shell's `HoverRegion` (`lib/hover_region.dart` in
+// The clients' copy of the shell's `HoverRegion` (`lib/hover_region.dart` in
 // the shell): this package cannot import the shell. The hit-testing rule it
 // exists for is the same one — an opaque detector, or a button fires only over
 // its glyph — so a fix to one is a fix to both.
@@ -32,8 +32,8 @@ import 'package:flutter/widgets.dart';
 /// [cursor] for a region that genuinely changes what the pointer does (a drag
 /// handle, a resize edge). Inside a panel or popup even that is overruled; see
 /// `DesktopCursor`.
-class KanbanHoverRegion extends StatefulWidget {
-  const KanbanHoverRegion({
+class MoonswingHoverRegion extends StatefulWidget {
+  const MoonswingHoverRegion({
     super.key,
     this.cursor = MouseCursor.defer,
     this.disabledCursor = MouseCursor.defer,
@@ -89,10 +89,10 @@ class KanbanHoverRegion extends StatefulWidget {
       onSecondaryTapDown != null;
 
   @override
-  State<KanbanHoverRegion> createState() => _KanbanHoverRegionState();
+  State<MoonswingHoverRegion> createState() => _MoonswingHoverRegionState();
 }
 
-class _KanbanHoverRegionState extends State<KanbanHoverRegion> {
+class _MoonswingHoverRegionState extends State<MoonswingHoverRegion> {
   bool _hovered = false;
 
   @override
