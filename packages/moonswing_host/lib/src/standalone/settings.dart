@@ -182,6 +182,16 @@ Map<String, Object?> _readToml(String path) {
   }
 }
 
+/// The paths a directory watch's [event] is about: its own, and a move's
+/// destination. The shell and Moonsettings write every file atomically — a
+/// `config.toml.<pid>.tmp` renamed over `config.toml` — so the event that
+/// lands a change names the temporary file and only its destination is the
+/// file that moved. A filter on [FileSystemEvent.path] alone hears none of it.
+Iterable<String> watchedPathsOf(FileSystemEvent event) => [
+  event.path,
+  if (event is FileSystemMoveEvent) ?event.destination,
+];
+
 /// [readMoonswingSettings], kept current: the configuration directory and its
 /// `themes/` are watched (inotify — nothing wakes while nothing changes), and
 /// a change that moves what the app draws notifies.
@@ -190,39 +200,73 @@ class MoonswingSettingsStore extends ValueNotifier<MoonswingSettings> {
     : super(readMoonswingSettings(directory));
 
   final String directory;
-  final List<StreamSubscription<FileSystemEvent>> _watches = [];
+  StreamSubscription<FileSystemEvent>? _configWatch;
+  StreamSubscription<FileSystemEvent>? _themesWatch;
   Timer? _settle;
+  bool _disposed = false;
 
-  /// Starts watching. A directory that is not there is simply not watched:
-  /// the app keeps the defaults it started with.
+  String get _themesDirectory => '$directory/themes';
+
+  /// Starts watching. A configuration directory that is not there is simply
+  /// not watched: the app keeps the defaults it started with. A `themes/`
+  /// that is not there yet is watched from the moment the shell makes it.
   void watch() {
-    for (final path in [directory, '$directory/themes']) {
-      final dir = Directory(path);
-      if (!dir.existsSync()) continue;
-      try {
-        _watches.add(
-          dir.watch().listen((event) {
-            if (!event.path.endsWith('.toml')) return;
-            // The shell writes atomically, a temporary file and a rename: one
-            // read for the burst.
-            _settle?.cancel();
-            _settle = Timer(const Duration(milliseconds: 200), () {
-              value = readMoonswingSettings(directory);
-            });
-          }),
-        );
-      } catch (e) {
-        debugPrint('moonswing_host: could not watch $path: $e');
-      }
+    if (_disposed || _configWatch != null) return;
+    final dir = Directory(directory);
+    if (!dir.existsSync()) return;
+    try {
+      _configWatch = dir.watch().listen(_onEvent, onError: (Object _) {});
+    } catch (e) {
+      debugPrint('moonswing_host: could not watch $directory: $e');
+      return;
     }
+    _watchThemes();
+  }
+
+  void _watchThemes() {
+    if (_disposed || _themesWatch != null) return;
+    final dir = Directory(_themesDirectory);
+    if (!dir.existsSync()) return;
+    try {
+      _themesWatch = dir.watch().listen(
+        _onEvent,
+        onError: (Object _) {},
+        // The directory went away (deleted, or moved aside): watched again if
+        // it comes back, which the configuration directory's watch hears.
+        onDone: () => _themesWatch = null,
+      );
+    } catch (e) {
+      debugPrint('moonswing_host: could not watch $_themesDirectory: $e');
+    }
+  }
+
+  void _onEvent(FileSystemEvent event) {
+    final paths = watchedPathsOf(event);
+    if (paths.contains(_themesDirectory)) {
+      _watchThemes();
+      // A theme directory arriving whole may already hold the active theme.
+      _scheduleRead();
+      return;
+    }
+    if (!paths.any((p) => p.endsWith('.toml'))) return;
+    _scheduleRead();
+  }
+
+  /// One read for the burst: a write is a temporary file and a rename.
+  void _scheduleRead() {
+    _settle?.cancel();
+    _settle = Timer(const Duration(milliseconds: 200), () {
+      if (_disposed) return;
+      value = readMoonswingSettings(directory);
+    });
   }
 
   @override
   void dispose() {
+    _disposed = true;
     _settle?.cancel();
-    for (final w in _watches) {
-      unawaited(w.cancel());
-    }
+    unawaited(_configWatch?.cancel());
+    unawaited(_themesWatch?.cancel());
     super.dispose();
   }
 }

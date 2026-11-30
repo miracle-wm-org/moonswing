@@ -1,6 +1,7 @@
 // The standalone host: the shell's settings read from its files, and a
 // client that is not the todo board drawn through it.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -185,6 +186,76 @@ void main() {
       final text = readableOn(pale, const Color(0xFFFFFFFF));
       expect(text, isNot(pale));
       expect(text.computeLuminance(), lessThan(pale.computeLuminance()));
+    });
+
+    // What the shell and Moonsettings do on every write: a temporary file
+    // renamed over the real one.
+    void writeAtomically(String path, String text) {
+      final tmp = File('$path.4242.tmp')..writeAsStringSync(text, flush: true);
+      tmp.renameSync(path);
+    }
+
+    Future<MoonswingSettings> nextValue(MoonswingSettingsStore store) {
+      final changed = Completer<MoonswingSettings>();
+      void listener() {
+        if (!changed.isCompleted) changed.complete(store.value);
+      }
+
+      store.addListener(listener);
+      return changed.future
+          .timeout(const Duration(seconds: 5))
+          .whenComplete(() => store.removeListener(listener));
+    }
+
+    test('a theme switched by an atomic write restyles an open app', () async {
+      File('${dir.path}/config.toml').writeAsStringSync('theme = "one"\n');
+      Directory('${dir.path}/themes').createSync();
+      File(
+        '${dir.path}/themes/one.toml',
+      ).writeAsStringSync('accent = "#111111"\n');
+      File(
+        '${dir.path}/themes/two.toml',
+      ).writeAsStringSync('accent = "#222222"\n');
+      final store = MoonswingSettingsStore(dir.path)..watch();
+      addTearDown(store.dispose);
+      expect(store.value.style.accent, const Color(0xFF111111));
+
+      final next = nextValue(store);
+      writeAtomically('${dir.path}/config.toml', 'theme = "two"\n');
+      expect((await next).style.accent, const Color(0xFF222222));
+    });
+
+    test(
+      'the active theme edited by an atomic write restyles an open app',
+      () async {
+        File('${dir.path}/config.toml').writeAsStringSync('theme = "one"\n');
+        Directory('${dir.path}/themes').createSync();
+        File(
+          '${dir.path}/themes/one.toml',
+        ).writeAsStringSync('accent = "#111111"\n');
+        final store = MoonswingSettingsStore(dir.path)..watch();
+        addTearDown(store.dispose);
+
+        final next = nextValue(store);
+        writeAtomically('${dir.path}/themes/one.toml', 'accent = "#333333"\n');
+        expect((await next).style.accent, const Color(0xFF333333));
+      },
+    );
+
+    test('a themes directory made after the app started is watched', () async {
+      File('${dir.path}/config.toml').writeAsStringSync('theme = "one"\n');
+      final store = MoonswingSettingsStore(dir.path)..watch();
+      addTearDown(store.dispose);
+      expect(store.value, MoonswingSettings.defaults);
+
+      var next = nextValue(store);
+      Directory('${dir.path}/themes').createSync();
+      writeAtomically('${dir.path}/themes/one.toml', 'accent = "#111111"\n');
+      expect((await next).style.accent, const Color(0xFF111111));
+
+      next = nextValue(store);
+      writeAtomically('${dir.path}/themes/one.toml', 'accent = "#444444"\n');
+      expect((await next).style.accent, const Color(0xFF444444));
     });
   });
 

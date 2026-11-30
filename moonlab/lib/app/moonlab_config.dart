@@ -59,9 +59,12 @@ class MoonlabConfig {
     if (_watch != null || !dir.existsSync()) return;
     try {
       _watch = dir.watch().listen((event) {
-        if (!event.path.endsWith('config.toml')) return;
-        // The shell writes atomically, a temporary file and a rename: one read
-        // for the burst.
+        // The shell writes atomically, a temporary file renamed over this
+        // one, so the rename's destination is what names it: one read for the
+        // burst.
+        if (!watchedPathsOf(event).any((p) => p.endsWith('/config.toml'))) {
+          return;
+        }
         _settle?.cancel();
         _settle = Timer(const Duration(milliseconds: 200), apply);
       });
