@@ -18,10 +18,10 @@
 
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 import 'package:moonswing/weather/weather_sky.dart'
     show kSkyForeground, kSkyMutedForeground, kSkyTextShadows;
 

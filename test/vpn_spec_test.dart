@@ -9,11 +9,11 @@ import 'dart:typed_data';
 import 'package:dbus/dbus.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/vpn/vpn_model.dart';
-import 'package:moonswing/vpn/vpn_plugins.dart';
-import 'package:moonswing/vpn/vpn_spec.dart';
-import 'package:moonswing/vpn/wireguard_conf.dart';
-import 'package:moonswing/vpn/x25519.dart';
+import 'package:moonswing_core/vpn/vpn_model.dart';
+import 'package:moonswing_core/vpn/vpn_plugins.dart';
+import 'package:moonswing_core/vpn/vpn_spec.dart';
+import 'package:moonswing_core/vpn/wireguard_conf.dart';
+import 'package:moonswing_core/vpn/x25519.dart';
 
 Uint8List _hex(String hex) => Uint8List.fromList([
   for (var i = 0; i < hex.length; i += 2)

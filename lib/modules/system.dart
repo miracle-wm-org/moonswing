@@ -13,11 +13,11 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:moonswing/bar_button.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/module.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/module.dart';
 import 'package:moonswing/power/power_menu_controller.dart';
-import 'package:moonswing/scopes.dart';
+import 'package:moonswing_core/shared_scopes.dart';
 
 /// The bar's power icon.
 class System extends StatelessWidget {

@@ -6,10 +6,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/modules/clock.dart';
 import 'package:moonswing/overlay/overlay.dart';
-import 'package:moonswing/overlay/settings_route.dart';
+import 'package:moonsettings/settings/settings_route.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing/timers/timer_store.dart';
 

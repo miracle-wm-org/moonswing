@@ -7,13 +7,13 @@
 
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/popup_surface.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/shell_text_root.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/shell_text_root.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 import 'selection_controller.dart';
 

@@ -1,18 +1,18 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:moonswing/config.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonsettings/settings/controls.dart';
 import 'package:moonswing/overlay/system/kill_confirm.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/system/format.dart';
-import 'package:moonswing/system/models.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/system/format.dart';
+import 'package:moonswing_core/system/models.dart';
 import 'package:moonswing/system/process_killer.dart';
-import 'package:moonswing/system/process_reader.dart';
+import 'package:moonswing_core/system/process_reader.dart';
 import 'package:moonswing/system/system_stats_store.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 import 'package:moonswing/usage_bar.dart';
 
 enum ProcessSortKey { name, pid, cpu, memory, uptime }

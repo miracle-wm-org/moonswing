@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:moonswing/host_process.dart';
-import 'package:moonswing/system/file_read.dart';
-import 'package:moonswing/system/format.dart';
+import 'package:moonswing_core/host_process.dart';
+import 'package:moonswing_core/system/file_read.dart';
+import 'package:moonswing_core/system/format.dart';
 import 'package:moonswing/system/input_devices.dart';
 import 'package:moonswing/system/proc_reader.dart';
 

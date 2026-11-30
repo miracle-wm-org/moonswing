@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/desktop/widgets/media_player_widget.dart';
 import 'package:moonswing/media/media_controls.dart';
 import 'package:moonswing/media/mpris_store.dart';

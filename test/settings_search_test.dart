@@ -8,25 +8,15 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/overlay/settings/miracle.dart';
-import 'package:moonswing/overlay/settings/settings_catalog.dart';
-import 'package:moonswing/overlay/settings/settings_highlight.dart';
-import 'package:moonswing/overlay/settings/settings_search.dart';
+import 'package:moonsettings/settings/miracle.dart';
+import 'package:moonsettings/settings/settings_catalog.dart';
+import 'package:moonsettings/settings/settings_highlight.dart';
+import 'package:moonsettings/settings/settings_search.dart';
+import 'package:moonsettings/settings/settings_view.dart';
 
-/// The sidebar ids `_SettingsSidebar` offers, and the only categories a route
+/// The sidebar ids `SettingsSidebar` offers, and the only categories a route
 /// can name.
-const _sidebarCategories = {
-  'network',
-  'bluetooth',
-  'display',
-  'audio',
-  'keyboard',
-  'power',
-  'miracle',
-  'default_apps',
-  'accounts',
-  'shell',
-};
+final _sidebarCategories = {for (final page in kSettingsPages) page.id};
 
 /// The Shell categories, as `shell.dart` titles them. Spelled here rather than
 /// exported, because what is being pinned is that the two agree — see the

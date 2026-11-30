@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:moonswing/stocks/stock_api.dart';
-import 'package:moonswing/stocks/stock_config.dart';
+import 'package:moonswing_core/stocks/stock_config.dart';
 import 'package:moonswing/stocks/stock_store.dart';
 
 import 'stock_fakes.dart';

@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/modules/weather.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing/weather/weather_store.dart';

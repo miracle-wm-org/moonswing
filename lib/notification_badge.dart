@@ -1,12 +1,12 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing/notification_service.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// The card's own size — the part the pointer aims at.
 ///

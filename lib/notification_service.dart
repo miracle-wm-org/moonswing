@@ -2,8 +2,8 @@ import 'dart:async';
 import 'package:dbus/dbus.dart';
 import 'package:flutter/foundation.dart';
 
-import 'app_info.dart' show disposeAppEntries, launchApp, loadAppById;
-import 'config_store.dart';
+import 'package:moonswing_core/app_info.dart' show disposeAppEntries, launchApp, loadAppById;
+import 'package:moonswing_core/config_store.dart';
 import 'dbus_service_object.dart';
 
 /// A single notification received from the FreeDesktop notification daemon

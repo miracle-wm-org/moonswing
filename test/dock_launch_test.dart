@@ -5,11 +5,11 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/app_info.dart';
+import 'package:moonswing_core/app_info.dart';
 import 'package:moonswing/modules/dock_launch.dart';
 import 'package:moonswing/switcher/open_window.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/theme_config.dart';
+import 'package:moonswing_core/theme/theme_config.dart';
 
 class _FakeWindows extends ChangeNotifier implements DockWindowSource {
   List<OpenWindow> list = const [];

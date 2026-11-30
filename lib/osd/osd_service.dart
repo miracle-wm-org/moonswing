@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart';
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/osd/brightness_monitor.dart';
 import 'package:moonswing/osd/osd_audio_tracker.dart';
 import 'package:moonswing/osd/osd_store.dart';
-import 'package:moonswing/osd/volume_sound.dart';
-import 'package:moonswing/pulse_client.dart';
+import 'package:moonswing_core/osd/volume_sound.dart';
+import 'package:moonswing_core/pulse_client.dart';
 
 /// Feeds [OsdStore] from the things the indicator reports on: the default
 /// PulseAudio sink and source, and the display backlight — and plays

@@ -4,11 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/overlay/sticky_notes/floating_timer_layer.dart';
 import 'package:moonswing/overlay/sticky_notes/overview_actions.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/timers/timer_sound.dart';
+import 'package:moonswing_core/timers/timer_sound.dart';
 import 'package:moonswing/timers/timer_store.dart';
 
 /// The panel these tests lay the timers around: 800×500, centred on a

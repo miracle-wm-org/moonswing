@@ -2,13 +2,13 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/config.dart';
-import 'package:moonswing/config_store.dart';
-import 'package:moonswing/overlay/settings/shell/weather_location.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/config_store.dart';
+import 'package:moonsettings/settings/shell/weather_location.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/weather/weather_api.dart';
-import 'package:moonswing/weather/weather_config.dart';
-import 'package:moonswing/world_cities.dart';
+import 'package:moonswing_core/weather/weather_api.dart';
+import 'package:moonswing_core/weather/weather_config.dart';
+import 'package:moonswing_core/world_cities.dart';
 
 const _berlin = WeatherPlace(
   name: 'Berlin',

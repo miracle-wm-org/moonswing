@@ -7,7 +7,7 @@
 import 'dart:async';
 
 import 'package:moonswing/stocks/stock_api.dart';
-import 'package:moonswing/stocks/stock_quote.dart';
+import 'package:moonswing_core/stocks/stock_quote.dart';
 
 StockQuote testQuote(
   String symbol, {

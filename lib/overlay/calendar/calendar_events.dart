@@ -15,15 +15,15 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:moonswing/clock/minute_clock_store.dart';
-import 'package:moonswing/google/google_api.dart';
-import 'package:moonswing/accounts/calendar_event_source.dart';
-import 'package:moonswing/hover_region.dart';
+import 'package:moonswing_core/google/google_api.dart';
+import 'package:moonswing_core/accounts/calendar_event_source.dart';
+import 'package:moonswing_core/hover_region.dart';
 import 'package:moonswing/overlay/calendar/event_layout.dart';
 import 'package:moonswing/overlay/calendar/month.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/theme_config.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonsettings/settings/controls.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/theme/theme_config.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// The height of one event bar in a month cell, gap included.
 const double kMonthBarExtent = 17;

@@ -3,10 +3,10 @@
 
 import 'dart:async';
 
-import 'package:moonswing/power_profile/power_profile_store.dart';
-import 'package:moonswing/power_profile/power_profiles_client.dart';
-import 'package:moonswing/power_profile/power_tuning.dart';
-import 'package:moonswing/power_profile/tuned_client.dart';
+import 'package:moonswing_core/power_profile/power_profile_store.dart';
+import 'package:moonswing_core/power_profile/power_profiles_client.dart';
+import 'package:moonswing_core/power_profile/power_tuning.dart';
+import 'package:moonswing_core/power_profile/tuned_client.dart';
 
 const kThreeProfiles = [
   PowerProfileInfo(profile: 'power-saver', driver: 'intel_pstate'),

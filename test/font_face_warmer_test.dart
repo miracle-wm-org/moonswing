@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/theme/font_face_warmer.dart';
+import 'package:moonswing_core/theme/font_face_warmer.dart';
 
 const _style = TextStyle(fontSize: 13);
 

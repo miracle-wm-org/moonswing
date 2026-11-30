@@ -8,11 +8,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/miracle_manager.dart';
-import 'package:moonswing/overlay/overlay.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
-import 'package:moonswing/overlay/settings/settings_search_bar.dart';
+import 'package:moonswing/overlay/overlay.dart' show MiracleSettingsSession;
+import 'package:moonsettings/settings/settings_view.dart';
+import 'package:moonsettings/settings/controls.dart';
+import 'package:moonsettings/settings/settings_search_bar.dart';
 import 'package:moonswing/scopes.dart';
 
 MiracleManager _sway() =>
@@ -21,14 +22,18 @@ MiracleManager _sway() =>
 MiracleManager _miracle() =>
     MiracleManager(environment: const {'XDG_CURRENT_DESKTOP': 'miracle-wm'});
 
+/// The settings under the overview's own wiring: the shell's manager in a
+/// [MiracleScope], handed to them by [MiracleSettingsSession].
 Widget _chrome(MiracleManager manager, Widget child) => MiracleScope(
   manager: manager,
-  child: Directionality(
-    textDirection: TextDirection.ltr,
-    child: DefaultTextEditingShortcuts(
-      child: DefaultTextStyle(
-        style: const TextStyle(fontSize: 14),
-        child: ThemeScope(theme: const ThemeConfig(), child: child),
+  child: MiracleSettingsSession(
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      child: DefaultTextEditingShortcuts(
+        child: DefaultTextStyle(
+          style: const TextStyle(fontSize: 14),
+          child: ThemeScope(theme: const ThemeConfig(), child: child),
+        ),
       ),
     ),
   ),

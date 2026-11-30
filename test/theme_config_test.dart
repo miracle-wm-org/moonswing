@@ -2,11 +2,11 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/theme/overlay_effect.dart';
-import 'package:moonswing/theme/panel_gradient.dart';
-import 'package:moonswing/theme/popup_effect.dart';
-import 'package:moonswing/config.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/overlay_effect.dart';
+import 'package:moonswing_core/theme/panel_gradient.dart';
+import 'package:moonswing_core/theme/popup_effect.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 void main() {
   group('a hand-edited theme cannot crash the shell', () {

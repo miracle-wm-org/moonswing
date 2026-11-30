@@ -28,16 +28,16 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/desktop/desktop_layout.dart' show GridSpan;
+import 'package:moonswing_core/desktop/desktop_layout.dart' show GridSpan;
 import 'package:moonswing/desktop/widgets/desktop_widget.dart';
 import 'package:moonswing/fortune/fortune_store.dart';
 import 'package:moonswing/fortune/fortune_text_fit.dart';
 import 'package:moonswing/fortune/lamp_scene.dart';
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/loading_indicator.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing/sky_icon_button.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 // The three tokens for text over a picture, borrowed the way `moon_widget.dart`
 // borrows them: they live beside the weather because that is where the first
 // surface needing them was, and nothing about any of them is about the weather.

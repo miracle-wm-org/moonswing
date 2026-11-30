@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/popup_surface.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonswing/scopes.dart';
 
 /// A bar popup's card is built once and captured in a `WindowEntry` builder, in a

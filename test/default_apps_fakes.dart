@@ -1,7 +1,7 @@
 // A `mimeapps.list` in memory, standing in for GIO in the Default Apps tests.
 
-import 'package:moonswing/default_apps/default_app_associations.dart';
-import 'package:moonswing/default_apps/default_app_model.dart';
+import 'package:moonswing_core/default_apps/default_app_associations.dart';
+import 'package:moonswing_core/default_apps/default_app_model.dart';
 
 const firefox = HandlerApp(id: 'firefox.desktop', name: 'Firefox');
 const chromium = HandlerApp(id: 'chromium.desktop', name: 'Chromium');

@@ -30,7 +30,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/desktop/desktop_layout.dart' show GridSpan;
+import 'package:moonswing_core/desktop/desktop_layout.dart' show GridSpan;
 import 'package:moonswing/desktop/widgets/desktop_widget.dart';
 // The measured type ladder. Borrowed the way `moon_widget.dart` borrows the
 // weather's text-over-a-picture tokens: it lives beside the fortune because
@@ -38,10 +38,10 @@ import 'package:moonswing/desktop/widgets/desktop_widget.dart';
 // fortunes.
 import 'package:moonswing/fortune/fortune_text_fit.dart'
     show fitFortuneText, kFortuneLineHeight;
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 import 'package:moonswing/tux/tux_art.dart';
 import 'package:moonswing/tux/tux_greetings.dart';
 import 'package:moonswing/tux/tux_store.dart';

@@ -3,13 +3,13 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/accounts/calendar_event_source.dart';
-import 'package:moonswing/caldav/caldav_account_store.dart';
-import 'package:moonswing/caldav/caldav_calendar_store.dart';
-import 'package:moonswing/caldav/caldav_config.dart';
-import 'package:moonswing/google/google_account_file.dart';
-import 'package:moonswing/google/google_account_store.dart';
-import 'package:moonswing/google/google_calendar_store.dart';
+import 'package:moonswing_core/accounts/calendar_event_source.dart';
+import 'package:moonswing_core/caldav/caldav_account_store.dart';
+import 'package:moonswing_core/caldav/caldav_calendar_store.dart';
+import 'package:moonswing_core/caldav/caldav_config.dart';
+import 'package:moonswing_core/google/google_account_file.dart';
+import 'package:moonswing_core/google/google_account_store.dart';
+import 'package:moonswing_core/google/google_calendar_store.dart';
 
 import 'caldav_fakes.dart';
 import 'google_fakes.dart';

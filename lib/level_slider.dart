@@ -4,7 +4,7 @@
 
 import 'package:flutter/widgets.dart';
 import 'package:moonswing/scroll_steps.dart';
-import 'package:moonswing/scopes.dart';
+import 'package:moonswing_core/shared_scopes.dart';
 
 /// How far one scroll step moves a level, as a fraction of full scale.
 const _kScrollStepsPerFullScale = 20;

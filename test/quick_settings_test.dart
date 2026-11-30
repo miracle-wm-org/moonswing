@@ -10,13 +10,13 @@ import 'package:dbus/dbus.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing/modules/brightness.dart';
 import 'package:moonswing/modules/network.dart';
 import 'package:moonswing/modules/quick_settings.dart';
-import 'package:moonswing/overlay/settings/bluetooth.dart';
-import 'package:moonswing/overlay/settings_route.dart';
+import 'package:moonsettings/settings/bluetooth.dart';
+import 'package:moonsettings/settings/settings_route.dart';
 import 'package:moonswing/power/power_menu_controller.dart';
 import 'package:moonswing/quick_panel/audio_devices_store.dart';
 import 'package:moonswing/quick_panel/bluetooth_store.dart';

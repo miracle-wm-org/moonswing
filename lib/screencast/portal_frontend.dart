@@ -28,7 +28,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dbus/dbus.dart';
-import 'package:moonswing/host_process.dart';
+import 'package:moonswing_core/host_process.dart';
 
 import 'screencast_log.dart';
 

@@ -7,8 +7,8 @@
 
 import 'dart:async';
 
-import 'package:moonswing/weather/weather_api.dart';
-import 'package:moonswing/weather/weather_config.dart';
+import 'package:moonswing_core/weather/weather_api.dart';
+import 'package:moonswing_core/weather/weather_config.dart';
 import 'package:moonswing/weather/weather_store.dart';
 
 import 'weather_fakes.dart';

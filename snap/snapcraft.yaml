@@ -22,6 +22,11 @@ description: |
   (with a launcher entry and its own icon). It shares the shell's accounts:
   sign in once, in either, and both are signed in.
 
+  Moonsettings, every setting — the machine's and the shell's — as an app of
+  its own, comes with it as `moonswing.moonsettings` (with a launcher entry and
+  its own icon). It edits the same files the shell's Settings tab does, and a
+  change made in either is live in the other.
+
   One thing a snap cannot install for you: the PAM service file.
   `/etc/pam.d/moonswing` needs root, so the lock screen falls back to the
   system `login` service — it still authenticates.
@@ -95,6 +100,19 @@ apps:
     environment:
       LD_LIBRARY_PATH: $SNAP/moonlab/lib:$SNAP/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH
 
+  # `moonswing.moonsettings`: the settings as an app of their own
+  # (moonsettings/), over the same config.toml, theme files and accounts as the
+  # shell's Settings tab — each app follows the other's writes. Its bundle is in
+  # moonsettings/ for Moonkan's reason. Unlike Moonkan and Moonlab it links what
+  # the shell links — libmpv for the sound previews, libpulse for the Audio
+  # page — so after its own lib/ its path is the shell's, subdirectories and
+  # all, for the shell's reasons.
+  moonsettings:
+    command: bin/moonsettings
+    desktop: share/applications/moonsettings.desktop
+    environment:
+      LD_LIBRARY_PATH: $SNAP/moonsettings/lib:$SNAP/usr/lib/x86_64-linux-gnu:$SNAP/usr/lib/x86_64-linux-gnu/blas:$SNAP/usr/lib/x86_64-linux-gnu/lapack:$SNAP/usr/lib/x86_64-linux-gnu/pulseaudio:$LD_LIBRARY_PATH
+
 parts:
   moonswing:
     plugin: flutter
@@ -131,8 +149,13 @@ parts:
              "${CRAFT_PART_SRC}/moonlab/.dart_tool" \
              "${CRAFT_PART_SRC}/moonlab/linux/flutter/ephemeral" \
              "${CRAFT_PART_SRC}/moonlab/.flutter-plugins-dependencies" \
+             "${CRAFT_PART_SRC}/moonsettings/build" \
+             "${CRAFT_PART_SRC}/moonsettings/.dart_tool" \
+             "${CRAFT_PART_SRC}/moonsettings/linux/flutter/ephemeral" \
+             "${CRAFT_PART_SRC}/moonsettings/.flutter-plugins-dependencies" \
              "${CRAFT_PART_SRC}/packages/caldav/.dart_tool" \
              "${CRAFT_PART_SRC}/packages/moonswing_accounts/.dart_tool" \
+             "${CRAFT_PART_SRC}/packages/moonswing_core/.dart_tool" \
              "${CRAFT_PART_SRC}/packages/moonswing_host/.dart_tool"
     override-build: |
       # An explicit list, not a wildcard: flutter-distro lives under
@@ -151,8 +174,13 @@ parts:
              "${CRAFT_PART_BUILD}/moonlab/.dart_tool" \
              "${CRAFT_PART_BUILD}/moonlab/linux/flutter/ephemeral" \
              "${CRAFT_PART_BUILD}/moonlab/.flutter-plugins-dependencies" \
+             "${CRAFT_PART_BUILD}/moonsettings/build" \
+             "${CRAFT_PART_BUILD}/moonsettings/.dart_tool" \
+             "${CRAFT_PART_BUILD}/moonsettings/linux/flutter/ephemeral" \
+             "${CRAFT_PART_BUILD}/moonsettings/.flutter-plugins-dependencies" \
              "${CRAFT_PART_BUILD}/packages/caldav/.dart_tool" \
              "${CRAFT_PART_BUILD}/packages/moonswing_accounts/.dart_tool" \
+             "${CRAFT_PART_BUILD}/packages/moonswing_core/.dart_tool" \
              "${CRAFT_PART_BUILD}/packages/moonswing_host/.dart_tool"
       if [ ! -d "${CRAFT_PART_BUILD}/flutter-distro" ]; then
         # Full clone (not --depth 1): Flutter derives its SDK version from
@@ -203,6 +231,16 @@ parts:
       install -D -m 644 \
         "${CRAFT_PART_BUILD}/moonlab/linux/icons/org.moonswing.Moonlab.svg" \
         "${CRAFT_PART_INSTALL}/share/icons/hicolor/scalable/apps/org.moonswing.Moonlab.svg"
+      # Moonsettings (the `moonsettings` app below), the same way and into
+      # moonsettings/, with its icon beside Moonlab's.
+      (cd "${CRAFT_PART_BUILD}/moonsettings" && flutter pub get && \
+        flutter build linux --release)
+      mkdir -p "${CRAFT_PART_INSTALL}/moonsettings"
+      cp -r "${CRAFT_PART_BUILD}/moonsettings/build/linux/x64/release/bundle/." \
+        "${CRAFT_PART_INSTALL}/moonsettings/"
+      install -D -m 644 \
+        "${CRAFT_PART_BUILD}/moonsettings/linux/icons/org.moonswing.Moonsettings.svg" \
+        "${CRAFT_PART_INSTALL}/share/icons/hicolor/scalable/apps/org.moonswing.Moonsettings.svg"
     build-packages:
       - libgtk-3-dev
       - libgtk-layer-shell-dev
@@ -357,10 +395,12 @@ parts:
       moonswing-wrapper: bin/moonswing
       moonkan-wrapper: bin/moonkan
       moonlab-wrapper: bin/moonlab
+      moonsettings-wrapper: bin/moonsettings
       pixbuf-env: bin/moonswing-pixbuf-env
       portal-setup: bin/moonswing-portal-setup
       moonkan.desktop: share/applications/moonkan.desktop
       moonlab.desktop: share/applications/moonlab.desktop
+      moonsettings.desktop: share/applications/moonsettings.desktop
 
   # Resolved by shippedDataFile() in lib/config.dart, which looks under
   # /snap/<name>/current — not $SNAP, whose revisioned path would go dead in the

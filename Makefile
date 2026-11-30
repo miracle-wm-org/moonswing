@@ -19,6 +19,11 @@ LABDIR  := $(PREFIX)/lib/moonlab
 LABBUNDLE := moonlab/build/linux/x64/release/bundle
 ICONDIR := $(PREFIX)/share/icons/hicolor/scalable/apps
 
+# Moonsettings, every setting as an app of its own (moonsettings/), over the
+# same files as the shell's Settings tab.
+SETDIR  := $(PREFIX)/lib/moonsettings
+SETBUNDLE := moonsettings/build/linux/x64/release/bundle
+
 PAMDIR  ?= /etc/pam.d
 
 # The portal backend is discovered through XDG_DATA_HOME / XDG_CONFIG_HOME,
@@ -29,9 +34,10 @@ XDG_CONFIG_HOME ?= $(HOME)/.config
 PORTALDIR    := $(XDG_DATA_HOME)/xdg-desktop-portal/portals
 PORTALCONFDIR := $(XDG_CONFIG_HOME)/xdg-desktop-portal
 
-.PHONY: all build build-mcp build-moonkan build-moonlab install install-moonkan \
-	install-moonlab install-pam install-portal uninstall uninstall-moonkan \
-	uninstall-moonlab uninstall-pam uninstall-portal clean
+.PHONY: all build build-mcp build-moonkan build-moonlab build-moonsettings \
+	install install-moonkan install-moonlab install-moonsettings install-pam \
+	install-portal uninstall uninstall-moonkan uninstall-moonlab \
+	uninstall-moonsettings uninstall-pam uninstall-portal clean
 
 all: build
 
@@ -50,7 +56,11 @@ build-moonkan:
 build-moonlab:
 	cd moonlab && flutter build linux --release
 
-install: build build-mcp install-portal install-moonkan install-moonlab
+build-moonsettings:
+	cd moonsettings && flutter build linux --release
+
+install: build build-mcp install-portal install-moonkan install-moonlab \
+		install-moonsettings
 	install -d $(BINDIR) $(APPDIR) $(DATADIR)
 	install -m 755 $(BUNDLE)/moonswing $(APPDIR)/moonswing
 	cp -r $(BUNDLE)/lib/. $(APPDIR)/lib/
@@ -94,6 +104,19 @@ install-moonlab: build-moonlab
 	install -m 644 moonlab/linux/icons/org.moonswing.Moonlab.svg \
 		$(ICONDIR)/org.moonswing.Moonlab.svg
 
+# The settings app, its desktop entry, and its icon.
+install-moonsettings: build-moonsettings
+	install -d $(BINDIR) $(SETDIR) $(APPSDIR) $(ICONDIR)
+	install -m 755 $(SETBUNDLE)/moonsettings $(SETDIR)/moonsettings
+	cp -r $(SETBUNDLE)/lib/. $(SETDIR)/lib/
+	cp -r $(SETBUNDLE)/data/. $(SETDIR)/data/
+	@printf '#!/bin/sh\nexec "$(SETDIR)/moonsettings" "$$@"\n' > $(BINDIR)/moonsettings
+	chmod 755 $(BINDIR)/moonsettings
+	sed 's|@BINDIR@|$(BINDIR)|' moonsettings/linux/org.moonswing.Moonsettings.desktop.in \
+		> $(APPSDIR)/org.moonswing.Moonsettings.desktop
+	install -m 644 moonsettings/linux/icons/org.moonswing.Moonsettings.svg \
+		$(ICONDIR)/org.moonswing.Moonsettings.svg
+
 # Separate target because it writes outside PREFIX and needs root. Without it
 # the lock screen still works, falling back to the `login` PAM service.
 install-pam:
@@ -120,7 +143,8 @@ install-portal:
 	fi
 	@echo "Run 'systemctl --user restart xdg-desktop-portal' to pick this up."
 
-uninstall: uninstall-portal uninstall-moonkan uninstall-moonlab
+uninstall: uninstall-portal uninstall-moonkan uninstall-moonlab \
+		uninstall-moonsettings
 	rm -f $(BINDIR)/moonswing $(BINDIR)/moonswing-mcp
 	rm -rf $(APPDIR) $(DATADIR)
 
@@ -134,6 +158,11 @@ uninstall-moonlab:
 		$(ICONDIR)/org.moonswing.Moonlab.svg
 	rm -rf $(LABDIR)
 
+uninstall-moonsettings:
+	rm -f $(BINDIR)/moonsettings $(APPSDIR)/org.moonswing.Moonsettings.desktop \
+		$(ICONDIR)/org.moonswing.Moonsettings.svg
+	rm -rf $(SETDIR)
+
 uninstall-pam:
 	rm -f $(PAMDIR)/moonswing
 
@@ -145,3 +174,4 @@ clean:
 	flutter clean
 	cd moonkan && flutter clean
 	cd moonlab && flutter clean
+	cd moonsettings && flutter clean

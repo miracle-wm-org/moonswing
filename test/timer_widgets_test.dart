@@ -3,16 +3,16 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/config_store.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/config_store.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing/modules/clock.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
+import 'package:moonsettings/settings/controls.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 import 'package:moonswing/timers/quick_timers.dart';
-import 'package:moonswing/timers/timer_sound.dart';
+import 'package:moonswing_core/timers/timer_sound.dart';
 import 'package:moonswing/timers/timer_store.dart';
 import 'package:moonswing/timers/timer_widgets.dart';
 

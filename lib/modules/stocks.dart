@@ -13,30 +13,30 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/app_info.dart' show openUriWithDefault;
+import 'package:moonswing_core/app_info.dart' show openUriWithDefault;
 import 'package:moonswing/bar_button.dart';
-import 'package:moonswing/config.dart';
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/loading_indicator.dart';
-import 'package:moonswing/module.dart';
-import 'package:moonswing/overlay/settings/controls.dart'
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/loading_indicator.dart';
+import 'package:moonswing_core/module.dart';
+import 'package:moonsettings/settings/controls.dart'
     show SettingsIconButton;
 import 'package:moonswing/overlay_search_field.dart';
 import 'package:moonswing/popup.dart';
-import 'package:moonswing/popup_surface.dart';
+import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/shell_text_root.dart';
-import 'package:moonswing/stocks/stock_config.dart';
+import 'package:moonswing_core/shell_text_root.dart';
+import 'package:moonswing_core/stocks/stock_config.dart';
 import 'package:moonswing/stocks/stock_crawl.dart';
 import 'package:moonswing/stocks/stock_format.dart';
-import 'package:moonswing/stocks/stock_quote.dart';
+import 'package:moonswing_core/stocks/stock_quote.dart';
 import 'package:moonswing/stocks/stock_store.dart';
-import 'package:moonswing/theme/theme_provider.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/theme_provider.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
-export 'package:moonswing/stocks/stock_config.dart' show StockConfig;
+export 'package:moonswing_core/stocks/stock_config.dart' show StockConfig;
 
 /// The popup's size. Both axes pinned, for the GitHub card's reason: a
 /// popup's surface is measured once, when it opens, and this card's content

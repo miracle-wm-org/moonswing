@@ -1,10 +1,10 @@
 import 'package:flutter/widgets.dart';
-import 'package:moonswing/config.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing/overlay/system/overview_page.dart';
 import 'package:moonswing/overlay/system/process_table.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/underline_tabs.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/underline_tabs.dart';
 import 'package:moonswing/system/system_stats_store.dart';
 
 enum _SubTab { overview, processes }

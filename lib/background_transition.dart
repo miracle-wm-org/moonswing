@@ -15,10 +15,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/decor/seeded_random.dart';
-import 'package:moonswing/wallpaper_transition.dart';
+import 'package:moonswing_core/decor/seeded_random.dart';
+import 'package:moonswing_core/wallpaper_transition.dart';
 
-export 'package:moonswing/wallpaper_transition.dart';
+export 'package:moonswing_core/wallpaper_transition.dart';
 
 /// What one of the two wallpapers looks like on one frame of a change.
 ///

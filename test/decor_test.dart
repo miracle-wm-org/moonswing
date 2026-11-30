@@ -8,21 +8,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:toml/toml.dart';
 
 import 'package:moonswing/decor/foliage.dart';
-import 'package:moonswing/decor/material_decoration.dart';
-import 'package:moonswing/decor/material_textures.dart';
-import 'package:moonswing/decor/material_tiles.dart';
+import 'package:moonswing_core/decor/material_decoration.dart';
+import 'package:moonswing_core/decor/material_textures.dart';
+import 'package:moonswing_core/decor/material_tiles.dart';
 import 'package:moonswing/decor/panel_decor.dart';
-import 'package:moonswing/decor/seeded_random.dart';
+import 'package:moonswing_core/decor/seeded_random.dart';
 import 'package:moonswing/native/input_region.dart';
 import 'package:moonswing/panel_rim.dart';
 import 'package:moonswing/popup.dart';
-import 'package:moonswing/popup_surface.dart';
-import 'package:moonswing/popup_transition.dart';
+import 'package:moonswing_core/popup_surface.dart';
+import 'package:moonswing_core/popup_transition.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/builtin_themes.dart';
-import 'package:moonswing/theme/popup_effect.dart';
-import 'package:moonswing/theme/surface_material.dart';
-import 'package:moonswing/theme/theme_config.dart';
+import 'package:moonswing_core/theme/builtin_themes.dart';
+import 'package:moonswing_core/theme/popup_effect.dart';
+import 'package:moonswing_core/theme/surface_material.dart';
+import 'package:moonswing_core/theme/theme_config.dart';
 
 import 'paint_counter.dart';
 

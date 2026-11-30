@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:dbus/dbus.dart';
 
 import '../dbus_service_object.dart';
-import 'cursor_policy.dart';
+import 'package:moonswing_core/screencast/cursor_policy.dart';
 import 'pick_types.dart';
 import 'screencast_log.dart';
 
-export 'cursor_policy.dart';
+export 'package:moonswing_core/screencast/cursor_policy.dart';
 
 /// The xdg-desktop-portal ScreenCast *backend* (`impl` side): xdg-desktop-portal
 /// itself is the only D-Bus peer, forwarding app requests here and handling

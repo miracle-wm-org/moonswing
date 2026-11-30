@@ -14,12 +14,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:moonswing/capture/capture_menu.dart';
 import 'package:moonswing/capture/selection_controller.dart';
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/input_trigger/input_trigger_service.dart';
 import 'package:moonswing/keybinds/shell_keybind_store.dart';
 import 'package:moonswing/keybinds/shell_keybinds.dart';
 import 'package:moonswing/miracle_manager.dart';
-import 'package:moonswing/module.dart';
+import 'package:moonswing_core/module.dart';
 import 'package:moonswing/modules/clock.dart';
 import 'package:moonswing/modules/scratchpad.dart';
 import 'package:moonswing/modules/workspaces.dart';

@@ -18,8 +18,8 @@ import 'package:moonswing_accounts/gitlab_token_store.dart';
 import 'package:moonswing_accounts/testing.dart';
 import 'package:moonswing_host/moonswing_host.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonsettings/settings/controls.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing/shell_host.dart';
 

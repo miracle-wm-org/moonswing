@@ -14,8 +14,8 @@ import 'dart:async';
 import 'package:dbus/dbus.dart';
 import 'package:flutter/foundation.dart';
 
-import 'package:moonswing/dbus_clients.dart';
-import 'package:moonswing/overlay/settings/bluetooth.dart';
+import 'package:moonswing_core/dbus_clients.dart';
+import 'package:moonsettings/settings/bluetooth.dart';
 
 /// The BlueZ calls the store makes, behind a seam for tests.
 abstract class BluetoothBackend {

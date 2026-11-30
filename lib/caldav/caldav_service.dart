@@ -8,10 +8,10 @@
 
 import 'dart:async';
 
-import 'package:moonswing/caldav/caldav_account_store.dart';
-import 'package:moonswing/caldav/caldav_calendar_store.dart';
-import 'package:moonswing/caldav/caldav_config.dart';
-import 'package:moonswing/config_store.dart';
+import 'package:moonswing_core/caldav/caldav_account_store.dart';
+import 'package:moonswing_core/caldav/caldav_calendar_store.dart';
+import 'package:moonswing_core/caldav/caldav_config.dart';
+import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing/overlay/calendar/time_zones.dart';
 
 /// Reads `[caldav]` off the live config.
@@ -21,6 +21,8 @@ CalDavConfig readCalDavConfig() => CalDavConfig.fromMap(
 
 void startCalDavCalendarService() {
   unawaited(CalDavAccountStore.instance.load());
+  // Moonsettings signs in and out of the same accounts.
+  unawaited(CalDavAccountStore.instance.watch());
   CalDavCalendarStore.instance.zone = zonedWallClockToLocal;
   void apply() => CalDavCalendarStore.instance.configure(readCalDavConfig());
 

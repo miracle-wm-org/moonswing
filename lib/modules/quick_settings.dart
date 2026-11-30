@@ -10,10 +10,10 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:moonswing/bar_button.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing/level_slider.dart';
-import 'package:moonswing/module.dart';
+import 'package:moonswing_core/module.dart';
 import 'package:moonswing/modules/network.dart';
 import 'package:moonswing/popup.dart';
 import 'package:moonswing/quick_panel/audio_devices_store.dart';
@@ -21,7 +21,7 @@ import 'package:moonswing/quick_panel/bluetooth_store.dart';
 import 'package:moonswing/quick_panel/quick_settings_panel.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing/scroll_steps.dart';
-import 'package:moonswing/theme/theme_provider.dart';
+import 'package:moonswing_core/theme/theme_provider.dart';
 
 /// The glyphs the button shows, in bar order, worked out from what the three
 /// stores report. Pure, so a test can pin it without a bus.

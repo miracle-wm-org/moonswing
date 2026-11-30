@@ -1,11 +1,11 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing/overlay/calendar/time_zones.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/search_list.dart';
+import 'package:moonsettings/settings/controls.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/search_list.dart';
 
 const double kTimeZonePickerWidth = 260;
 const double kTimeZonePickerMaxHeight = 320;

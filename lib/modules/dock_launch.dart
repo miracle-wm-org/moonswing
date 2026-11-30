@@ -22,8 +22,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/app_info.dart';
-import 'package:moonswing/scopes.dart';
+import 'package:moonswing_core/app_info.dart';
+import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing/switcher/open_window.dart';
 import 'package:moonswing/switcher/open_window_store.dart';
 

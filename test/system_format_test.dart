@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moonswing/system/disk_reader.dart';
-import 'package:moonswing/system/format.dart';
+import 'package:moonswing_core/system/format.dart';
 import 'package:moonswing/system/history.dart';
 
 void main() {

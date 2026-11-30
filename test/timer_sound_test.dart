@@ -6,8 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:moonswing/modules/clock.dart';
 import 'package:moonswing/notification_service.dart';
 import 'package:moonswing/notification_sound.dart';
-import 'package:moonswing/shell_sound.dart';
-import 'package:moonswing/timers/timer_sound.dart';
+import 'package:moonswing_core/shell_sound.dart';
+import 'package:moonswing_core/timers/timer_sound.dart';
 import 'package:moonswing/timers/timer_store.dart';
 
 /// A voice out of the shipped catalogue, so the tests below pin what the shell

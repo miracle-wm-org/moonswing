@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:moonswing/clipboard/clipboard_store.dart';
 import 'package:moonswing/clipboard/wl_clipboard.dart';
-import 'package:moonswing/emoji/emoji_clipboard.dart' show ClipboardResult;
+import 'package:moonswing_core/emoji/emoji_clipboard.dart' show ClipboardResult;
 
 /// A clipboard held in memory: [offer] is what `wl-paste` would see, [emit]
 /// is `wl-paste --watch` reporting a change.

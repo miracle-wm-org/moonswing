@@ -38,12 +38,12 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:moonswing/host_process.dart';
+import 'package:moonswing_core/host_process.dart';
 import 'package:moonswing/screencast/capture_connection.dart';
 import 'package:moonswing/screencast/capture_session.dart';
 import 'package:moonswing/screencast/screencast_log.dart';
 
-import 'capture_config.dart';
+import 'package:moonswing_core/capture/capture_config.dart';
 import 'capture_grab.dart' show kGrabTimeout;
 import 'capture_source.dart';
 import 'capture_targets.dart';

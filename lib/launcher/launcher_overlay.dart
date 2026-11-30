@@ -8,17 +8,17 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/app_info.dart';
-import 'package:moonswing/config.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/launcher/app_search.dart';
+import 'package:moonswing_core/app_info.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/launcher/app_search.dart';
 import 'package:moonswing/launcher/expression.dart';
 import 'package:moonswing/launcher/unit_convert.dart';
-import 'package:moonswing/loading_indicator.dart';
+import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing/overlay_fade_scaffold.dart';
 import 'package:moonswing/overlay_search_field.dart';
-import 'package:moonswing/scopes.dart';
+import 'package:moonswing_core/shared_scopes.dart';
 
 /// Width of the card. Fixed: the rows need a bounded width, and a launcher that
 /// resizes as you type is unusable.

@@ -13,7 +13,7 @@ import 'dart:async';
 import 'package:dbus/dbus.dart';
 import 'package:flutter/foundation.dart';
 
-import 'package:moonswing/dbus_clients.dart';
+import 'package:moonswing_core/dbus_clients.dart';
 import 'package:moonswing/modules/network.dart';
 
 /// What NetworkManager says about the radio.

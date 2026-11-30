@@ -15,7 +15,7 @@ import 'dart:ffi' as ffi;
 
 import 'package:ffi/ffi.dart';
 
-import '../native/ffi_util.dart';
+import 'package:moonswing_core/native/ffi_util.dart';
 
 typedef EisPtr = ffi.Pointer<ffi.Void>;
 

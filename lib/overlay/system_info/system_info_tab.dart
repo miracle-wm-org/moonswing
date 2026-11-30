@@ -1,11 +1,11 @@
 import 'package:flutter/widgets.dart';
-import 'package:moonswing/emoji/emoji_clipboard.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
+import 'package:moonswing_core/emoji/emoji_clipboard.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonsettings/settings/controls.dart';
 import 'package:moonswing/overlay/system/stat_tile.dart';
-import 'package:moonswing/scopes.dart';
+import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing/system/system_info.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// The **System Info** overlay tab: a read-only summary of the machine's
 /// hardware, its input devices, its software, and the desktop environment, with

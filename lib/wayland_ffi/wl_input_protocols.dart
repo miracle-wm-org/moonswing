@@ -2,7 +2,7 @@ import 'dart:ffi' as ffi;
 
 import 'package:ffi/ffi.dart';
 
-import '../native/libc.dart';
+import 'package:moonswing_core/native/libc.dart';
 import 'wl_interfaces.dart';
 import 'wl_protocols.dart';
 import 'wl_proxy.dart';

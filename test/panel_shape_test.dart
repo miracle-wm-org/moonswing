@@ -9,13 +9,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:toml/toml.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/desktop/desktop_layout.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
-import 'package:moonswing/panel_background.dart';
-import 'package:moonswing/panel_join.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/desktop/desktop_layout.dart';
+import 'package:moonsettings/settings/controls.dart';
+import 'package:moonswing_core/panel_background.dart';
+import 'package:moonswing_core/panel_join.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/panel_gradient.dart';
+import 'package:moonswing_core/theme/panel_gradient.dart';
 
 /// A top bar and a right bar joined in the top-right corner, each with its
 /// `left` end floating 8px: the top bar's left-hand end, the right bar's bottom

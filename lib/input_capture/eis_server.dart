@@ -21,7 +21,7 @@ import 'dart:ffi' show nullptr;
 import 'package:ffi/ffi.dart';
 
 import '../native/glib_source.dart';
-import '../native/libc.dart';
+import 'package:moonswing_core/native/libc.dart';
 import 'eis_ffi.dart';
 import 'input_capture_log.dart';
 

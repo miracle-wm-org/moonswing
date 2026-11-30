@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/power/power_controller.dart';
 import 'package:moonswing/power/power_inhibitor.dart';
 import 'package:moonswing/power/power_service.dart';

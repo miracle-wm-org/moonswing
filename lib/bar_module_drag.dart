@@ -36,7 +36,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:moonswing/bar_module_row.dart';
 import 'package:moonswing/popup_coordinator.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// How long a module, or a dock icon, takes to slide into a new slot around a
 /// drag, and the curve it slides on. One pair for both, so a module moving

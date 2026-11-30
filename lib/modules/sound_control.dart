@@ -4,18 +4,18 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:moonswing/bar_button.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/popup_surface.dart';
-import 'package:moonswing/pulse_client.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/popup_surface.dart';
+import 'package:moonswing_core/pulse_client.dart';
 import 'package:moonswing/popup.dart';
-import 'package:moonswing/module.dart';
+import 'package:moonswing_core/module.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing/scroll_steps.dart';
-import 'package:moonswing/theme/tokens.dart';
-import 'package:moonswing/hover_region.dart';
+import 'package:moonswing_core/theme/tokens.dart';
+import 'package:moonswing_core/hover_region.dart';
 import 'package:moonswing/level_slider.dart';
-import 'package:moonswing/theme/theme_provider.dart';
+import 'package:moonswing_core/theme/theme_provider.dart';
 
 /// A sink's level as the shell last saw it.
 ///

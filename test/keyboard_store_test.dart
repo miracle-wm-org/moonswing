@@ -3,10 +3,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/config_store.dart';
-import 'package:moonswing/keyboard/keyboard_store.dart';
-import 'package:moonswing/keyboard/locale1_client.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/config_store.dart';
+import 'package:moonswing_core/keyboard/keyboard_store.dart';
+import 'package:moonswing_core/keyboard/locale1_client.dart';
 
 import 'keyboard_fakes.dart';
 

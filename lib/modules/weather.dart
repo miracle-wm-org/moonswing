@@ -12,22 +12,22 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:moonswing/bar_button.dart';
-import 'package:moonswing/config.dart';
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/loading_indicator.dart';
-import 'package:moonswing/module.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/loading_indicator.dart';
+import 'package:moonswing_core/module.dart';
 import 'package:moonswing/popup.dart';
-import 'package:moonswing/popup_surface.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/shell_text_root.dart';
-import 'package:moonswing/theme/theme_provider.dart';
-import 'package:moonswing/theme/tokens.dart';
-import 'package:moonswing/weather/weather_api.dart';
-import 'package:moonswing/weather/weather_config.dart';
+import 'package:moonswing_core/popup_surface.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/shell_text_root.dart';
+import 'package:moonswing_core/theme/theme_provider.dart';
+import 'package:moonswing_core/theme/tokens.dart';
+import 'package:moonswing_core/weather/weather_api.dart';
+import 'package:moonswing_core/weather/weather_config.dart';
 import 'package:moonswing/weather/weather_icons.dart';
 import 'package:moonswing/weather/weather_store.dart';
 
-export 'package:moonswing/weather/weather_config.dart' show WeatherConfig;
+export 'package:moonswing_core/weather/weather_config.dart' show WeatherConfig;
 
 class Weather extends StatefulWidget {
   // Not const: the default store is the process-wide singleton, which a const

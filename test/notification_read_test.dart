@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing/modules/notifications.dart';
 import 'package:moonswing/notification_service.dart';
 import 'package:moonswing/notification_sound.dart';

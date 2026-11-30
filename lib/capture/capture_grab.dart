@@ -10,7 +10,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:moonswing/host_process.dart';
+import 'package:moonswing_core/host_process.dart';
 import 'package:moonswing/screencast/capture_connection.dart';
 import 'package:moonswing/screencast/capture_session.dart';
 import 'package:moonswing/screencast/screencast_log.dart';

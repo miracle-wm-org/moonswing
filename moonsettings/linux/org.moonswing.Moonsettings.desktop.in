@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Moonsettings
+GenericName=Settings
+Comment=Every Moonswing setting: network, sound, displays, accounts, the shell and the window manager
+Exec=@BINDIR@/moonsettings
+Icon=org.moonswing.Moonsettings
+Categories=Settings;DesktopSettings;
+Keywords=settings;preferences;network;wifi;bluetooth;display;sound;audio;keyboard;power;theme;wallpaper;panel;accounts;
+StartupWMClass=org.moonswing.Moonsettings
+Terminal=false

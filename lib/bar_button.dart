@@ -2,9 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/hover_region.dart';
+import 'package:moonswing_core/hover_region.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// The chrome around a bar module's clickable area.
 ///

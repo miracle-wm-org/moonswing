@@ -9,11 +9,11 @@
 
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/desktop/desktop_layout.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/overlay/settings_route.dart';
-import 'package:moonswing/quick_settings.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/desktop/desktop_layout.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonsettings/settings/settings_route.dart';
+import 'package:moonswing_core/quick_settings.dart';
 
 /// What a widget's [DesktopWidgetSpec.builder] is handed.
 ///

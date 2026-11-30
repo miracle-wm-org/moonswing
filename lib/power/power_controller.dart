@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:moonswing/request_controller.dart';
+import 'package:moonswing_core/request_controller.dart';
 
 /// The seam between "the physical power button was pressed" and
 /// `_MoonswingRootState`, which owns every window.

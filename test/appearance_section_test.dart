@@ -4,17 +4,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/config_store.dart';
-import 'package:moonswing/overlay/settings/settings_catalog.dart';
-import 'package:moonswing/overlay/settings/shell/appearance.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/config_store.dart';
+import 'package:moonsettings/settings/settings_catalog.dart';
+import 'package:moonsettings/settings/shell/appearance.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/font_catalog.dart';
-import 'package:moonswing/theme/overlay_effect.dart';
-import 'package:moonswing/theme/panel_gradient.dart';
-import 'package:moonswing/theme/popup_effect.dart';
-import 'package:moonswing/theme/surface_material.dart';
-import 'package:moonswing/theme/theme_store.dart';
+import 'package:moonswing_core/theme/font_catalog.dart';
+import 'package:moonswing_core/theme/overlay_effect.dart';
+import 'package:moonswing_core/theme/panel_gradient.dart';
+import 'package:moonswing_core/theme/popup_effect.dart';
+import 'package:moonswing_core/theme/surface_material.dart';
+import 'package:moonswing_core/theme/theme_store.dart';
 
 /// The Theme editor's dropdowns render the value they select, so each has to
 /// follow the store: the section reads its seed values only when the *active

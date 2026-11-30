@@ -6,13 +6,13 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/config_store.dart';
-import 'package:moonswing/overlay/settings/settings_catalog.dart';
-import 'package:moonswing/overlay/settings/settings_highlight.dart';
-import 'package:moonswing/overlay/settings/shell.dart';
-import 'package:moonswing/overlay/settings/shell/modules.dart';
-import 'package:moonswing/overlay/settings_route.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/config_store.dart';
+import 'package:moonsettings/settings/settings_catalog.dart';
+import 'package:moonsettings/settings/settings_highlight.dart';
+import 'package:moonsettings/settings/shell.dart';
+import 'package:moonsettings/settings/shell/modules.dart';
+import 'package:moonsettings/settings/settings_route.dart';
 import 'package:moonswing/scopes.dart';
 
 void main() {

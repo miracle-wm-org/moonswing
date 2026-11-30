@@ -9,11 +9,11 @@ library;
 
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/editable_text_mouse.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/editable_text_mouse.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// A raw [EditableText] (there is no Material `TextField` in this tree) with an
 /// autofocus and a hint drawn behind it.

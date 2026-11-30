@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:ffi/ffi.dart';
 
 import '../native/glib_source.dart';
-import '../native/libc.dart' as libc;
+import 'package:moonswing_core/native/libc.dart' as libc;
 import '../screencast/capture_session.dart';
 import '../screencast/cursor_tracker.dart';
 import '../screencast/screencast_log.dart';

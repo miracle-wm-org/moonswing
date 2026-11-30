@@ -3,10 +3,10 @@
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/desktop/widgets/desktop_widget.dart';
 import 'package:moonswing/desktop/widgets/moon_widget.dart';
-import 'package:moonswing/loading_indicator.dart';
+import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing/moon/moon_ephemeris.dart';
 import 'package:moonswing/moon/moon_render.dart';
 import 'package:moonswing/moon/moon_store.dart';

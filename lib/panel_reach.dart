@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/theme/theme_config.dart';
+import 'package:moonswing_core/theme/theme_config.dart';
 
 /// Keeps a theme switch that moves the panels' reach (`panel_overhang`) from
 /// resizing a bar's surface and restyling it in the same frame.

@@ -1,98 +1,26 @@
 import 'package:flutter/widgets.dart';
 import 'package:moonswing/bar_button.dart';
-import 'package:moonswing/config.dart';
-import 'package:moonswing_host/config_reader.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/docked_panel.dart';
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/loading_indicator.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing/popup.dart';
 import 'package:moonswing/popup_coordinator.dart';
-import 'package:moonswing/quick_settings.dart';
-import 'package:moonswing/module.dart';
+import 'package:moonswing_core/quick_settings.dart';
+import 'package:moonswing_core/module.dart';
 import 'package:moonswing/notification_badge.dart';
 import 'package:moonswing/notification_panel_controller.dart';
 import 'package:moonswing/notification_service.dart';
 import 'package:moonswing/notification_sound.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
+import 'package:moonsettings/settings/controls.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/theme_provider.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/theme_provider.dart';
+import 'package:moonswing_core/theme/tokens.dart';
+import 'package:moonswing_core/modules/notifications_config.dart';
+export 'package:moonswing_core/modules/notifications_config.dart';
 
-/// `[modules.notifications]`.
-///
-/// Two keys are about the chime, two about where the panel docks and the
-/// `animation*` set about how it gets there. The panel
-/// itself is the root's, the daemon is the shell's, and the silence switch is a
-/// `[notifications]` key because it is a decision about the machine rather than
-/// about a bar module.
-@immutable
-class NotificationsConfig {
-  const NotificationsConfig({
-    this.sound = kDefaultNotificationSound,
-    this.soundVolume = kDefaultNotificationSoundVolume,
-    this.side = kDefaultNotificationPanelSide,
-    this.width = kDefaultNotificationPanelWidth,
-    this.animation = const DockedPanelAnimation(),
-  });
-
-  /// A shipped voice's slug, a sound-theme name, a path, or `none`.
-  /// See `lib/notification_sound.dart`.
-  final String sound;
-
-  /// 0 to 1. Clamped rather than trusted: this key is hand-edited, and a
-  /// volume of 40 handed to mpv is a different kind of surprise.
-  final double soundVolume;
-
-  /// The edge of the output the panel docks against. Right by default.
-  final DockSide side;
-
-  /// How wide the panel is, in logical pixels — and so how much of the windows
-  /// beneath it the panel covers, since it floats over them.
-  final int width;
-
-  /// The `animation*` keys: how the panel flies out of its edge and back.
-  final DockedPanelAnimation animation;
-
-  factory NotificationsConfig.fromMap(Map<String, dynamic>? map) {
-    const defaults = NotificationsConfig();
-    if (map == null) return defaults;
-    return NotificationsConfig(
-      sound: map.stringOrNull('sound') ?? defaults.sound,
-      soundVolume: map.doubleOr('sound_volume', defaults.soundVolume,
-          min: 0.0, max: 1.0),
-      side: DockSide.parse(
-        map.stringOrNull('side'),
-        fallback: defaults.side,
-      ),
-      width: map.intOr(
-        'width',
-        defaults.width,
-        min: kDockedPanelMinWidth,
-        max: kDockedPanelMaxWidth,
-      ),
-      animation: DockedPanelAnimation.fromMap(map),
-    );
-  }
-
-  /// What the sound layer reads off this.
-  NotificationSoundConfig get soundConfig =>
-      NotificationSoundConfig(sound: sound, volume: soundVolume);
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is NotificationsConfig &&
-          other.sound == sound &&
-          other.soundVolume == soundVolume &&
-          other.side == side &&
-          other.width == width &&
-          other.animation == animation;
-
-  @override
-  int get hashCode => Object.hash(sound, soundVolume, side, width, animation);
-}
 
 /// Bell icon widget that lives in the bar. Lights up and shakes when
 /// notifications arrive, and asks for the notification panel on click.

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/capture/capture_config.dart';
+import 'package:moonswing_core/capture/capture_config.dart';
 import 'package:moonswing/capture/recorder.dart' show ffmpegArguments;
 
 /// `[modules.screenshot]` and `[modules.screen_recorder]`, plus the ffmpeg

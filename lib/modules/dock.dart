@@ -7,44 +7,22 @@ import 'package:flutter/widgets.dart';
 import 'package:moonswing/bar_module_drag.dart'
     show BarDragClaim, kBarSlideCurve, kBarSlideDuration;
 import 'package:moonswing/bar_button.dart';
-import 'package:moonswing/app_info.dart';
+import 'package:moonswing_core/app_info.dart';
 import 'package:moonswing/desktop/desktop_menu.dart';
-import 'package:moonswing_host/config_reader.dart';
-import 'package:moonswing/config_store.dart';
+import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing/context_menus.dart' show ModuleMenuScope;
 import 'package:moonswing/modules/app_directory.dart';
 import 'package:moonswing/modules/dock_launch.dart';
-import 'package:moonswing/module.dart';
+import 'package:moonswing_core/module.dart';
 import 'package:moonswing/popup.dart';
-import 'package:moonswing/theme/popup_effect.dart';
+import 'package:moonswing_core/theme/popup_effect.dart';
 import 'package:moonswing/popup_coordinator.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/theme_provider.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/theme_provider.dart';
+import 'package:moonswing_core/theme/tokens.dart';
+import 'package:moonswing_core/modules/dock_config.dart';
+export 'package:moonswing_core/modules/dock_config.dart';
 
-class DockConfig {
-  final List<String> apps;
-  final int iconSize;
-
-  /// Whether the app-directory button (and its divider) is shown at the end of
-  /// the dock.
-  final bool showAppDirectory;
-
-  const DockConfig({
-    this.apps = const [],
-    this.iconSize = 24,
-    this.showAppDirectory = true,
-  });
-
-  factory DockConfig.fromMap(Map<String, dynamic>? map) {
-    if (map == null) return const DockConfig();
-    return DockConfig(
-      apps: map.stringListOr('apps'),
-      iconSize: map.intOr('icon_size', 24),
-      showAppDirectory: map.boolOr('show_app_directory', true),
-    );
-  }
-}
 
 // Data model
 

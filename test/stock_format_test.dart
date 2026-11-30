@@ -3,7 +3,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:moonswing/stocks/stock_format.dart';
-import 'package:moonswing/stocks/stock_quote.dart';
+import 'package:moonswing_core/stocks/stock_quote.dart';
 
 import 'stock_fakes.dart';
 

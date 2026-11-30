@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:miracle/miracle.dart';
 
-import 'package:moonswing/miracle_session.dart';
+import 'package:moonswing_core/miracle_session.dart';
 
-export 'package:moonswing/miracle_session.dart';
+export 'package:moonswing_core/miracle_session.dart';
 
 /// Owns the shell's single [MiracleConnection] and its lifecycle.
 ///
@@ -62,6 +62,12 @@ class MiracleManager extends ChangeNotifier {
   /// Never goes back to false: the compositor does not change under a running
   /// shell. While it is true [connection] is null and [connect] does nothing.
   bool get unsupported => _unsupported;
+
+  /// [unsupported] as a `ValueListenable`, for Moonsettings' `SettingsSession`
+  /// — which greys out the Window Manager pane — so the settings follow the
+  /// answer without knowing this class.
+  late final ValueListenable<bool> unsupportedListenable =
+      _UnsupportedListenable(this);
 
   /// The live connection, or null when the shell is not connected to Miracle.
   MiracleConnection? get connection => _connection;
@@ -186,4 +192,20 @@ class MiracleManager extends ChangeNotifier {
     const prefix = 'Exception: ';
     return text.startsWith(prefix) ? text.substring(prefix.length) : text;
   }
+}
+
+class _UnsupportedListenable implements ValueListenable<bool> {
+  _UnsupportedListenable(this._manager);
+
+  final MiracleManager _manager;
+
+  @override
+  bool get value => _manager.unsupported;
+
+  @override
+  void addListener(VoidCallback listener) => _manager.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) =>
+      _manager.removeListener(listener);
 }

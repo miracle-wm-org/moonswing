@@ -7,9 +7,9 @@
 
 import 'dart:ui';
 
-import 'package:moonswing/stocks/stock_quote.dart';
-import 'package:moonswing/theme/theme_config.dart' show readableOn;
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/stocks/stock_quote.dart';
+import 'package:moonswing_core/theme/theme_config.dart' show readableOn;
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// The green a gain is drawn in, before it is lifted to read on the surface
 /// under it.

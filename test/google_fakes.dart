@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:moonswing/google/google_api.dart';
+import 'package:moonswing_core/google/google_api.dart';
 
 /// A [GoogleClient] that answers from fields a test sets, and counts.
 class FakeGoogleClient implements GoogleClient {

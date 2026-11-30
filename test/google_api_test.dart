@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-import 'package:moonswing/google/google_api.dart';
+import 'package:moonswing_core/google/google_api.dart';
 
 /// The parsing a shape change at Google would otherwise turn into a crash, and
 /// the status codes that decide whether the account signs out.

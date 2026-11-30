@@ -5,18 +5,18 @@ import 'package:flutter/gestures.dart'
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/config_store.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing/context_menus.dart';
 import 'package:moonswing/desktop/desktop_menu.dart';
 import 'package:moonswing/desktop/widgets/news_widget.dart';
 import 'package:moonswing/desktop/widgets/stocks_widget.dart';
 import 'package:moonswing/desktop/widgets/weather_widget.dart';
-import 'package:moonswing/overlay/settings/settings_catalog.dart';
-import 'package:moonswing/overlay/settings/shell.dart' show isShellCategory;
-import 'package:moonswing/overlay/settings/shell/modules.dart';
-import 'package:moonswing/overlay/settings_route.dart';
-import 'package:moonswing/quick_settings.dart';
+import 'package:moonsettings/settings/settings_catalog.dart';
+import 'package:moonsettings/settings/shell.dart' show isShellCategory;
+import 'package:moonsettings/settings/shell/modules.dart';
+import 'package:moonsettings/settings/settings_route.dart';
+import 'package:moonswing_core/quick_settings.dart';
 import 'package:moonswing/scopes.dart';
 
 /// The rows a list of menu items draws, flattened through the live groups —

@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:moonswing/power/power_config.dart';
+import 'package:moonswing_core/power/power_config.dart';
 import 'package:moonswing/power/power_inhibitor.dart';
 
 /// Decides when the shell holds logind's power-key inhibitor — the *and* of the

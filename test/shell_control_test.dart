@@ -6,13 +6,13 @@ import 'package:dbus/dbus.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:moonswing/control/control_api.dart';
-import 'package:moonswing/control/control_config.dart';
+import 'package:moonswing_core/control/control_config.dart';
 import 'package:moonswing/control/shell_control_server.dart';
 import 'package:moonswing/mcp/compositor_client.dart';
 import 'package:moonswing/mcp/mcp_protocol.dart';
 import 'package:moonswing/mcp/moonswing_tools.dart';
 import 'package:moonswing/mcp/shell_client.dart';
-import 'package:moonswing/overlay/settings_route.dart';
+import 'package:moonsettings/settings/settings_route.dart';
 import 'package:moonkan/todo/todo_model.dart';
 
 /// `org.moonswing.Shell1` end to end: the MCP tools a model calls, over a real

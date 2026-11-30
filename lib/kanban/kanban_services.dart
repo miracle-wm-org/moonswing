@@ -11,7 +11,7 @@ import 'dart:async';
 
 import 'package:moonkan/todo/todo_caldav_sync.dart';
 import 'package:moonkan/todo/todo_store.dart';
-import 'package:moonswing/caldav/caldav_account_store.dart';
+import 'package:moonswing_core/caldav/caldav_account_store.dart';
 import 'package:moonswing/shell_host.dart';
 
 /// The board's task-list sync, over the CalDAV accounts in Settings ›

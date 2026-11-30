@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:moonswing/input_capture/barriers.dart';
 import 'package:moonswing/input_capture/capture_controller.dart';
 import 'package:moonswing/input_capture/eis_server.dart';
-import 'package:moonswing/native/libc.dart';
+import 'package:moonswing_core/native/libc.dart';
 
 /// The input-capture state machine with Wayland and libeis replaced by
 /// recorders: what arms which strips, what activates, where the input goes while

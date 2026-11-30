@@ -5,10 +5,10 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing/modules/battery.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 
 BatteryReading _reading(int capacity, {bool charging = false}) =>
     BatteryReading(capacity: capacity, charging: charging);

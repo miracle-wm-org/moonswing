@@ -4,17 +4,17 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:toml/toml.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/panel_background.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/panel_background.dart';
 import 'package:moonswing/panel_rim.dart';
 import 'package:moonswing/panel_section.dart';
-import 'package:moonswing/popup_surface.dart';
-import 'package:moonswing/theme/builtin_themes.dart';
-import 'package:moonswing/theme/overlay_effect.dart';
-import 'package:moonswing/theme/panel_gradient.dart';
-import 'package:moonswing/theme/popup_effect.dart';
-import 'package:moonswing/theme/surface_material.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/popup_surface.dart';
+import 'package:moonswing_core/theme/builtin_themes.dart';
+import 'package:moonswing_core/theme/overlay_effect.dart';
+import 'package:moonswing_core/theme/panel_gradient.dart';
+import 'package:moonswing_core/theme/popup_effect.dart';
+import 'package:moonswing_core/theme/surface_material.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// The shipped theme [slug], parsed the way the store parses it off disk.
 ThemeConfig _shipped(String slug) =>

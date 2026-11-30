@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
-import 'package:moonswing/popup_surface.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/system/models.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonsettings/settings/controls.dart';
+import 'package:moonswing_core/popup_surface.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/system/models.dart';
 import 'package:moonswing/system/process_killer.dart';
 
 /// Whether the user is being asked to terminate a process politely, or to kill

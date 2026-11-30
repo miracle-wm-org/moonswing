@@ -2,11 +2,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/keyboard/xkb_catalog.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
-import 'package:moonswing/overlay/settings/keyboard/input_source_picker.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/keyboard/xkb_catalog.dart';
+import 'package:moonsettings/settings/controls.dart';
+import 'package:moonsettings/settings/keyboard/input_source_picker.dart';
 import 'package:moonswing/scopes.dart';
 
 import 'tap_target.dart';

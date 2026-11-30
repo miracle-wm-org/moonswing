@@ -5,13 +5,13 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/main.dart' show PanelMain;
-import 'package:moonswing/module.dart';
-import 'package:moonswing/panel_background.dart';
+import 'package:moonswing_core/module.dart';
+import 'package:moonswing_core/panel_background.dart';
 import 'package:moonswing/panel_section.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/panel_gradient.dart';
+import 'package:moonswing_core/theme/panel_gradient.dart';
 
 const _islands = ThemeConfig(
   panelBackground: Color(0x00000000),

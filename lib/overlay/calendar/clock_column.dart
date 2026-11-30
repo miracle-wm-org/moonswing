@@ -5,16 +5,16 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing/overlay/calendar/analog_clock.dart';
 import 'package:moonswing/overlay/calendar/month.dart';
 import 'package:moonswing/overlay/calendar/time_zones.dart';
 import 'package:moonswing/overlay/calendar/timezone_picker.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonsettings/settings/controls.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// Width of the whole column. Fixed rather than fractional: the overlay panel is
 /// 800 wide at its smallest, and the month grid beside this has to stay usable.

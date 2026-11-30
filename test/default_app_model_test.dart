@@ -3,10 +3,10 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/default_apps/default_app_model.dart';
-import 'package:moonswing/overlay/settings/settings_catalog.dart';
-import 'package:moonswing/overlay/settings/settings_search.dart';
-import 'package:moonswing/overlay/settings_route.dart';
+import 'package:moonswing_core/default_apps/default_app_model.dart';
+import 'package:moonsettings/settings/settings_catalog.dart';
+import 'package:moonsettings/settings/settings_search.dart';
+import 'package:moonsettings/settings/settings_route.dart';
 
 DefaultAppCategory _category(String id) =>
     kDefaultAppCategories.firstWhere((c) => c.id == id);

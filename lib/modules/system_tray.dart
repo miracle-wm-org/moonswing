@@ -7,51 +7,21 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 import 'package:xdg_icons/xdg_icons.dart';
 
-import 'package:moonswing_host/config_reader.dart';
 import 'package:moonswing/dbus_menu.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/module.dart';
-import 'package:moonswing/panel_background.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/module.dart';
+import 'package:moonswing_core/panel_background.dart';
 import 'package:moonswing/popup.dart';
-import 'package:moonswing/popup_surface.dart';
-import 'package:moonswing/hover_region.dart';
+import 'package:moonswing_core/popup_surface.dart';
+import 'package:moonswing_core/hover_region.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing/status_notifier_service.dart';
-import 'package:moonswing/theme/theme_provider.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/theme_provider.dart';
+import 'package:moonswing_core/theme/tokens.dart';
+import 'package:moonswing_core/modules/system_tray_config.dart';
+export 'package:moonswing_core/modules/system_tray_config.dart';
 
-/// Configuration for the system tray module (`[modules.system_tray]`).
-class SystemTrayConfig {
-  const SystemTrayConfig({
-    this.iconSize = 16,
-    this.collapsedOverlap = 10,
-    this.expandedSpacing = 6,
-    this.hiddenItems = const [],
-  });
-
-  /// Rendered width/height of each tray icon, in logical pixels.
-  final double iconSize;
-
-  /// How far each icon overlaps its neighbour when the tray is at rest.
-  final double collapsedOverlap;
-
-  /// Gap between icons when the tray is hovered and spread apart.
-  final double expandedSpacing;
-
-  /// SNI `Id` or `Title` values to hide from the tray.
-  final List<String> hiddenItems;
-
-  factory SystemTrayConfig.fromMap(Map<String, dynamic>? map) {
-    if (map == null) return const SystemTrayConfig();
-    return SystemTrayConfig(
-      iconSize: map.doubleOr('icon_size', 16),
-      collapsedOverlap: map.doubleOr('collapsed_overlap', 10),
-      expandedSpacing: map.doubleOr('expanded_spacing', 6),
-      hiddenItems: map.stringListOr('hidden_items'),
-    );
-  }
-}
 
 final Module systemTrayModule = Module.simple(
   configKey: 'system_tray',

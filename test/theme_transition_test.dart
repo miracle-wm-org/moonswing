@@ -4,12 +4,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/icon_pack.dart';
-import 'package:moonswing/theme/theme_config.dart';
-import 'package:moonswing/theme/theme_provider.dart';
-import 'package:moonswing/theme/theme_store.dart';
-import 'package:moonswing/theme/theme_transition.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/icon_pack.dart';
+import 'package:moonswing_core/theme/theme_config.dart';
+import 'package:moonswing_core/theme/theme_provider.dart';
+import 'package:moonswing_core/theme/theme_store.dart';
+import 'package:moonswing_core/theme/theme_transition.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// A theme *switch* blends the palette into the new one; an *edit* to the
 /// active theme does not, or a colour picker would trail the pointer.

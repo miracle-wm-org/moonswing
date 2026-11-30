@@ -1,0 +1,29 @@
+#!/bin/sh
+# Launcher for Moonsettings, the settings as an app of their own
+# (`moonswing.moonsettings`).
+#
+# None of the shell's start-up — the portal registration is the shell's — but
+# the shell's libraries: Moonsettings plays the sound rows' previews through
+# libmpv and drives PulseAudio, so it needs the image loaders, as every
+# launcher does, and the shell's ALSA rule.
+set -eu
+
+. "$SNAP/bin/moonswing-pixbuf-env"
+
+# The shell's rule, for the shell's reason (see snap/local/moonswing-wrapper):
+# libasound is the host's wherever the host has one, and the staged copy is
+# offered only to a host with none, where libmpv's DT_NEEDED would otherwise
+# stop the app starting.
+host_has_libasound() {
+  for d in /usr/lib/x86_64-linux-gnu /lib/x86_64-linux-gnu /usr/lib64 /lib64 \
+    /usr/lib /lib; do
+    [ -e "$d/libasound.so.2" ] && return 0
+  done
+  /sbin/ldconfig -p 2>/dev/null | grep -q 'libasound\.so\.2 ' && return 0
+  return 1
+}
+if ! host_has_libasound; then
+  export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}$SNAP/usr/lib/x86_64-linux-gnu/alsa-fallback"
+fi
+
+exec "$SNAP/moonsettings/moonsettings" "$@"

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/config.dart';
-import 'package:moonswing/screencast/cursor_policy.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/screencast/cursor_policy.dart';
 import 'package:toml/toml.dart';
 
 void main() {

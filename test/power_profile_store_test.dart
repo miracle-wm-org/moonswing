@@ -4,10 +4,10 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/power_profile/power_profile_store.dart';
-import 'package:moonswing/power_profile/power_profiles_client.dart';
-import 'package:moonswing/power_profile/power_tuning.dart';
-import 'package:moonswing/power_profile/tuned_client.dart';
+import 'package:moonswing_core/power_profile/power_profile_store.dart';
+import 'package:moonswing_core/power_profile/power_profiles_client.dart';
+import 'package:moonswing_core/power_profile/power_tuning.dart';
+import 'package:moonswing_core/power_profile/tuned_client.dart';
 
 import 'power_profile_fakes.dart';
 

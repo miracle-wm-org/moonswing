@@ -26,25 +26,25 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing/level_slider.dart';
-import 'package:moonswing/loading_indicator.dart';
+import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing/modules/brightness.dart';
 import 'package:moonswing/modules/network.dart';
-import 'package:moonswing/overlay/settings/bluetooth.dart';
-import 'package:moonswing/overlay/settings_route.dart';
-import 'package:moonswing/popup_surface.dart';
+import 'package:moonsettings/settings/bluetooth.dart';
+import 'package:moonsettings/settings/settings_route.dart';
+import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonswing/power/power_menu_controller.dart';
-import 'package:moonswing/power_profile/power_profile_store.dart';
-import 'package:moonswing/power_profile/power_profiles_client.dart';
+import 'package:moonswing_core/power_profile/power_profile_store.dart';
+import 'package:moonswing_core/power_profile/power_profiles_client.dart';
 import 'package:moonswing/quick_panel/audio_devices_store.dart';
 import 'package:moonswing/quick_panel/bluetooth_store.dart';
 import 'package:moonswing/quick_panel/wifi_store.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/shell_text_root.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/shell_text_root.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// The card's width. Fixed, for the reason the volume popup gives: a slider
 /// has no intrinsic length, and a popup whose width followed its labels would

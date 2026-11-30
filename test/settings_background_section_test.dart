@@ -5,12 +5,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/config_store.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/overlay/settings/shell/background.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/config_store.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonsettings/settings/shell/background.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/wallpaper_catalog.dart';
+import 'package:moonswing_core/wallpaper_catalog.dart';
 
 import 'glyph_finder.dart';
 

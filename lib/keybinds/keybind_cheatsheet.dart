@@ -20,21 +20,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:miracle/miracle.dart' show KeybindsResult;
 
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/input_trigger/keysym.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/input_trigger/keysym.dart';
 import 'package:moonswing/keybinds/keybind_model.dart';
 import 'package:moonswing/keybinds/keybind_store.dart';
 import 'package:moonswing/keybinds/shell_keybind_store.dart';
 import 'package:moonswing/keybinds/shell_keybinds.dart';
 import 'package:moonswing/keybinds/shortcut_capture.dart';
-import 'package:moonswing/loading_indicator.dart';
+import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing/miracle_manager.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/shell_text_root.dart';
-import 'package:moonswing/theme/theme_config.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/shell_text_root.dart';
+import 'package:moonswing_core/theme/theme_config.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// The widest the sheet is allowed to get inside its tab; it is centred in
 /// whatever is left.

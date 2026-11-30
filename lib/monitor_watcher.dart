@@ -2,7 +2,7 @@ import 'dart:ffi' as ffi;
 
 import 'package:ffi/ffi.dart';
 
-import 'package:moonswing/native/ffi_util.dart';
+import 'package:moonswing_core/native/ffi_util.dart';
 
 typedef _GdkDisplayGetNMonitorsC = ffi.Int32 Function(ffi.Pointer<ffi.Void>);
 typedef _GdkDisplayGetNMonitorsDart = int Function(ffi.Pointer<ffi.Void>);

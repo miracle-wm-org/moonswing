@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:dbus/dbus.dart';
 import 'package:flutter/foundation.dart';
 
-import 'package:moonswing/dbus_clients.dart';
+import 'package:moonswing_core/dbus_clients.dart';
 
 /// A held claim on the machine's power key.
 ///

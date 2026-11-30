@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/stocks/stock_config.dart';
-import 'package:moonswing/stocks/stock_quote.dart';
+import 'package:moonswing_core/stocks/stock_config.dart';
+import 'package:moonswing_core/stocks/stock_quote.dart';
 
 /// A `/v7/finance/quote` entry as `formatted=true` returns it: every number
 /// wrapped as `{raw, fmt}`.

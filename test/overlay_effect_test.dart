@@ -14,12 +14,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/overlay_fade_scaffold.dart';
 import 'package:moonswing/overlay_transition.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/overlay_effect.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/overlay_effect.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 const double _kCardWidth = 120;
 const double _kCardHeight = 80;

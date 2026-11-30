@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/module.dart';
+import 'package:moonswing_core/module.dart';
 import 'package:moonswing/modules/battery.dart';
 import 'package:moonswing/modules/brightness.dart';
 import 'package:moonswing/modules/clipboard.dart';
@@ -60,36 +60,12 @@ void main() {
     for (final module in modules) {
       Module.register(module);
     }
-    const expected = [
-      'workspaces',
-      'media_player',
-      'sound_control',
-      'brightness',
-      'battery',
-      'weather',
-      'clock',
-      'dock',
-      'system_monitor',
-      'notifications',
-      'network',
-      'system',
-      'system_tray',
-      'launcher',
-      'screenshot',
-      'screen_recorder',
-      'keyboard_layout',
-      'keybinds',
-      'github',
-      'scratchpad',
-      'todo',
-      'stocks',
-      'clipboard',
-      'quick_settings',
-    ];
+    const expected = kModuleKeys;
     for (final key in expected) {
       expect(Module.lookup(key), isNotNull, reason: key);
     }
-    expect(Module.registeredKeys.toSet(), expected.toSet());
+    // In order: kModuleKeys is what Settings offers, in main()'s order.
+    expect(Module.registeredKeys.toList(), expected);
   });
 
   test('loadAll pushes a module table into its config, type-safely', () {

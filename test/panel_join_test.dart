@@ -7,14 +7,14 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:toml/toml.dart';
 
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/main.dart' show PanelMain;
-import 'package:moonswing/panel_background.dart';
-import 'package:moonswing/panel_join.dart';
+import 'package:moonswing_core/panel_background.dart';
+import 'package:moonswing_core/panel_join.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/builtin_themes.dart';
-import 'package:moonswing/theme/panel_gradient.dart';
-import 'package:moonswing/theme/surface_material.dart';
+import 'package:moonswing_core/theme/builtin_themes.dart';
+import 'package:moonswing_core/theme/panel_gradient.dart';
+import 'package:moonswing_core/theme/surface_material.dart';
 
 const _top = PanelConfig(name: 'top', anchor: 'top', height: 32);
 const _bottom = PanelConfig(name: 'bottom', anchor: 'bottom', height: 28);

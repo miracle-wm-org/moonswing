@@ -15,7 +15,7 @@ library;
 
 import 'package:flutter/foundation.dart';
 
-import 'package:moonswing/config_store.dart';
+import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing/timers/timer_format.dart';
 
 /// Where the presets live in `config.toml`.

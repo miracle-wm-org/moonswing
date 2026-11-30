@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/google/google_api.dart';
-import 'package:moonswing/google/google_oauth.dart';
+import 'package:moonswing_core/google/google_api.dart';
+import 'package:moonswing_core/google/google_oauth.dart';
 
 /// Plays the browser: follows the consent URL's redirect back to the loopback
 /// socket with [params], and answers the status the shell gave it.

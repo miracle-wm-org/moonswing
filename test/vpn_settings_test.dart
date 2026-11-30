@@ -6,15 +6,15 @@ import 'package:dbus/dbus.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
-import 'package:moonswing/overlay/settings/network_vpn.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonsettings/settings/controls.dart';
+import 'package:moonsettings/settings/network_vpn.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/vpn/nm_vpn_client.dart';
-import 'package:moonswing/vpn/vpn_model.dart';
-import 'package:moonswing/vpn/vpn_spec.dart';
-import 'package:moonswing/vpn/vpn_store.dart';
-import 'package:moonswing/vpn/x25519.dart';
+import 'package:moonswing_core/vpn/nm_vpn_client.dart';
+import 'package:moonswing_core/vpn/vpn_model.dart';
+import 'package:moonswing_core/vpn/vpn_spec.dart';
+import 'package:moonswing_core/vpn/vpn_store.dart';
+import 'package:moonswing_core/vpn/x25519.dart';
 
 import 'vpn_fakes.dart';
 

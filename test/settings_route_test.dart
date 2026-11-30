@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/overlay/settings/shell.dart';
-import 'package:moonswing/overlay/settings/shell/modules.dart';
-import 'package:moonswing/overlay/settings_route.dart';
+import 'package:moonsettings/settings/shell.dart';
+import 'package:moonsettings/settings/shell/modules.dart';
+import 'package:moonsettings/settings/settings_route.dart';
 
 void main() {
   group('SettingsController', () {

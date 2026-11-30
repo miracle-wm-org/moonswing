@@ -1,7 +1,7 @@
 import 'dart:ffi' as ffi;
 
 import 'package:ffi/ffi.dart';
-import 'package:moonswing/native/ffi_util.dart';
+import 'package:moonswing_core/native/ffi_util.dart';
 import 'package:moonswing/native/glib_source.dart';
 
 typedef _UdevNewC = ffi.Pointer<ffi.Void> Function();

@@ -1,13 +1,13 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/app_info.dart';
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/app_info.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/desktop/desktop_menu.dart';
 import 'package:moonswing/desktop/widgets/desktop_widget.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/popup_surface.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonswing/scopes.dart';
 import 'glyph_finder.dart';
 

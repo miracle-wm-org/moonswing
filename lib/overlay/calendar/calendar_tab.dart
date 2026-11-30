@@ -4,28 +4,28 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/accounts/accounts_scope.dart';
-import 'package:moonswing/accounts/calendar_event_source.dart';
-import 'package:moonswing/app_info.dart';
-import 'package:moonswing/caldav/caldav_calendar_store.dart';
+import 'package:moonswing_core/accounts/accounts_scope.dart';
+import 'package:moonswing_core/accounts/calendar_event_source.dart';
+import 'package:moonswing_core/app_info.dart';
+import 'package:moonswing_core/caldav/caldav_calendar_store.dart';
 import 'package:moonswing/clock/minute_clock_store.dart';
-import 'package:moonswing/config.dart';
-import 'package:moonswing/config_store.dart';
-import 'package:moonswing/google/google_api.dart';
-import 'package:moonswing/google/google_calendar_store.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/loading_indicator.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/config_store.dart';
+import 'package:moonswing_core/google/google_api.dart';
+import 'package:moonswing_core/google/google_calendar_store.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing/overlay/calendar/calendar_events.dart';
 import 'package:moonswing/overlay/calendar/clock_column.dart';
 import 'package:moonswing/overlay/calendar/event_details.dart';
 import 'package:moonswing/overlay/calendar/event_layout.dart';
 import 'package:moonswing/overlay/calendar/month.dart';
 import 'package:moonswing/overlay/calendar/time_zones.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonsettings/settings/controls.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// The Calendar tab of the overlay: a month grid the user can page through,
 /// beside a column holding the local time and the world clocks. Timers are

@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:moonswing/request_controller.dart';
+import 'package:moonswing_core/request_controller.dart';
 
 /// The seam between anything that wants the power menu on screen and
 /// `_MoonswingRootState`, which owns every window.

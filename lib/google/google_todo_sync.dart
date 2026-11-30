@@ -13,10 +13,10 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import 'package:moonswing/google/google_account_store.dart';
-import 'package:moonswing/google/google_api.dart';
-import 'package:moonswing/google/google_calendar_store.dart';
-import 'package:moonswing/google/google_config.dart';
+import 'package:moonswing_core/google/google_account_store.dart';
+import 'package:moonswing_core/google/google_api.dart';
+import 'package:moonswing_core/google/google_calendar_store.dart';
+import 'package:moonswing_core/google/google_config.dart';
 import 'package:moonkan/todo/todo_calendar_sync.dart';
 import 'package:moonkan/todo/todo_model.dart';
 import 'package:moonkan/todo/todo_store.dart';

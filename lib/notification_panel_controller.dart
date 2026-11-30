@@ -1,7 +1,11 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:moonswing/docked_panel.dart';
-import 'package:moonswing/request_controller.dart';
+import 'package:moonswing_core/modules/notifications_config.dart';
+import 'package:moonswing_core/request_controller.dart';
+
+export 'package:moonswing_core/modules/notifications_config.dart'
+    show kDefaultNotificationPanelSide, kDefaultNotificationPanelWidth;
 
 /// The seam between anything that wants the notification panel open and
 /// `_MoonswingRootState`, which owns every window.
@@ -14,15 +18,6 @@ import 'package:moonswing/request_controller.dart';
 /// Making the root the owner is also what makes there be *one* panel: two hosts
 /// each opening their own copy would put two full-height surfaces on the same
 /// output edge.
-/// The side the panel docks against when `[modules.notifications]` names none:
-/// the right, where it has always been, and opposite the clipboard history's
-/// default, so the two open side by side on separate edges.
-const DockSide kDefaultNotificationPanelSide = DockSide.right;
-
-/// Its width when none is named: room for a two-word summary on one line and
-/// a row of action buttons.
-const int kDefaultNotificationPanelWidth = 400;
-
 class NotificationPanelController extends SignalController {
   NotificationPanelController._();
 

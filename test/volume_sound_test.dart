@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/notification_sound.dart';
-import 'package:moonswing/osd/volume_sound.dart';
-import 'package:moonswing/shell_sound.dart';
+import 'package:moonswing_core/osd/volume_sound.dart';
+import 'package:moonswing_core/shell_sound.dart';
 
 VolumeVoice _voice(String slug) => volumeVoice(slug)!;
 

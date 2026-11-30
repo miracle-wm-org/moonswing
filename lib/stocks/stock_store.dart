@@ -12,10 +12,10 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import 'package:moonswing/config_store.dart';
+import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing/stocks/stock_api.dart';
-import 'package:moonswing/stocks/stock_config.dart';
-import 'package:moonswing/stocks/stock_quote.dart';
+import 'package:moonswing_core/stocks/stock_config.dart';
+import 'package:moonswing_core/stocks/stock_quote.dart';
 
 /// How often the store polls while every market on the watchlist is shut.
 ///

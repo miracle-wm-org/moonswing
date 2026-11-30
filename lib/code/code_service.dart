@@ -7,7 +7,7 @@
 
 import 'package:moonlab/code/code_config.dart';
 import 'package:moonlab/code/code_store.dart';
-import 'package:moonswing/config_store.dart';
+import 'package:moonswing_core/config_store.dart';
 
 /// Reads `[code]` off the live config.
 CodeConfig readCodeConfig() => CodeConfig.fromMap(

@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/emoji/emoji_controller.dart';
 import 'package:moonswing/input_trigger/input_trigger_protocol.dart';
 import 'package:moonswing/input_trigger/input_trigger_service.dart';
 import 'package:moonswing/input_trigger/input_trigger_store.dart';
-import 'package:moonswing/input_trigger/keysym.dart';
+import 'package:moonswing_core/input_trigger/keysym.dart';
 import 'package:moonswing/launcher/launcher_controller.dart';
 import 'package:moonswing/notification_panel_controller.dart';
 import 'package:moonswing/power/power_menu_controller.dart';

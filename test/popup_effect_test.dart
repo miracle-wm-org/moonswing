@@ -11,11 +11,11 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/popup_transition.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/popup_transition.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/popup_effect.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/popup_effect.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 Widget _host({
   Key? key,

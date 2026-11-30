@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:moonswing/news/news_client.dart';
-import 'package:moonswing/news/news_config.dart';
-import 'package:moonswing/news/news_source.dart';
+import 'package:moonswing_core/news/news_config.dart';
+import 'package:moonswing_core/news/news_source.dart';
 import 'package:moonswing/news/news_store.dart';
 
 import 'news_fakes.dart';

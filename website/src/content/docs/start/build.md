@@ -48,8 +48,10 @@ make install PREFIX=/usr/local  # or elsewhere
 
 This installs the bundle to `$PREFIX/lib/moonswing`, wallpapers to `$PREFIX/share/moonswing`,
 a `moonswing` launcher to `$PREFIX/bin` (put it on your `PATH`), and registers the portal
-backend. It also installs [Moonkan](../moonkan/), the todo board as its own app. To build
-only: `make build` (and `make build-moonkan`).
+backend. It also installs the shell's three apps of their own: [Moonkan](../moonkan/), the todo
+board, [Moonlab](../moonlab/), the code dashboard, and [Moonsettings](../moonsettings/), the
+settings. To build only: `make build` (and `make build-moonkan`, `make build-moonlab`,
+`make build-moonsettings`).
 
 ### Outside the prefix
 

@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/config.dart';
-import 'package:moonswing/emoji/emoji_clipboard.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/emoji/emoji_clipboard.dart';
 import 'package:moonswing/overlay/system_info/system_info_tab.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing/system/input_devices.dart';

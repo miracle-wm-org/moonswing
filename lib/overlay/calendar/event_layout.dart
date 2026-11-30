@@ -5,7 +5,7 @@
 // Pure and Flutter-free, like `month.dart`, so every rule here is a unit test
 // rather than a pumped widget.
 
-import 'package:moonswing/google/google_api.dart';
+import 'package:moonswing_core/google/google_api.dart';
 import 'package:moonswing/overlay/calendar/month.dart';
 
 /// Minutes in a day, the height of a day column in minutes.

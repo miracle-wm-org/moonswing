@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/theme/theme_wallpaper.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/theme/theme_wallpaper.dart';
 
 /// Where a theme's `wallpaper` key points: a path of its own, a file beside the
 /// theme, or one of the shell's installed wallpapers — and nothing otherwise.

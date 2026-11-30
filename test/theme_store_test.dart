@@ -4,10 +4,10 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:toml/toml.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/config_store.dart';
-import 'package:moonswing/theme/builtin_themes.dart';
-import 'package:moonswing/theme/theme_store.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/config_store.dart';
+import 'package:moonswing_core/theme/builtin_themes.dart';
+import 'package:moonswing_core/theme/theme_store.dart';
 
 /// Every store here is rooted at a temp directory — never the user's real
 /// `~/.config/moonswing/themes`.
@@ -284,6 +284,60 @@ void main() {
     config.set(['modules', 'clock', 'show_date'], false);
     expect(notifications, 1);
 
+    themes.dispose();
+    config.dispose();
+  });
+
+  test("follows another process's edit to a theme, and not its own", () async {
+    await Directory(themesDir).create(recursive: true);
+    await File('$themesDir/mine.toml')
+        .writeAsString('name = "Mine"\naccent = "#ABCDEF"\n');
+    final (themes, config) = await open();
+    themes.select('mine');
+    // The other app's store over the same files.
+    final other = ThemeStore.forTesting(directory: themesDir);
+    other.start(config: config);
+    var notifications = 0;
+    themes.addListener(() => notifications++);
+
+    other.edit('accent', '#123456');
+    await other.flush();
+    themes.reload();
+    expect(themes.theme.accent, const Color(0xFF123456));
+    expect(notifications, 1);
+
+    // Nothing new on disk: no notify.
+    themes.reload();
+    expect(notifications, 1);
+
+    other.dispose();
+    themes.dispose();
+    config.dispose();
+  });
+
+  test('two processes editing one theme keep both keys', () async {
+    await Directory(themesDir).create(recursive: true);
+    await File('$themesDir/mine.toml')
+        .writeAsString('name = "Mine"\naccent = "#ABCDEF"\n');
+    final (themes, config) = await open();
+    themes.select('mine');
+    final other = ThemeStore.forTesting(directory: themesDir);
+    other.start(config: config);
+
+    // This process's accent is still in its debounce when the other writes
+    // the background.
+    themes.edit('accent', '#123456');
+    other.edit('popup_background', '#202020');
+    await other.flush();
+    themes.reload();
+    await themes.flush();
+
+    final written = await File('$themesDir/mine.toml').readAsString();
+    expect(written, contains('#123456'));
+    expect(written, contains('#202020'));
+    expect(themes.theme.accent, const Color(0xFF123456));
+
+    other.dispose();
     themes.dispose();
     config.dispose();
   });

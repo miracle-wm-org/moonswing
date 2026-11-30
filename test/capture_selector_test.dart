@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:moonswing/capture/selection_controller.dart';
 import 'package:moonswing/capture/selector_overlay.dart';
 import 'package:moonswing/capture/window_targets.dart';
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/scopes.dart';
 
 /// The selection surface. Every input it has is a parameter, so the whole thing

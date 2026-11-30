@@ -20,9 +20,9 @@ import 'package:moonswing/notification_service.dart';
 import 'package:moonswing/screencast/capture_connection.dart';
 import 'package:moonswing/screencast/capture_host.dart';
 
-import 'capture_config.dart';
+import 'package:moonswing_core/capture/capture_config.dart';
 import 'capture_grab.dart';
-import 'capture_sound.dart';
+import 'package:moonswing_core/capture/capture_sound.dart';
 import 'capture_source.dart';
 import 'capture_targets.dart';
 import 'recorder.dart';

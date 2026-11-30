@@ -33,7 +33,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:moonswing/pulse_client.dart';
+import 'package:moonswing_core/pulse_client.dart';
 
 Future<void> main(List<String> args) async {
   final rest = args.where((a) => a != '--reconnect').toList();

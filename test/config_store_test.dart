@@ -1,8 +1,10 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:toml/toml.dart';
-import 'package:moonswing/config_store.dart';
+import 'package:moonswing_core/config_store.dart';
 
 /// End-to-end test of the settings write layer against a real temp file.
 ///
@@ -59,7 +61,10 @@ right = ["battery", "clock"]
     expect(reparsed['panels']['top']['layout']['right'], ['clock', 'battery']);
 
     // Atomic write leaves no temp file behind.
-    expect(await File('$path.tmp').exists(), isFalse);
+    expect(
+      tempDir.listSync().where((e) => e.path.endsWith('.tmp')),
+      isEmpty,
+    );
 
     // A second store instance sees the persisted changes (round-trip).
     final reopened = await ConfigStore.loadFrom(path);
@@ -231,4 +236,201 @@ shown = true
         isFalse);
     store.dispose();
   });
+
+  group('two writers — the shell and Moonsettings', () {
+    test("adopts the other's write, keeping its own unsaved edits", () async {
+      final shell = await ConfigStore.loadFrom(path);
+      final settings = await ConfigStore.loadFrom(path);
+      var notified = 0;
+      shell.addListener(() => notified++);
+
+      // The shell has an edit still in its debounce when Moonsettings writes.
+      shell.set(['modules', 'clock', 'show_date'], false);
+      notified = 0;
+      settings.set(['theme'], 'nord');
+      await settings.save();
+
+      await shell.reread();
+      expect(shell.get<String>(['theme']), 'nord');
+      expect(shell.get<bool>(['modules', 'clock', 'show_date']), isFalse);
+      expect(notified, 1);
+
+      // And the shell's own write keeps Moonsettings' change.
+      await shell.save();
+      final reparsed = (await TomlDocument.load(path)).toMap();
+      expect(reparsed['theme'], 'nord');
+      expect(reparsed['modules']['clock']['show_date'], false);
+
+      shell.dispose();
+      settings.dispose();
+    });
+
+    test('an edit made while a write is under way is not dropped', () async {
+      final store = await ConfigStore.loadFrom(path);
+      store.set(['theme'], 'glassy');
+
+      // Hold the write of the temporary file open, so an edit lands between
+      // the document being encoded and the file being renamed into place.
+      final started = Completer<void>();
+      final release = Completer<void>();
+      late Future<void> saving;
+      IOOverrides.runWithIOOverrides(
+        () => saving = store.save(),
+        _GatedTempWrites(started, release.future),
+      );
+      await started.future;
+      store.set(['modules', 'clock', 'show_date'], false);
+      release.complete();
+      await saving;
+
+      // Moonsettings writes before this store's next save.
+      final other = await ConfigStore.loadFrom(path);
+      other.set(['theme'], 'nord');
+      await other.save();
+      other.dispose();
+
+      await store.reread();
+      expect(store.get<String>(['theme']), 'nord');
+      expect(store.get<bool>(['modules', 'clock', 'show_date']), isFalse);
+      store.dispose();
+    });
+
+    test("its own write reads back as nothing new", () async {
+      final store = await ConfigStore.loadFrom(path);
+      store.set(['theme'], 'glassy');
+      await store.save();
+      var notified = 0;
+      store.addListener(() => notified++);
+      await store.reread();
+      expect(notified, 0);
+      store.dispose();
+    });
+
+    test("a save brings in a write it has not heard of yet", () async {
+      final shell = await ConfigStore.loadFrom(path);
+      final settings = await ConfigStore.loadFrom(path);
+      settings.remove(['modules', 'weather', 'refresh_minutes']);
+      await settings.save();
+
+      // No reread: the shell writes straight over the file.
+      shell.set(['theme'], 'glassy');
+      await shell.save();
+      final reparsed = (await TomlDocument.load(path)).toMap();
+      expect(reparsed['theme'], 'glassy');
+      expect(
+        (reparsed['modules']['weather'] as Map).containsKey('refresh_minutes'),
+        isFalse,
+      );
+      shell.dispose();
+      settings.dispose();
+    });
+
+    test('a file that does not parse is left until it does', () async {
+      final store = await ConfigStore.loadFrom(path);
+      await File(path).writeAsString('theme = "nord'); // half a value
+      await store.reread();
+      expect(store.get<String>(['theme']), 'dracula');
+      store.dispose();
+    });
+
+    test("Moonsettings' restart banner is about the running shell", () async {
+      final baseline = '${tempDir.path}/runtime/config-restart-baseline';
+      final shell = await ConfigStore.loadFrom(path);
+      await shell.publishRestartBaseline(path: baseline);
+
+      final settings = await ConfigStore.loadFrom(path);
+      await settings.followRestartBaseline(path: baseline);
+      expect(settings.needsRestart, isFalse);
+      settings.set(['shortcuts', 'launcher'], 'super+space');
+      expect(settings.needsRestart, isTrue);
+      await settings.save();
+      settings.dispose();
+
+      // Reopened, Moonsettings still owes the shell its restart: the baseline
+      // is the shell's, not this app's own load.
+      final reopened = await ConfigStore.loadFrom(path);
+      await reopened.followRestartBaseline(path: baseline);
+      expect(reopened.needsRestart, isTrue);
+      reopened.dispose();
+      shell.dispose();
+    });
+
+    test('with no shell running, nothing needs a restart', () async {
+      final settings = await ConfigStore.loadFrom(path);
+      await settings.followRestartBaseline(
+        path: '${tempDir.path}/runtime/none',
+      );
+      settings.set(['shortcuts', 'launcher'], 'super+space');
+      expect(settings.needsRestart, isFalse);
+      settings.dispose();
+    });
+
+    test('watch follows a write from another process', () async {
+      final store = await ConfigStore.loadFrom(path);
+      await store.watch();
+      final changed = Completer<void>();
+      store.addListener(() {
+        if (!changed.isCompleted) changed.complete();
+      });
+      final other = await ConfigStore.loadFrom(path);
+      other.set(['theme'], 'nord');
+      await other.save();
+      await changed.future.timeout(const Duration(seconds: 5));
+      expect(store.get<String>(['theme']), 'nord');
+      store.dispose();
+      other.dispose();
+    });
+  });
+}
+
+/// Gates `writeAsString` on the store's temporary file: [started] completes
+/// when the write begins, and it finishes once [release] does.
+final class _GatedTempWrites extends IOOverrides {
+  _GatedTempWrites(this.started, this.release);
+
+  final Completer<void> started;
+  final Future<void> release;
+
+  @override
+  File createFile(String path) {
+    final file = super.createFile(path);
+    return path.endsWith('.tmp') ? _GatedFile(file, this) : file;
+  }
+}
+
+class _GatedFile implements File {
+  _GatedFile(this._inner, this._gate);
+
+  final File _inner;
+  final _GatedTempWrites _gate;
+
+  @override
+  String get path => _inner.path;
+
+  @override
+  Directory get parent => _inner.parent;
+
+  @override
+  Future<File> writeAsString(
+    String contents, {
+    FileMode mode = FileMode.write,
+    Encoding encoding = utf8,
+    bool flush = false,
+  }) async {
+    if (!_gate.started.isCompleted) _gate.started.complete();
+    await _gate.release;
+    return _inner.writeAsString(
+      contents,
+      mode: mode,
+      encoding: encoding,
+      flush: flush,
+    );
+  }
+
+  @override
+  Future<File> rename(String newPath) => _inner.rename(newPath);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      super.noSuchMethod(invocation);
 }

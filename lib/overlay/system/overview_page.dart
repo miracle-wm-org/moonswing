@@ -1,14 +1,14 @@
 import 'package:flutter/widgets.dart';
-import 'package:moonswing/config.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing/overlay/system/stat_tile.dart';
 import 'package:moonswing/overlay/system/time_series_chart.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/system/format.dart';
-import 'package:moonswing/system/models.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/system/format.dart';
+import 'package:moonswing_core/system/models.dart';
 import 'package:moonswing/system/system_stats_store.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 import 'package:moonswing/usage_bar.dart';
 
 /// The machine at a glance: CPU with per-core breakdown, memory and swap,

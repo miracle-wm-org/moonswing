@@ -8,8 +8,8 @@ import 'dart:ui' show Color;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moonswing/panel_reach.dart';
-import 'package:moonswing/theme/surface_material.dart';
-import 'package:moonswing/theme/theme_config.dart';
+import 'package:moonswing_core/theme/surface_material.dart';
+import 'package:moonswing_core/theme/theme_config.dart';
 
 const _plain = ThemeConfig();
 const _overgrown = ThemeConfig(

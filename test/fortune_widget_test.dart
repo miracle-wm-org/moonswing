@@ -6,13 +6,13 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/desktop/widgets/desktop_widget.dart';
 import 'package:moonswing/desktop/widgets/fortune_widget.dart';
 import 'package:moonswing/fortune/fortune_reader.dart';
 import 'package:moonswing/fortune/fortune_store.dart';
 import 'package:moonswing/fortune/lamp_scene.dart';
-import 'package:moonswing/loading_indicator.dart';
+import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing/scopes.dart';
 
 const Size _card = Size(320, 200);

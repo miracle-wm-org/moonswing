@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config_store.dart';
+import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing/timers/quick_timers.dart';
 import 'package:moonswing/timers/timer_format.dart';
 import 'package:moonswing/timers/timer_store.dart';
