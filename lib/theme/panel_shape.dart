@@ -24,7 +24,7 @@ library;
 
 import 'package:flutter/foundation.dart';
 
-import 'package:moonswing/config_reader.dart';
+import 'package:moonswing_host/config_reader.dart';
 
 /// A screen edge, spelled as a panel's `anchor` is: `top`, `right`, `bottom`,
 /// `left`. Anything else is read as `top`, which is what an unknown anchor gets

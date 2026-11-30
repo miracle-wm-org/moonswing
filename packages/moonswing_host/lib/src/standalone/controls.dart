@@ -131,6 +131,20 @@ class StandaloneActionButton extends StatelessWidget {
 
   final MoonswingActionButton spec;
 
+  /// [text] behind the spec's icon, when it has one.
+  Widget _labelled(Widget text, Color color) {
+    final icon = spec.icon;
+    if (icon == null) return text;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        MoonswingIcon(icon, size: MoonswingFontSizes.secondary, color: color),
+        const SizedBox(width: 6),
+        Flexible(child: text),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = MoonswingStyle.of(context);
@@ -160,17 +174,20 @@ class StandaloneActionButton extends StatelessWidget {
                   size: 14,
                   color: spec.primary ? _kOnAccent : theme.popupForeground,
                 )
-              : Text(
-                  spec.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: spec.compact
-                        ? MoonswingFontSizes.secondary
-                        : MoonswingFontSizes.body,
-                    fontWeight: spec.primary ? FontWeight.w600 : null,
-                    color: spec.primary ? _kOnAccent : theme.popupForeground,
+              : _labelled(
+                  Text(
+                    spec.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: spec.compact
+                          ? MoonswingFontSizes.secondary
+                          : MoonswingFontSizes.body,
+                      fontWeight: spec.primary ? FontWeight.w600 : null,
+                      color: spec.primary ? _kOnAccent : theme.popupForeground,
+                    ),
                   ),
+                  spec.primary ? _kOnAccent : theme.popupForeground,
                 ),
         ),
       ),
@@ -479,6 +496,7 @@ class StandaloneEditableText extends StatefulWidget {
     this.minLines,
     this.inputFormatters,
     this.autofocus = false,
+    this.obscureText = false,
   });
 
   final TextEditingController controller;
@@ -490,6 +508,7 @@ class StandaloneEditableText extends StatefulWidget {
   final int? minLines;
   final List<TextInputFormatter>? inputFormatters;
   final bool autofocus;
+  final bool obscureText;
 
   @override
   State<StandaloneEditableText> createState() => _StandaloneEditableTextState();
@@ -524,7 +543,7 @@ class _StandaloneEditableTextState extends State<StandaloneEditableText>
     final style = DefaultTextStyle.of(
       context,
     ).style.copyWith(color: theme.popupForeground);
-    final multiline = widget.maxLines > 1;
+    final multiline = widget.maxLines > 1 && !widget.obscureText;
     final field = EditableText(
       key: editableTextKey,
       controller: widget.controller,
@@ -534,8 +553,9 @@ class _StandaloneEditableTextState extends State<StandaloneEditableText>
       cursorColor: theme.accentText,
       backgroundCursorColor: theme.divider,
       selectionColor: theme.accent.withValues(alpha: 0.4),
-      maxLines: widget.maxLines,
-      minLines: widget.minLines,
+      maxLines: widget.obscureText ? 1 : widget.maxLines,
+      minLines: widget.obscureText ? null : widget.minLines,
+      obscureText: widget.obscureText,
       keyboardType: multiline ? TextInputType.multiline : TextInputType.text,
       textInputAction: multiline
           ? TextInputAction.newline
@@ -622,6 +642,7 @@ class _StandaloneTextFieldState extends State<StandaloneTextField> {
         maxLines: spec.maxLines,
         minLines: spec.minLines,
         inputFormatters: spec.inputFormatters,
+        obscureText: spec.obscureText,
       ),
     );
   }

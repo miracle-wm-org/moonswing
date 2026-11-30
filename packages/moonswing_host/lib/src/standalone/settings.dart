@@ -162,6 +162,12 @@ Color readableOn(Color color, Color surface) {
   return best;
 }
 
+/// The shell's `config.toml` in [directory] as a table — empty when there is
+/// none or it will not parse. For a client with a section of its own to read
+/// (Moonlab's `[code]`); never written.
+Map<String, Object?> readMoonswingConfig(String directory) =>
+    _readToml('$directory/config.toml');
+
 bool _isThemeName(String name) =>
     RegExp(r'^[A-Za-z0-9_.-]+$').hasMatch(name) && !name.startsWith('.');
 

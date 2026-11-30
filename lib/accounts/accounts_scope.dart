@@ -27,10 +27,10 @@ import 'package:flutter/widgets.dart';
 
 import 'package:moonswing/caldav/caldav_account_store.dart';
 import 'package:moonswing/caldav/caldav_calendar_store.dart';
-import 'package:moonswing/code/code_store.dart';
+import 'package:moonlab/code/code_store.dart';
 import 'package:moonswing/github/github_link_store.dart';
-import 'package:moonswing/github/github_store.dart';
-import 'package:moonswing/gitlab/gitlab_account_store.dart';
+import 'package:moonlab/github/github_store.dart';
+import 'package:moonswing_accounts/gitlab_account_store.dart';
 import 'package:moonswing/google/google_account_store.dart';
 import 'package:moonswing/google/google_calendar_store.dart';
 

@@ -7,7 +7,7 @@
 // anywhere in the settings UI, so the stores compare before acting.
 
 import 'package:moonswing/capture/capture_sound.dart';
-import 'package:moonswing/config_reader.dart';
+import 'package:moonswing_host/config_reader.dart';
 
 /// Where a still capture goes and what it does on the way.
 class ScreenshotConfig {

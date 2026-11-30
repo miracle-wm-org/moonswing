@@ -1,6 +1,6 @@
-// The seam the todo board (the `moonkan` package) is embedded through: what
-// the board copied from the shell must still match it, and every board glyph
-// must name a shell glyph.
+// The seam the todo board (`moonkan`) and the code dashboard (`moonlab`) are
+// embedded through: what the clients copied from the shell must still match
+// it, and every client glyph must name a shell glyph.
 
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,14 +15,17 @@ void main() {
   test('the board\'s sizes are the shell\'s tokens', () {
     expect(MoonswingRadii.control, ShellRadii.control);
     expect(MoonswingRadii.card, ShellRadii.card);
+    expect(MoonswingRadii.pill, ShellRadii.pill);
     expect(MoonswingFontSizes.caption, ShellFontSizes.caption);
     expect(MoonswingFontSizes.secondary, ShellFontSizes.secondary);
     expect(MoonswingFontSizes.body, ShellFontSizes.body);
     expect(MoonswingFontSizes.label, ShellFontSizes.label);
     expect(MoonswingFontSizes.title, ShellFontSizes.title);
+    expect(MoonswingFontSizes.heading, ShellFontSizes.heading);
     expect(MoonswingSizes.minTapTarget, ShellSizes.minTapTarget);
     expect(MoonswingSizes.iconButton, ShellSizes.iconButton);
     expect(kMoonswingErrorColor, kErrorColor);
+    expect(kMoonswingWarningColor, kWarningColor);
   });
 
   test('every board glyph is drawn as the shell glyph of its name', () {

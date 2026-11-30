@@ -5,8 +5,8 @@
 // It starts no network traffic itself — the store reads only for a lease, and
 // only the Code tab takes one, while it is showing.
 
-import 'package:moonswing/code/code_config.dart';
-import 'package:moonswing/code/code_store.dart';
+import 'package:moonlab/code/code_config.dart';
+import 'package:moonlab/code/code_store.dart';
 import 'package:moonswing/config_store.dart';
 
 /// Reads `[code]` off the live config.

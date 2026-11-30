@@ -12,7 +12,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:toml/toml.dart';
 
-import 'package:moonswing/config_reader.dart';
+import 'package:moonswing_host/config_reader.dart';
 import 'package:moonswing/default_config.dart';
 import 'package:moonswing/desktop/desktop_config.dart';
 import 'package:moonswing/caldav/caldav_config.dart';

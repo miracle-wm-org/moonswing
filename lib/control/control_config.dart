@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:moonswing/config_reader.dart';
+import 'package:moonswing_host/config_reader.dart';
 
 /// `[control]` — whether other programs may drive the shell over
 /// `org.moonswing.Shell` on the session bus, which is what `moonswing-mcp`

@@ -5,7 +5,7 @@ library;
 import 'dart:ui';
 
 import 'package:flutter/painting.dart' show HSLColor;
-import 'package:moonswing/config_reader.dart';
+import 'package:moonswing_host/config_reader.dart';
 import 'package:moonswing/theme/icon_pack.dart';
 import 'package:moonswing/theme/overlay_effect.dart';
 import 'package:moonswing/theme/panel_gradient.dart';

@@ -29,6 +29,15 @@ dependencies:
   # the shell's host (lib/shell_host.dart).
   moonkan:
     path: moonkan
+  # The code dashboard — the overview's Code tab and the GitHub bar module's
+  # inbox — which is also the standalone Moonlab app. The tab embeds it through
+  # the shell's host, as the Kanban tab does the board.
+  moonlab:
+    path: moonlab
+  # The GitHub and GitLab accounts every Moonswing app shares: the sign-ins,
+  # the token files in the XDG state directory, and the API clients.
+  moonswing_accounts:
+    path: packages/moonswing_accounts
   # CalDAV and iCalendar, for the calendar tab and the board's task-list sync.
   caldav:
     path: packages/caldav

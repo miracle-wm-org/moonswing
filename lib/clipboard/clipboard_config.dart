@@ -4,7 +4,7 @@
 // button is not the only reader: the root reads the side, width and animation
 // when it creates the panel's window, and the history store reads the rest.
 
-import 'package:moonswing/config_reader.dart';
+import 'package:moonswing_host/config_reader.dart';
 import 'package:moonswing/docked_panel.dart';
 
 class ClipboardConfig {

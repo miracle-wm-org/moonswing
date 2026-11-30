@@ -1,0 +1,25 @@
+name: moonswing_accounts
+description: "The accounts every Moonswing app shares — GitHub and GitLab, signed in once for the shell, Moonlab and any other client."
+publish_to: "none"
+version: 0.1.0
+
+environment:
+  sdk: ^3.11.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # chmod(2) on the credential directory and files.
+  ffi: ^2.1.3
+  # The brand marks: GitHub's and GitLab's logos are Font Awesome's.
+  font_awesome_flutter: ^11.0.0
+  http: ^1.2.0
+  # How a page is opened (the host's `openUri`), and the controls the account
+  # cards are built from.
+  moonswing_host:
+    path: ../moonswing_host
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

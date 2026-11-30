@@ -5,7 +5,7 @@
 // XDG state directory (`google_account_file.dart`), because `config.toml` is
 // the file people paste into bug reports.
 
-import 'package:moonswing/config_reader.dart';
+import 'package:moonswing_host/config_reader.dart';
 
 /// The `[google]` section.
 class GoogleConfig {

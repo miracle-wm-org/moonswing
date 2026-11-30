@@ -1,0 +1,31 @@
+name: moonlab
+description: "Moonlab: the status of all of your code across GitHub and GitLab — a standalone app, and the package the shell's Code tab embeds it from."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  # The shell's floor, which this shares a Flutter with.
+  sdk: ^3.11.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # The session bus: asking a running shell to open its Settings.
+  dbus: ^0.7.11
+  http: ^1.2.0
+  # The GitHub and GitLab accounts every Moonswing app shares — one sign-in
+  # for the shell, Moonlab and any other client.
+  moonswing_accounts:
+    path: ../packages/moonswing_accounts
+  # How the dashboard reaches whatever it runs in — the shell's theme and
+  # controls when embedded, the standalone host here.
+  moonswing_host:
+    path: ../packages/moonswing_host
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: false

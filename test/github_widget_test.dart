@@ -5,15 +5,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:moonswing/accounts/accounts_scope.dart';
 import 'package:moonswing/config.dart';
-import 'package:moonswing/github/github_api.dart';
-import 'package:moonswing/github/github_store.dart';
-import 'package:moonswing/github/github_token_store.dart';
+import 'package:moonswing_accounts/github_api.dart';
+import 'package:moonlab/github/github_store.dart';
+import 'package:moonswing_accounts/github_token_store.dart';
 import 'package:moonswing/icons/shell_glyph.dart';
 import 'package:moonswing/modules/github.dart';
 import 'package:moonswing/overlay/settings/controls.dart';
 import 'package:moonswing/scopes.dart';
 
-import 'github_fakes.dart';
+import 'package:moonswing_accounts/testing.dart';
 
 /// The bar strip and the card behind it, pumped the way the shell builds them.
 void main() {
@@ -339,5 +339,19 @@ void main() {
       );
       expect(store.unreadCount, 0);
     });
+  });
+
+  // The bar module's own label, moved from the API's test with the API.
+  test('an age fits the two characters the row has for it', () {
+    final now = DateTime(2026, 9, 15, 12);
+    expect(githubAge(null), '');
+    expect(githubAge(now.subtract(const Duration(seconds: 20)), now: now),
+        'now');
+    expect(githubAge(now.subtract(const Duration(minutes: 5)), now: now), '5m');
+    expect(githubAge(now.subtract(const Duration(hours: 3)), now: now), '3h');
+    expect(githubAge(now.subtract(const Duration(days: 4)), now: now), '4d');
+    expect(githubAge(now.subtract(const Duration(days: 15)), now: now), '2w');
+    // A clock that stepped backwards is "now", never a negative.
+    expect(githubAge(now.add(const Duration(minutes: 5)), now: now), 'now');
   });
 }

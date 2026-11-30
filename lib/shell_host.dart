@@ -94,6 +94,10 @@ class ShellMoonswingHost extends MoonswingHost {
         loading: spec.loading,
         enabled: spec.enabled,
         compact: spec.compact,
+        icon: switch (spec.icon) {
+          final glyph? => kShellGlyphOf[glyph],
+          null => null,
+        },
       );
 
   @override
@@ -146,6 +150,7 @@ class ShellMoonswingHost extends MoonswingHost {
         maxLines: spec.maxLines,
         minLines: spec.minLines,
         inputFormatters: spec.inputFormatters,
+        obscureText: spec.obscureText,
       );
 
   @override
@@ -228,7 +233,7 @@ class ShellMoonswingHost extends MoonswingHost {
   Widget loadingIndicator(
     BuildContext context,
     MoonswingLoadingIndicator spec,
-  ) => LoadingIndicator(size: spec.size);
+  ) => LoadingIndicator(size: spec.size, color: spec.color);
 
   @override
   Future<bool> confirm(

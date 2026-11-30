@@ -171,6 +171,21 @@ The shell imports the board from that package; see
 [the website](https://miracle-wm-org.github.io/moonswing/start/moonkan/) for what the two
 share.
 
+## Moonlab, the code dashboard on its own
+
+The overview's Code tab — everything waiting on you across GitHub and GitLab — is also an
+app of its own, [`moonlab/`](moonlab/), with its own launcher icon. It shares the shell's
+GitHub and GitLab accounts (`~/.local/state/moonswing/`): sign in in either and both are
+signed in. The snap includes it (`moonlab`, or `moonswing.moonlab`); from source,
+`make install` installs it beside the shell, or on its own:
+
+```sh
+make install-moonlab
+```
+
+See [the website](https://miracle-wm-org.github.io/moonswing/start/moonlab/) for what it
+shares with the shell.
+
 ## Running in development
 
 ```sh

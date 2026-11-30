@@ -42,7 +42,8 @@ void main() {
 ```
 
 Embedded, the shell puts its own host (`lib/shell_host.dart`) above the client
-in a `MoonswingHostScope`. The todo board (`moonkan/`) is the first client.
+in a `MoonswingHostScope`. The todo board (`moonkan/`) and the code dashboard
+(`moonlab/`) are its clients.
 
 - `moonswing_host.dart` — `MoonswingHost`, `MoonswingStyle` and the tokens,
   `MoonswingGlyph`, the control specs (`MoonswingActionButton`,

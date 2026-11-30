@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/github/github_api.dart';
+import 'package:moonswing_accounts/github_api.dart';
 import 'package:moonswing/github/github_links.dart';
 
 void main() {

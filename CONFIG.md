@@ -376,7 +376,7 @@ To add it, put `"github"` in a panel's layout. Nothing is polled while no bar or
 
 #### Signing in
 
-Sign in under **Settings › Accounts › GitHub** (the module's popup links there when signed out). The shell uses GitHub's device flow: it shows a code, opens github.com/login/device, and you enter the code there. The shell never sees your password. The same account is used by the todo board's issue/PR links and the overview's Code tab.
+Sign in under **Settings › Accounts › GitHub** (the module's popup links there when signed out). The shell uses GitHub's device flow: it shows a code, opens github.com/login/device, and you enter the code there. The shell never sees your password. The same account is used by the todo board's issue/PR links, the overview's Code tab and the Moonlab app — signing in or out in any of them does it in all.
 
 - The token is stored in `~/.local/state/moonswing/github-token` (mode 0600), not in `config.toml`.
 - **Sign out** deletes it from this machine but doesn't revoke access; the key button beside it opens [github.com/settings/applications](https://github.com/settings/applications) to do that.
@@ -1703,7 +1703,7 @@ With `todo_sync = true`, each timed event today becomes a card with its time, it
 
 ## Code Dashboard
 
-The overview's **Code** tab lists what is waiting on you across GitHub and GitLab: review requests, your open pull and merge requests, issues assigned to you, your inbox, and what you merged recently. It reads the GitHub and GitLab accounts linked under Settings › **Accounts**, and only while the tab is showing.
+The overview's **Code** tab lists what is waiting on you across GitHub and GitLab: review requests, your open pull and merge requests, issues assigned to you, your inbox, and what you merged recently. It reads the GitHub and GitLab accounts linked under Settings › **Accounts**, and only while the tab is showing. The standalone Moonlab app (`moonlab`) is this same dashboard: it reads `[code]` from this file and shares the accounts.
 
 ```toml
 [code]
@@ -1741,7 +1741,7 @@ GitLab (gitlab.com or a self-managed instance) is linked with a personal access 
 2. Press **Create a token**. Your instance's token page opens with the name *Moonswing* and the `read_api` scope filled in.
 3. Pick an expiry, create the token, paste it in and press **Connect**. The shell checks the token before saving it.
 
-- The instance, token and user name are stored in `~/.local/state/moonswing/gitlab-account` (mode 0600), never in `config.toml`.
+- The instance, token and user name are stored in `~/.local/state/moonswing/gitlab-account` (mode 0600), never in `config.toml`. Moonlab reads the same file, so GitLab is linked once for both.
 - **Sign out** deletes that file; the key button beside it opens the token page, where you revoke the token.
 - An expired or revoked token signs the account out, with the reason on the card.
 - Marking to-dos done needs the `api` scope; with `read_api` the tab says so.

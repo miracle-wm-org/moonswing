@@ -8,11 +8,11 @@ import 'package:moonswing/accounts/brand_marks.dart';
 import 'package:moonswing/caldav/caldav_account_store.dart';
 import 'package:moonswing/config.dart';
 import 'package:moonswing/emoji/emoji_clipboard.dart';
-import 'package:moonswing/github/github_api.dart';
-import 'package:moonswing/github/github_store.dart';
-import 'package:moonswing/github/github_token_store.dart';
-import 'package:moonswing/gitlab/gitlab_account_store.dart';
-import 'package:moonswing/gitlab/gitlab_token_store.dart';
+import 'package:moonswing_accounts/github_api.dart';
+import 'package:moonlab/github/github_store.dart';
+import 'package:moonswing_accounts/github_token_store.dart';
+import 'package:moonswing_accounts/gitlab_account_store.dart';
+import 'package:moonswing_accounts/gitlab_token_store.dart';
 import 'package:moonswing/google/google_account_file.dart';
 import 'package:moonswing/google/google_account_store.dart';
 import 'package:moonswing/google/google_calendar_store.dart';
@@ -22,8 +22,7 @@ import 'package:moonswing/overlay/settings/accounts.dart';
 import 'package:moonswing/scopes.dart';
 
 import 'caldav_fakes.dart';
-import 'code_fakes.dart';
-import 'github_fakes.dart';
+import 'package:moonswing_accounts/testing.dart';
 import 'google_fakes.dart';
 
 Widget _host(Widget child) => Directionality(

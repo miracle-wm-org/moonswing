@@ -5,7 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:moonswing/code/code_dashboard.dart';
+import 'package:moonlab/code/code_dashboard.dart';
 import 'package:moonswing/icons/shell_glyph.dart';
 import 'package:moonswing/icons/shell_icon.dart';
 import 'package:moonswing/keybinds/keybind_cheatsheet.dart';
@@ -28,7 +28,9 @@ import 'package:moonswing/overlay/settings/keyboard.dart';
 import 'package:moonswing/overlay/settings/miracle.dart';
 import 'package:moonswing/overlay/settings/network.dart';
 import 'package:moonswing/overlay/settings/power.dart';
+import 'package:moonswing/overlay/settings/settings_catalog.dart';
 import 'package:moonswing/overlay/settings/settings_highlight.dart';
+import 'package:moonswing/accounts/accounts_scope.dart';
 import 'package:moonswing/overlay/settings/settings_search.dart';
 import 'package:moonswing/overlay/settings/settings_search_bar.dart';
 import 'package:moonswing/overlay/settings/shell.dart';
@@ -739,10 +741,19 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
           ),
         );
       case OverviewTab.code:
-        return CodeDashboard(
-          // Holds the forges' leases only while showing; see its doc.
-          active: active,
-          onOpenAccounts: () => _openSettingsPage(SettingsRoute.accounts),
+        // Moonlab's dashboard (the `moonlab` package), which is also an app of
+        // its own; the shell's host draws it in the shell's theme and controls.
+        return MoonswingHostScope(
+          host: const ShellMoonswingHost(),
+          child: CodeDashboard(
+            // Holds the forges' leases only while showing; see its doc.
+            active: active,
+            store: AccountsScope.codeOf(context),
+            inbox: AccountsScope.githubNotificationsOf(context),
+            onOpenAccounts: () => _openSettingsPage(SettingsRoute.accounts),
+            onOpenSettings: () =>
+                openSettingsAt(context, SettingsCatalog.codeReviewStaleDays),
+          ),
         );
       case OverviewTab.shortcuts:
         return const KeybindCheatsheet();

@@ -5,7 +5,7 @@
 // live in the XDG state directory (`caldav_account_store.dart`), because
 // `config.toml` is the file people paste into bug reports.
 
-import 'package:moonswing/config_reader.dart';
+import 'package:moonswing_host/config_reader.dart';
 
 /// The `[caldav]` section.
 class CalDavConfig {

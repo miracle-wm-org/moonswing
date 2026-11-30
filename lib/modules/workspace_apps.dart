@@ -8,7 +8,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:moonswing/app_info.dart';
-import 'package:moonswing/config_reader.dart';
+import 'package:moonswing_host/config_reader.dart';
 import 'package:moonswing/launcher/app_index.dart';
 import 'package:miracle/miracle.dart';
 

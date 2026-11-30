@@ -346,4 +346,10 @@ void main() {
       expect(lucide == const ThemeConfig(), isFalse);
     });
   });
+
+  // Moved here with the Code tab's model, which is Moonlab's now.
+  test('the brand glyphs exist for both forges', () {
+    expect(ShellGlyph.gitlab.isBrand, isTrue);
+    expect(ShellGlyph.code.isBrand, isFalse);
+  });
 }
