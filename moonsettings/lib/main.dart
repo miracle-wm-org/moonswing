@@ -20,6 +20,7 @@ import 'package:moonswing_core/decor/material_textures.dart';
 import 'package:moonswing_core/desktop/desktop_store.dart';
 import 'package:moonswing_core/google/google_account_store.dart';
 import 'package:moonswing_core/launcher/app_index.dart';
+import 'package:moonswing_core/osd/volume_sound.dart';
 import 'package:moonswing_core/theme/theme_store.dart';
 import 'package:moonswing_host/moonswing_host.dart';
 import 'package:moonswing_host/standalone.dart';
@@ -41,11 +42,23 @@ Future<void> main(List<String> arguments) async {
   await AppConfig.load();
   final store = await ConfigStore.initShared();
   unawaited(store.watch());
+  // "Restart Moonswing to apply" is about the running shell, not this app.
+  unawaited(store.followRestartBaseline());
   startThemeService(store);
   unawaited(ThemeStore.instance.watch());
   MaterialTextures.instance.baseDirectory = ThemeStore.instance.directory;
   // The Desktop Grid page edits the pinned icons.
   startDesktopService(store);
+  // The volume sound's preview plays what a key press would, so the store it
+  // plays through follows `[osd]` as the shell's does. `configure` compares
+  // first, so other keystrokes cost nothing.
+  void configureVolumeSound() => VolumeSoundStore.instance.configure(
+    OsdConfig.fromMap(
+      store.get<Map<String, dynamic>>(['osd']),
+    ).volumeSoundConfig,
+  );
+  configureVolumeSound();
+  store.addListener(configureVolumeSound);
 
   // The accounts Settings › Accounts signs in and out of — every one followed,
   // so a sign-in here is one in the shell and the other way round.

@@ -299,18 +299,23 @@ class CalDavAccountStore extends ChangeNotifier
 
   Future<void> _load() async {
     final read = await _readAccounts();
-    if (read != null) _accounts = read;
+    if (read != null) {
+      _accounts = read.accounts;
+      _onDisk = read.text;
+    }
     _loaded = true;
     notifyListeners();
   }
 
-  /// The accounts in the file: none when there is no file, null when it
-  /// cannot be read or parsed.
-  Future<List<CalDavAccount>?> _readAccounts() async {
+  /// The file's text and the accounts in it — none, and a null text, when
+  /// there is no file — or null when it cannot be read or parsed.
+  Future<({String? text, List<CalDavAccount> accounts})?>
+  _readAccounts() async {
     try {
       final file = File(path);
-      if (!await file.exists()) return const [];
-      final json = jsonDecode(await file.readAsString());
+      if (!await file.exists()) return (text: null, accounts: const <CalDavAccount>[]);
+      final text = await file.readAsString();
+      final json = jsonDecode(text);
       if (json is! Map) return null;
       final read = <CalDavAccount>[
         // One account, as a build that kept only one wrote it.
@@ -319,10 +324,13 @@ class CalDavAccountStore extends ChangeNotifier
           for (final a in list) ?_accountFromJson(a),
       ];
       final seen = <String>{};
-      return List.unmodifiable([
-        for (final a in read)
-          if (seen.add(a.id)) a,
-      ]);
+      return (
+        text: text,
+        accounts: List<CalDavAccount>.unmodifiable([
+          for (final a in read)
+            if (seen.add(a.id)) a,
+        ]),
+      );
     } catch (e) {
       // An unreadable file reads as signed out; signing in again rewrites it.
       debugPrint('caldav: could not read $path: $e');
@@ -332,9 +340,20 @@ class CalDavAccountStore extends ChangeNotifier
 
   CredentialWatch? _watch;
 
+  /// The file as this store last read or wrote it — null for no file — which
+  /// is how its own writes are told from the other app's.
+  String? _onDisk;
+
+  /// Writes (and deletes) of the file under way. While one is, the in-memory
+  /// list is ahead of the file, so a re-read waits for it ([_rereadAgain]).
+  int _writing = 0;
+  bool _rereadAgain = false;
+
   /// Follows the account file, which the shell and Moonsettings share: an
   /// account added, changed or removed in the other app is adopted here. This
-  /// store's own writes read back as what it holds and change nothing. Called
+  /// store's own writes read back as what it last wrote and change nothing,
+  /// and a change heard while one of its own writes is under way is read once
+  /// that write has landed, never over it. Called
   /// once at start-up by each app; tests do not, unless that is what they
   /// test.
   Future<void> watch() async {
@@ -348,13 +367,41 @@ class CalDavAccountStore extends ChangeNotifier
   @visibleForTesting
   Future<void> reread() async {
     await load();
+    if (_writing > 0) {
+      _rereadAgain = true;
+      return;
+    }
     final read = await _readAccounts();
-    if (read == null || listEquals(read, _accounts)) return;
-    final ids = {for (final a in read) a.id};
+    // A write of this store's own may have started while the file was read:
+    // what was read is then older than what is in memory.
+    if (_writing > 0) {
+      _rereadAgain = true;
+      return;
+    }
+    if (read == null || read.text == _onDisk) return;
+    _onDisk = read.text;
+    final accounts = read.accounts;
+    if (listEquals(accounts, _accounts)) return;
+    final ids = {for (final a in accounts) a.id};
     _errors.removeWhere((id, _) => !ids.contains(id));
     _untrustedOf.removeWhere((id, _) => !ids.contains(id));
-    _accounts = read;
+    _accounts = accounts;
     notifyListeners();
+  }
+
+  /// Runs [write] as one of this store's own writes of the file; see
+  /// [_writing].
+  Future<void> _ownWrite(Future<void> Function() write) async {
+    _writing++;
+    try {
+      await write();
+    } finally {
+      _writing--;
+      if (_writing == 0 && _rereadAgain) {
+        _rereadAgain = false;
+        unawaited(reread());
+      }
+    }
   }
 
   /// Signs in: asks the server at [url] for the calendars [username] can see,
@@ -518,12 +565,15 @@ class CalDavAccountStore extends ChangeNotifier
     _untrustedOf.remove(id);
     notifyListeners();
     if (_accounts.isEmpty) {
-      try {
-        final file = File(path);
-        if (await file.exists()) await file.delete();
-      } catch (_) {
-        // The session has already dropped it.
-      }
+      await _ownWrite(() async {
+        try {
+          final file = File(path);
+          if (await file.exists()) await file.delete();
+          _onDisk = null;
+        } catch (_) {
+          // The session has already dropped it.
+        }
+      });
     } else {
       await _save();
     }
@@ -538,42 +588,45 @@ class CalDavAccountStore extends ChangeNotifier
 
   Future<void> _save() async {
     if (_accounts.isEmpty) return;
-    try {
-      final dir = Directory(directory);
-      if (!await dir.exists()) await dir.create(recursive: true);
-      // Narrowed before the file is created inside it, so the password is
-      // never world-readable for even an instant.
-      chmodPath(directory, 0x1C0); // 0700
-      // Per process: Moonsettings writes this file too.
-      final tmp = File('$path.$pid.tmp');
-      await tmp.writeAsString(
-        const JsonEncoder.withIndent('  ').convert({
-          'accounts': [
-            for (final a in _accounts)
-              {
-                'url': a.url,
-                'username': a.username,
-                'password': a.password,
-                'trusted_certificate': ?a.trustedCertificate,
-                'calendars': [
-                  for (final c in a.calendars)
-                    {
-                      'url': c.url.toString(),
-                      'name': c.name,
-                      'color': ?c.color,
-                      'components': (c.components.toList()..sort()),
-                    },
-                ],
-              },
-          ],
-        }),
-        flush: true,
-      );
-      chmodPath(tmp.path, 0x180); // 0600
-      await tmp.rename(path);
-    } catch (e) {
-      _error = 'Signed in, but the account could not be saved to $path: $e';
-    }
+    // The list as it is now, before the first await: a re-read landing while
+    // this write is under way must not change what it writes.
+    final text = const JsonEncoder.withIndent('  ').convert({
+      'accounts': [
+        for (final a in _accounts)
+          {
+            'url': a.url,
+            'username': a.username,
+            'password': a.password,
+            'trusted_certificate': ?a.trustedCertificate,
+            'calendars': [
+              for (final c in a.calendars)
+                {
+                  'url': c.url.toString(),
+                  'name': c.name,
+                  'color': ?c.color,
+                  'components': (c.components.toList()..sort()),
+                },
+            ],
+          },
+      ],
+    });
+    await _ownWrite(() async {
+      try {
+        final dir = Directory(directory);
+        if (!await dir.exists()) await dir.create(recursive: true);
+        // Narrowed before the file is created inside it, so the password is
+        // never world-readable for even an instant.
+        chmodPath(directory, 0x1C0); // 0700
+        // Per process: Moonsettings writes this file too.
+        final tmp = File('$path.$pid.tmp');
+        await tmp.writeAsString(text, flush: true);
+        chmodPath(tmp.path, 0x180); // 0600
+        await tmp.rename(path);
+        _onDisk = text;
+      } catch (e) {
+        _error = 'Signed in, but the account could not be saved to $path: $e';
+      }
+    });
   }
 
   static CalDavAccount? _accountFromJson(Object? json) {

@@ -314,4 +314,31 @@ void main() {
     themes.dispose();
     config.dispose();
   });
+
+  test('two processes editing one theme keep both keys', () async {
+    await Directory(themesDir).create(recursive: true);
+    await File('$themesDir/mine.toml')
+        .writeAsString('name = "Mine"\naccent = "#ABCDEF"\n');
+    final (themes, config) = await open();
+    themes.select('mine');
+    final other = ThemeStore.forTesting(directory: themesDir);
+    other.start(config: config);
+
+    // This process's accent is still in its debounce when the other writes
+    // the background.
+    themes.edit('accent', '#123456');
+    other.edit('popup_background', '#202020');
+    await other.flush();
+    themes.reload();
+    await themes.flush();
+
+    final written = await File('$themesDir/mine.toml').readAsString();
+    expect(written, contains('#123456'));
+    expect(written, contains('#202020'));
+    expect(themes.theme.accent, const Color(0xFF123456));
+
+    other.dispose();
+    themes.dispose();
+    config.dispose();
+  });
 }

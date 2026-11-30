@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:moonsettings/app/arguments.dart';
 import 'package:moonsettings/settings/settings_route.dart';
+import 'package:moonsettings/settings/settings_view.dart';
 
 void main() {
   test('no arguments is the first page', () {
@@ -38,10 +39,10 @@ void main() {
     expect(routeFromArguments(const ['bogus']), isNull);
   });
 
-  test('every id is a page the view draws', () {
-    // The sidebar ids a route may name — pinned against the overview's own
-    // list in the shell's test/settings_search_test.dart.
-    expect(kSettingsCategories, hasLength(10));
-    expect(kSettingsCategories.toSet(), hasLength(10));
+  test('every sidebar page can be named, and nothing else', () {
+    expect(kSettingsCategories, [for (final p in kSettingsPages) p.id]);
+    for (final id in kSettingsCategories) {
+      expect(routeFromArguments([id])?.category, id, reason: id);
+    }
   });
 }

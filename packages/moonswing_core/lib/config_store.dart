@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:toml/toml.dart';
@@ -252,7 +253,93 @@ class ConfigStore extends ChangeNotifier {
   /// what the *next* run registers. Everything else updates live — panels
   /// included, whose windows the root recreates when their set or geometry
   /// moves.
-  bool get needsRestart => _restartSignature() != _startupRestartSignature;
+  ///
+  /// "Since the store loaded" is the *shell's* load: in the shell that is this
+  /// store, and in Moonsettings it is the signature the running shell
+  /// published ([followRestartBaseline]) — with no shell running there is
+  /// nothing to restart, and the answer is false.
+  bool get needsRestart {
+    if (_baselinePath == null) {
+      return _restartSignature() != _startupRestartSignature;
+    }
+    final baseline = _shellBaseline;
+    final shell = _shellPid;
+    if (baseline == null || shell == null) return false;
+    // A baseline left behind by a shell that has since gone.
+    if (!Directory('/proc/$shell').existsSync()) return false;
+    return _restartSignature() != baseline;
+  }
+
+  /// Where the running shell publishes the restart signature it started from:
+  /// its pid, a newline, the signature. In the session's runtime directory, so
+  /// it goes with the session.
+  static String restartBaselinePath([Map<String, String>? environment]) {
+    final env = environment ?? Platform.environment;
+    final runtime = env['XDG_RUNTIME_DIR'];
+    final dir = runtime == null || runtime.isEmpty
+        ? '${Directory.systemTemp.path}/moonswing-${env['USER'] ?? 'user'}'
+        : '$runtime/moonswing';
+    return '$dir/config-restart-baseline';
+  }
+
+  /// Publishes the signature this store loaded with, for Moonsettings'
+  /// [needsRestart]. The shell's, called once at start-up. [path] is for
+  /// tests.
+  Future<void> publishRestartBaseline({String? path}) async {
+    final target = path ?? restartBaselinePath();
+    try {
+      final tmp = File('$target.$pid.tmp');
+      await tmp.parent.create(recursive: true);
+      await tmp.writeAsString('$pid\n$_startupRestartSignature', flush: true);
+      await tmp.rename(target);
+    } catch (_) {
+      // Moonsettings then says nothing needs a restart; the shell still knows.
+    }
+  }
+
+  String? _baselinePath;
+  String? _shellBaseline;
+  int? _shellPid;
+  StreamSubscription<FileSystemEvent>? _baselineWatch;
+
+  /// Makes [needsRestart] answer against the running shell's baseline rather
+  /// than this store's own load, and follows it as the shell restarts.
+  /// Moonsettings', called once at start-up. [path] is for tests.
+  Future<void> followRestartBaseline({String? path}) async {
+    if (_baselinePath != null || _disposed) return;
+    final target = _baselinePath = path ?? restartBaselinePath();
+    _readBaseline();
+    final file = File(target);
+    final name = file.uri.pathSegments.last;
+    try {
+      await file.parent.create(recursive: true);
+      _baselineWatch = file.parent.watch().listen((event) {
+        final names = [
+          event.path,
+          if (event is FileSystemMoveEvent) ?event.destination,
+        ].map((p) => p.substring(p.lastIndexOf('/') + 1));
+        if (!names.contains(name)) return;
+        _readBaseline();
+        notifyListeners();
+      }, onError: (Object _) {});
+    } catch (_) {
+      // Unwatchable: the baseline read now stands until Moonsettings restarts.
+    }
+  }
+
+  void _readBaseline() {
+    _shellBaseline = null;
+    _shellPid = null;
+    try {
+      final text = File(_baselinePath!).readAsStringSync();
+      final newline = text.indexOf('\n');
+      if (newline < 0) return;
+      _shellPid = int.tryParse(text.substring(0, newline));
+      _shellBaseline = text.substring(newline + 1);
+    } catch (_) {
+      // No shell has published one.
+    }
+  }
 
   String _restartSignature() {
     final parts = <String>[];
@@ -333,13 +420,17 @@ class ConfigStore extends ChangeNotifier {
     }
     final toml = _encode();
     if (toml == null) return;
+    // Only the edits this write carries are done with: one made while it is
+    // in flight is in memory but not in [toml], and must still be replayed if
+    // the other writer's file is adopted before the next save.
+    final written = _pending.length;
     try {
       final tmp = File('$_path.$pid.tmp');
       await tmp.parent.create(recursive: true);
       await tmp.writeAsString(toml, flush: true);
       await tmp.rename(_path);
       _onDisk = toml;
-      _pending.clear();
+      _pending.removeRange(0, math.min(written, _pending.length));
     } catch (_) {
       // Disk error — leave the existing config untouched.
     }
@@ -367,6 +458,7 @@ class ConfigStore extends ChangeNotifier {
       tmp.writeAsStringSync(toml, flush: true);
       tmp.renameSync(_path);
       _onDisk = toml;
+      // Synchronous, so nothing can have been added since [toml].
       _pending.clear();
     } catch (_) {
       // Disk error — leave the existing config untouched.
@@ -392,6 +484,8 @@ class ConfigStore extends ChangeNotifier {
     _settle?.cancel();
     unawaited(_watch?.cancel());
     _watch = null;
+    unawaited(_baselineWatch?.cancel());
+    _baselineWatch = null;
     super.dispose();
   }
 

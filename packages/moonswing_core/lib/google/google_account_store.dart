@@ -221,7 +221,24 @@ class GoogleAccountStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> _save() => _file.write([for (final a in _accounts) a.data]);
+  /// Writes the accounts as they are now. While a write is under way the
+  /// list in memory is ahead of the file, so [reread] waits for it.
+  Future<bool> _save() async {
+    final accounts = [for (final a in _accounts) a.data];
+    _writing++;
+    try {
+      return await _file.write(accounts);
+    } finally {
+      _writing--;
+      if (_writing == 0 && _rereadAgain) {
+        _rereadAgain = false;
+        unawaited(reread());
+      }
+    }
+  }
+
+  int _writing = 0;
+  bool _rereadAgain = false;
 
   // --- loading -------------------------------------------------------------
 
@@ -275,7 +292,8 @@ class GoogleAccountStore extends ChangeNotifier {
   /// account signed in from the other app is adopted here, and one signed out
   /// there is dropped — without revoking anything, which the other app has
   /// done. This store's own writes read back as what it holds and change
-  /// nothing. Called once at start-up by each app; tests do not, unless that
+  /// nothing, and a change heard while one is under way is read once it has
+  /// landed. Called once at start-up by each app; tests do not, unless that
   /// is what they test.
   Future<void> watch() async {
     if (_watch != null) return;
@@ -290,7 +308,16 @@ class GoogleAccountStore extends ChangeNotifier {
   @visibleForTesting
   Future<void> reread() async {
     await load();
+    if (_writing > 0) {
+      _rereadAgain = true;
+      return;
+    }
     final read = await _file.tryRead();
+    if (_writing > 0) {
+      // A write of this store's own began while the file was read.
+      _rereadAgain = true;
+      return;
+    }
     if (read == null) return;
     final saved = [
       for (final data in read)

@@ -82,6 +82,11 @@ class ThemeStore extends ChangeNotifier {
   ConfigStore? _config;
   Timer? _saveDebounce;
   final Set<String> _pendingWrites = {};
+
+  /// The keys [edit] changed in each theme that are not written yet — what
+  /// [reload] keeps of this process's copy when the other process has written
+  /// the same file.
+  final Map<String, Map<String, Object>> _pendingKeys = {};
   bool _started = false;
   bool _disposed = false;
 
@@ -182,6 +187,7 @@ class ThemeStore extends ChangeNotifier {
     final map = _raw[_activeName];
     if (map == null) return;
     map[key] = value;
+    (_pendingKeys[_activeName] ??= {})[key] = value;
     _resolveActive(_activeName);
     _reindexOne(_activeName);
     _scheduleWrite(_activeName);
@@ -212,6 +218,7 @@ class ThemeStore extends ChangeNotifier {
     if (kBuiltInThemes.containsKey(slug)) return false;
     if (!_themes.containsKey(slug)) return false;
     _pendingWrites.remove(slug);
+    _pendingKeys.remove(slug);
     try {
       final file = File('$_directory/$slug.toml');
       if (file.existsSync()) file.deleteSync();
@@ -238,6 +245,9 @@ class ThemeStore extends ChangeNotifier {
     if (_pendingWrites.isEmpty) return;
     final pending = _pendingWrites.toList();
     _pendingWrites.clear();
+    for (final slug in pending) {
+      _pendingKeys.remove(slug);
+    }
     for (final slug in pending) {
       final map = _raw[slug];
       if (map != null) _write(slug, map);
@@ -272,13 +282,31 @@ class ThemeStore extends ChangeNotifier {
   }
 
   /// Re-reads the directory and re-resolves the active theme, notifying only
-  /// if a theme moved. An edit of this process's own still in the debounce is
-  /// written first (see [_reindex]), so it is never lost to the re-read.
+  /// if a theme moved. A key this process edited and has not written yet
+  /// ([_pendingKeys]) is laid over the file as the other process left it and
+  /// written from there — never the whole of this process's copy over it,
+  /// which would undo a key the other process changed meanwhile.
   @visibleForTesting
   void reload() {
     if (_disposed) return;
     final before = _signature();
+    final mine = {
+      for (final entry in _pendingKeys.entries)
+        entry.key: Map<String, Object>.of(entry.value),
+    };
+    _saveDebounce?.cancel();
+    _saveDebounce = null;
+    _pendingWrites.clear();
+    _pendingKeys.clear();
     _reindex();
+    for (final MapEntry(key: slug, value: keys) in mine.entries) {
+      final map = _raw[slug];
+      if (map == null) continue; // Deleted over there.
+      map.addAll(keys);
+      _reindexOne(slug);
+      _pendingKeys[slug] = keys;
+      _scheduleWrite(slug);
+    }
     _resolveActive(_activeName);
     if (_signature() != before) notifyListeners();
   }

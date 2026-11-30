@@ -230,6 +230,9 @@ void main() async {
   // and the theme files too, so both are followed: an edit there is live here.
   unawaited(store.watch());
   unawaited(ThemeStore.instance.watch());
+  // And Moonsettings' "restart to apply" banner is about this run, so this
+  // run says what it started from.
+  unawaited(store.publishRestartBaseline());
 
   // Reads the pinned desktop icons, so the grid paints with the background
   // surface's first frame. Like the theme store it watches ConfigStore for its

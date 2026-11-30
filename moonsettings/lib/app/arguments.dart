@@ -8,19 +8,11 @@
 // shell itself can name the same pages a route does.
 
 import 'package:moonsettings/settings/settings_route.dart';
+import 'package:moonsettings/settings/settings_view.dart';
 
-/// The sidebar ids, in the sidebar's order.
-const List<String> kSettingsCategories = [
-  'network',
-  'bluetooth',
-  'display',
-  'audio',
-  'keyboard',
-  'power',
-  'default_apps',
-  'accounts',
-  'shell',
-  'miracle',
+/// The sidebar ids, in the sidebar's order: [kSettingsPages]'.
+final List<String> kSettingsCategories = [
+  for (final page in kSettingsPages) page.id,
 ];
 
 /// The route [arguments] name, or null for none. An id that is not a page

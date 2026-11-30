@@ -166,7 +166,8 @@ class _MoonsettingsHomeState extends State<MoonsettingsHome> {
             ],
           ),
         ),
-        Container(height: 1, color: theme.divider),
+        // No rule under the header, as the overview has none under its own:
+        // the sidebar's divider and the page's cards set the chrome apart.
         Expanded(
           child: SettingsView(
             category: _category,

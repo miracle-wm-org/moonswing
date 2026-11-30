@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -264,6 +265,36 @@ shown = true
       settings.dispose();
     });
 
+    test('an edit made while a write is under way is not dropped', () async {
+      final store = await ConfigStore.loadFrom(path);
+      store.set(['theme'], 'glassy');
+
+      // Hold the write of the temporary file open, so an edit lands between
+      // the document being encoded and the file being renamed into place.
+      final started = Completer<void>();
+      final release = Completer<void>();
+      late Future<void> saving;
+      IOOverrides.runWithIOOverrides(
+        () => saving = store.save(),
+        _GatedTempWrites(started, release.future),
+      );
+      await started.future;
+      store.set(['modules', 'clock', 'show_date'], false);
+      release.complete();
+      await saving;
+
+      // Moonsettings writes before this store's next save.
+      final other = await ConfigStore.loadFrom(path);
+      other.set(['theme'], 'nord');
+      await other.save();
+      other.dispose();
+
+      await store.reread();
+      expect(store.get<String>(['theme']), 'nord');
+      expect(store.get<bool>(['modules', 'clock', 'show_date']), isFalse);
+      store.dispose();
+    });
+
     test("its own write reads back as nothing new", () async {
       final store = await ConfigStore.loadFrom(path);
       store.set(['theme'], 'glassy');
@@ -302,6 +333,38 @@ shown = true
       store.dispose();
     });
 
+    test("Moonsettings' restart banner is about the running shell", () async {
+      final baseline = '${tempDir.path}/runtime/config-restart-baseline';
+      final shell = await ConfigStore.loadFrom(path);
+      await shell.publishRestartBaseline(path: baseline);
+
+      final settings = await ConfigStore.loadFrom(path);
+      await settings.followRestartBaseline(path: baseline);
+      expect(settings.needsRestart, isFalse);
+      settings.set(['shortcuts', 'launcher'], 'super+space');
+      expect(settings.needsRestart, isTrue);
+      await settings.save();
+      settings.dispose();
+
+      // Reopened, Moonsettings still owes the shell its restart: the baseline
+      // is the shell's, not this app's own load.
+      final reopened = await ConfigStore.loadFrom(path);
+      await reopened.followRestartBaseline(path: baseline);
+      expect(reopened.needsRestart, isTrue);
+      reopened.dispose();
+      shell.dispose();
+    });
+
+    test('with no shell running, nothing needs a restart', () async {
+      final settings = await ConfigStore.loadFrom(path);
+      await settings.followRestartBaseline(
+        path: '${tempDir.path}/runtime/none',
+      );
+      settings.set(['shortcuts', 'launcher'], 'super+space');
+      expect(settings.needsRestart, isFalse);
+      settings.dispose();
+    });
+
     test('watch follows a write from another process', () async {
       final store = await ConfigStore.loadFrom(path);
       await store.watch();
@@ -318,4 +381,56 @@ shown = true
       other.dispose();
     });
   });
+}
+
+/// Gates `writeAsString` on the store's temporary file: [started] completes
+/// when the write begins, and it finishes once [release] does.
+final class _GatedTempWrites extends IOOverrides {
+  _GatedTempWrites(this.started, this.release);
+
+  final Completer<void> started;
+  final Future<void> release;
+
+  @override
+  File createFile(String path) {
+    final file = super.createFile(path);
+    return path.endsWith('.tmp') ? _GatedFile(file, this) : file;
+  }
+}
+
+class _GatedFile implements File {
+  _GatedFile(this._inner, this._gate);
+
+  final File _inner;
+  final _GatedTempWrites _gate;
+
+  @override
+  String get path => _inner.path;
+
+  @override
+  Directory get parent => _inner.parent;
+
+  @override
+  Future<File> writeAsString(
+    String contents, {
+    FileMode mode = FileMode.write,
+    Encoding encoding = utf8,
+    bool flush = false,
+  }) async {
+    if (!_gate.started.isCompleted) _gate.started.complete();
+    await _gate.release;
+    return _inner.writeAsString(
+      contents,
+      mode: mode,
+      encoding: encoding,
+      flush: flush,
+    );
+  }
+
+  @override
+  Future<File> rename(String newPath) => _inner.rename(newPath);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      super.noSuchMethod(invocation);
 }

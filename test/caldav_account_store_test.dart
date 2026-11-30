@@ -152,4 +152,32 @@ void main() {
     await kept.reread();
     expect(kept.accounts, hasLength(1));
   });
+
+  test('a re-read never undoes a write of its own still under way', () async {
+    File('${dir.path}/caldav-account.json').writeAsStringSync(
+      jsonEncode({
+        'accounts': [
+          {'url': 'https://dav.example/', 'username': 'me', 'password': 'p'},
+          {'url': 'https://other.example/', 'username': 'you', 'password': 'q'},
+        ],
+      }),
+    );
+    final shell = CalDavAccountStore.forTesting(directory: dir.path);
+    await shell.load();
+    final gone = shell.accounts.last.id;
+
+    // The sign-out's save is under way when a change to the file is heard:
+    // the file still lists the account the store has just dropped.
+    final signOut = shell.signOut(gone);
+    final reread = shell.reread();
+    await Future.wait([signOut, reread]);
+    // Let the deferred re-read run.
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(shell.accounts.map((a) => a.id), isNot(contains(gone)));
+    final saved = jsonDecode(
+      File('${dir.path}/caldav-account.json').readAsStringSync(),
+    ) as Map;
+    expect(saved['accounts'] as List, hasLength(1));
+  });
 }

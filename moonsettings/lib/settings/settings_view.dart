@@ -47,6 +47,32 @@ bool settingsJumpNeedsHighlight(SettingsField field) =>
     field.route.shellCategory != null ||
     field.route.miracleCategory != null;
 
+/// One sidebar page: its id (`SettingsRoute.category`), label and icon.
+@immutable
+class SettingsPage {
+  const SettingsPage(this.id, this.label, this.icon);
+
+  final String id;
+  final String label;
+  final ShellGlyph icon;
+}
+
+/// The sidebar's pages, in its order — the one list of them: the sidebar
+/// draws it, [SettingsView] has a page for each, and Moonsettings' command
+/// line takes its ids.
+const List<SettingsPage> kSettingsPages = [
+  SettingsPage('network', 'Network', ShellGlyph.wifi),
+  SettingsPage('bluetooth', 'Bluetooth', ShellGlyph.bluetooth),
+  SettingsPage('display', 'Display', ShellGlyph.display),
+  SettingsPage('audio', 'Audio', ShellGlyph.volumeHigh),
+  SettingsPage('keyboard', 'Keyboard', ShellGlyph.keyboard),
+  SettingsPage('power', 'Power', ShellGlyph.gauge),
+  SettingsPage('default_apps', 'Default Apps', ShellGlyph.externalLink),
+  SettingsPage('accounts', 'Accounts', ShellGlyph.user),
+  SettingsPage('shell', 'Shell', ShellGlyph.settings),
+  SettingsPage('miracle', 'Window Manager', ShellGlyph.magic),
+];
+
 /// The sidebar and the page it has selected.
 ///
 /// [category] is the embedder's state: the sidebar reports a click through
@@ -155,67 +181,16 @@ class SettingsSidebar extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _SidebarItem(
-              icon: ShellGlyph.wifi,
-              label: 'Network',
-              selected: selectedCategory == 'network',
-              onTap: () => onCategorySelected('network'),
-            ),
-            _SidebarItem(
-              icon: ShellGlyph.bluetooth,
-              label: 'Bluetooth',
-              selected: selectedCategory == 'bluetooth',
-              onTap: () => onCategorySelected('bluetooth'),
-            ),
-            _SidebarItem(
-              icon: ShellGlyph.display,
-              label: 'Display',
-              selected: selectedCategory == 'display',
-              onTap: () => onCategorySelected('display'),
-            ),
-            _SidebarItem(
-              icon: ShellGlyph.volumeHigh,
-              label: 'Audio',
-              selected: selectedCategory == 'audio',
-              onTap: () => onCategorySelected('audio'),
-            ),
-            _SidebarItem(
-              icon: ShellGlyph.keyboard,
-              label: 'Keyboard',
-              selected: selectedCategory == 'keyboard',
-              onTap: () => onCategorySelected('keyboard'),
-            ),
-            _SidebarItem(
-              icon: ShellGlyph.gauge,
-              label: 'Power',
-              selected: selectedCategory == 'power',
-              onTap: () => onCategorySelected('power'),
-            ),
-            _SidebarItem(
-              icon: ShellGlyph.externalLink,
-              label: 'Default Apps',
-              selected: selectedCategory == 'default_apps',
-              onTap: () => onCategorySelected('default_apps'),
-            ),
-            _SidebarItem(
-              icon: ShellGlyph.user,
-              label: 'Accounts',
-              selected: selectedCategory == 'accounts',
-              onTap: () => onCategorySelected('accounts'),
-            ),
-            _SidebarItem(
-              icon: ShellGlyph.settings,
-              label: 'Shell',
-              selected: selectedCategory == 'shell',
-              onTap: () => onCategorySelected('shell'),
-            ),
-            _SidebarItem(
-              icon: ShellGlyph.magic,
-              label: 'Window Manager',
-              selected: selectedCategory == 'miracle',
-              onTap: () => onCategorySelected('miracle'),
-              disabledReason: notMiracle ? kWindowManagerUnavailable : null,
-            ),
+            for (final page in kSettingsPages)
+              _SidebarItem(
+                icon: page.icon,
+                label: page.label,
+                selected: selectedCategory == page.id,
+                onTap: () => onCategorySelected(page.id),
+                disabledReason: page.id == 'miracle' && notMiracle
+                    ? kWindowManagerUnavailable
+                    : null,
+              ),
           ],
         ),
       ),

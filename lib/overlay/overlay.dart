@@ -225,10 +225,6 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
   // property of *this open overlay* — see [SettingsHighlightController].
   final SettingsHighlightController _highlight = SettingsHighlightController();
 
-  /// Whether the compositor is not Miracle, for the settings: the shell's
-  /// manager, read as a listenable, or always false with none above.
-  ValueListenable<bool> _notMiracle = ValueNotifier(false);
-
   // Owned here so Ctrl+F from anywhere in the panel reaches the field, which
   // is the shortcut the file picker's own search box already answers to.
   final FocusNode _searchFocus = FocusNode();
@@ -286,13 +282,11 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
         : OverviewTab.calendar;
     widget.tab?.value = _selectedTab;
     widget.tab?.addListener(_onTabRequested);
-    final miracle = MiracleScope.readOf(context);
-    if (miracle != null) _notMiracle = miracle.unsupportedListenable;
     // The Window Manager pane is greyed out on any other compositor, so a
     // route into it lands where a route naming nothing would.
     _selectedCategory = initialSettingsCategory(
       widget.route,
-      notMiracle: _notMiracle.value,
+      notMiracle: MiracleSettingsSession.notMiracleOf(context).value,
     );
     _panelEntry = OverlayEntry(
       builder: (context) {
@@ -480,8 +474,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                 onJump: _jumpToSetting,
                 // The Settings tab is Moonsettings' view, told whether the
                 // compositor is Miracle by the shell's manager.
-                child: SettingsSession(
-                  notMiracle: _notMiracle,
+                child: MiracleSettingsSession(
                   child: OpaquePopupScope(
                     child: Overlay(initialEntries: [_panelEntry]),
                   ),
@@ -869,4 +862,25 @@ class RenderOverviewHeader extends RenderBox
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
       defaultHitTestChildren(result, position: position);
+}
+
+/// The overview's [SettingsSession]: whether the compositor is Miracle WM, as
+/// the shell's [MiracleManager] answers it, read as the listenable the
+/// settings take. Public for its test, since the overview around it cannot be
+/// pumped without the whole shell's stores.
+class MiracleSettingsSession extends StatelessWidget {
+  const MiracleSettingsSession({super.key, required this.child});
+
+  final Widget child;
+
+  static final ValueListenable<bool> _miracle = ValueNotifier(false);
+
+  /// The manager above [context] as a listenable, or always false with none
+  /// above it — which is what a page pumped alone in a test wants.
+  static ValueListenable<bool> notMiracleOf(BuildContext context) =>
+      MiracleScope.readOf(context)?.unsupportedListenable ?? _miracle;
+
+  @override
+  Widget build(BuildContext context) =>
+      SettingsSession(notMiracle: notMiracleOf(context), child: child);
 }
