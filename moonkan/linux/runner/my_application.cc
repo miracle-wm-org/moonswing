@@ -34,6 +34,10 @@ static void my_application_activate(GApplication* application) {
   // gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
 
   gtk_window_set_title(window, "Moonkan");
+  // The icon by its theme name, which `make install-moonkan` installs it under.
+  // Wayland compositors find it from the desktop entry matching the app id
+  // instead; this is for an X11 session and a window switcher that asks GTK.
+  gtk_window_set_icon_name(window, "org.moonswing.Moonkan");
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(

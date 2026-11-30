@@ -11,6 +11,7 @@ MCPBUNDLE := build/mcp/bundle
 KANDIR  := $(PREFIX)/lib/moonkan
 KANBUNDLE := moonkan/build/linux/x64/release/bundle
 APPSDIR := $(PREFIX)/share/applications
+ICONDIR := $(PREFIX)/share/icons/hicolor/scalable/apps
 
 PAMDIR  ?= /etc/pam.d
 
@@ -60,12 +61,13 @@ install: build build-mcp install-portal install-moonkan
 
 # The standalone board, and a desktop entry so a launcher finds it.
 install-moonkan: build-moonkan
-	install -d $(BINDIR) $(KANDIR) $(APPSDIR)
+	install -d $(BINDIR) $(KANDIR) $(APPSDIR) $(ICONDIR)
 	install -m 755 $(KANBUNDLE)/moonkan $(KANDIR)/moonkan
 	cp -r $(KANBUNDLE)/lib/. $(KANDIR)/lib/
 	cp -r $(KANBUNDLE)/data/. $(KANDIR)/data/
 	@printf '#!/bin/sh\nexec "$(KANDIR)/moonkan" "$$@"\n' > $(BINDIR)/moonkan
 	chmod 755 $(BINDIR)/moonkan
+	install -m 644 assets/moonkan-icon.svg $(ICONDIR)/org.moonswing.Moonkan.svg
 	sed 's|@BINDIR@|$(BINDIR)|' moonkan/linux/org.moonswing.Moonkan.desktop.in \
 		> $(APPSDIR)/org.moonswing.Moonkan.desktop
 
@@ -100,7 +102,8 @@ uninstall: uninstall-portal uninstall-moonkan
 	rm -rf $(APPDIR) $(DATADIR)
 
 uninstall-moonkan:
-	rm -f $(BINDIR)/moonkan $(APPSDIR)/org.moonswing.Moonkan.desktop
+	rm -f $(BINDIR)/moonkan $(APPSDIR)/org.moonswing.Moonkan.desktop \
+		$(ICONDIR)/org.moonswing.Moonkan.svg
 	rm -rf $(KANDIR)
 
 uninstall-pam:
