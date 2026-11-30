@@ -23,6 +23,8 @@ GoogleConfig readGoogleConfig() => GoogleConfig.fromMap(
 
 void startGoogleService() {
   unawaited(GoogleAccountStore.instance.load());
+  // Moonsettings signs in and out of the same accounts.
+  unawaited(GoogleAccountStore.instance.watch());
   void apply() {
     final config = readGoogleConfig();
     GoogleCalendarStore.instance.configure(config);

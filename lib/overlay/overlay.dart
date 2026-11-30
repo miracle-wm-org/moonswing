@@ -2,14 +2,13 @@
 
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:moonlab/code/code_dashboard.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
-import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing/keybinds/keybind_cheatsheet.dart';
-import 'package:moonswing/miracle_manager.dart';
 import 'package:moonswing/overlay_fade_scaffold.dart';
 import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonswing/timers/timer_store.dart';
@@ -18,22 +17,12 @@ import 'package:moonswing_core/theme/overlay_effect.dart';
 import 'package:moonswing_core/theme/tokens.dart';
 import 'package:moonswing_core/config.dart';
 import 'package:moonswing/overlay/calendar/calendar_tab.dart';
-import 'package:moonsettings/settings/accounts.dart';
-import 'package:moonsettings/settings/audio.dart';
-import 'package:moonsettings/settings/bluetooth.dart';
-import 'package:moonsettings/settings/controls.dart';
-import 'package:moonsettings/settings/default_apps.dart';
-import 'package:moonsettings/settings/display.dart';
-import 'package:moonsettings/settings/keyboard.dart';
-import 'package:moonsettings/settings/miracle.dart';
-import 'package:moonsettings/settings/network.dart';
-import 'package:moonsettings/settings/power.dart';
 import 'package:moonsettings/settings/settings_catalog.dart';
 import 'package:moonsettings/settings/settings_highlight.dart';
 import 'package:moonswing_core/accounts/accounts_scope.dart';
 import 'package:moonsettings/settings/settings_search.dart';
 import 'package:moonsettings/settings/settings_search_bar.dart';
-import 'package:moonsettings/settings/shell.dart';
+import 'package:moonsettings/settings/settings_view.dart';
 import 'package:moonsettings/settings/settings_route.dart';
 import 'package:moonswing/overlay/sticky_notes/floating_timer_layer.dart';
 import 'package:moonswing/overlay/sticky_notes/overview_actions.dart';
@@ -236,6 +225,10 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
   // property of *this open overlay* — see [SettingsHighlightController].
   final SettingsHighlightController _highlight = SettingsHighlightController();
 
+  /// Whether the compositor is not Miracle, for the settings: the shell's
+  /// manager, read as a listenable, or always false with none above.
+  ValueListenable<bool> _notMiracle = ValueNotifier(false);
+
   // Owned here so Ctrl+F from anywhere in the panel reaches the field, which
   // is the shortcut the file picker's own search box already answers to.
   final FocusNode _searchFocus = FocusNode();
@@ -293,13 +286,14 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
         : OverviewTab.calendar;
     widget.tab?.value = _selectedTab;
     widget.tab?.addListener(_onTabRequested);
-    _selectedCategory = widget.route?.category ?? 'network';
+    final miracle = MiracleScope.readOf(context);
+    if (miracle != null) _notMiracle = miracle.unsupportedListenable;
     // The Window Manager pane is greyed out on any other compositor, so a
     // route into it lands where a route naming nothing would.
-    if (_selectedCategory == 'miracle' &&
-        (MiracleScope.readOf(context)?.unsupported ?? false)) {
-      _selectedCategory = 'network';
-    }
+    _selectedCategory = initialSettingsCategory(
+      widget.route,
+      notMiracle: _notMiracle.value,
+    );
     _panelEntry = OverlayEntry(
       builder: (context) {
         final theme = ThemeScope.of(context);
@@ -410,11 +404,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
     // Published *before* the rebuild, so a Shell pane being built for the
     // first time — the user was on Audio, say — can seed its initial route
     // from the pending target instead of landing on the category list.
-    if (field.highlights ||
-        field.route.shellCategory != null ||
-        field.route.miracleCategory != null) {
-      _highlight.jumpTo(field);
-    }
+    if (settingsJumpNeedsHighlight(field)) _highlight.jumpTo(field);
     _panelEntry.markNeedsBuild();
   }
 
@@ -488,8 +478,13 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
               child: SettingsHighlightScope(
                 controller: _highlight,
                 onJump: _jumpToSetting,
-                child: OpaquePopupScope(
-                  child: Overlay(initialEntries: [_panelEntry]),
+                // The Settings tab is Moonsettings' view, told whether the
+                // compositor is Miracle by the shell's manager.
+                child: SettingsSession(
+                  notMiracle: _notMiracle,
+                  child: OpaquePopupScope(
+                    child: Overlay(initialEntries: [_panelEntry]),
+                  ),
                 ),
               ),
             ),
@@ -670,8 +665,6 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                 key: const ValueKey('search'),
                 focusNode: _searchFocus,
                 onJump: _jumpToSetting,
-                windowManagerUnsupported:
-                    MiracleScope.readOf(context)?.unsupported ?? false,
               )
             : const SizedBox.shrink(key: ValueKey('none')),
       ),
@@ -765,63 +758,15 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
   }
 
   Widget _buildSettingsBody(ThemeConfig theme) {
-    // The search is the header's now (see [_buildHeader]); its results float
-    // over this body rather than displacing it.
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SettingsSidebar(
-          selectedCategory: _selectedCategory,
-          onCategorySelected: _selectCategory,
-        ),
-        Container(width: 1, color: theme.divider),
-        Expanded(child: _buildCategoryContent(_selectedCategory)),
-      ],
+    // The settings are Moonsettings' (the `moonsettings` package), which is
+    // also an app of its own. The search is the header's (see
+    // [_buildHeader]); its results float over this body rather than
+    // displacing it.
+    return SettingsView(
+      category: _selectedCategory,
+      onCategorySelected: _selectCategory,
+      route: widget.route,
     );
-  }
-
-  Widget _buildCategoryContent(String category) {
-    switch (category) {
-      case 'network':
-        return const NetworkSettingsPage();
-      case 'bluetooth':
-        return const BluetoothSettingsPage();
-      case 'display':
-        return const DisplaySettingsPage();
-      case 'audio':
-        return AudioSettingsPage(initialTab: widget.route?.audioTab);
-      case 'keyboard':
-        return const KeyboardSettingsPage();
-      case 'power':
-        return const PowerSettingsPage();
-      case 'miracle':
-        final miracle = MiracleScope.readOf(context);
-        final page = MiracleSettingsPage(
-          initialCategory: widget.route?.miracleCategory,
-        );
-        if (miracle == null) return page;
-        // Only reachable when the compositor turned out not to be miracle
-        // after the pane was opened — an i3-compatible socket that never
-        // answered `GET_KEYBINDS`. The sidebar greys the row out from then on.
-        return ListenableBuilder(
-          listenable: miracle,
-          builder: (context, child) =>
-              miracle.unsupported ? const _NotMiraclePane() : child!,
-          child: page,
-        );
-      case 'default_apps':
-        return const DefaultAppsSettingsPage();
-      case 'accounts':
-        return const AccountsSettingsPage();
-      case 'shell':
-        return ShellSettingsPage(
-          initialCategory: widget.route?.shellCategory,
-          initialModule: widget.route?.module,
-          initialPanel: widget.route?.panel,
-        );
-      default:
-        return const SizedBox.shrink();
-    }
   }
 }
 
@@ -924,202 +869,4 @@ class RenderOverviewHeader extends RenderBox
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
       defaultHitTestChildren(result, position: position);
-}
-
-// ---------------------------------------------------------------------------
-// Sidebar
-// ---------------------------------------------------------------------------
-
-/// The settings tab's category list. Public for the tests alone: the overlay
-/// around it cannot be pumped without the whole shell's stores.
-@visibleForTesting
-class SettingsSidebar extends StatelessWidget {
-  const SettingsSidebar({
-    required this.selectedCategory,
-    required this.onCategorySelected,
-  });
-
-  final String selectedCategory;
-  final ValueChanged<String> onCategorySelected;
-
-  @override
-  Widget build(BuildContext context) {
-    // The manager settles [MiracleManager.unsupported] once, but possibly after
-    // the overlay has opened, so the sidebar listens for it.
-    final miracle = MiracleScope.maybeOf(context);
-    if (miracle == null) return _build(notMiracle: false);
-    return ListenableBuilder(
-      listenable: miracle,
-      builder: (context, _) => _build(notMiracle: miracle.unsupported),
-    );
-  }
-
-  Widget _build({required bool notMiracle}) {
-    return SizedBox(
-      width: 180,
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _SidebarItem(
-              icon: ShellGlyph.wifi,
-              label: 'Network',
-              selected: selectedCategory == 'network',
-              onTap: () => onCategorySelected('network'),
-            ),
-            _SidebarItem(
-              icon: ShellGlyph.bluetooth,
-              label: 'Bluetooth',
-              selected: selectedCategory == 'bluetooth',
-              onTap: () => onCategorySelected('bluetooth'),
-            ),
-            _SidebarItem(
-              icon: ShellGlyph.display,
-              label: 'Display',
-              selected: selectedCategory == 'display',
-              onTap: () => onCategorySelected('display'),
-            ),
-            _SidebarItem(
-              icon: ShellGlyph.volumeHigh,
-              label: 'Audio',
-              selected: selectedCategory == 'audio',
-              onTap: () => onCategorySelected('audio'),
-            ),
-            _SidebarItem(
-              icon: ShellGlyph.keyboard,
-              label: 'Keyboard',
-              selected: selectedCategory == 'keyboard',
-              onTap: () => onCategorySelected('keyboard'),
-            ),
-            _SidebarItem(
-              icon: ShellGlyph.gauge,
-              label: 'Power',
-              selected: selectedCategory == 'power',
-              onTap: () => onCategorySelected('power'),
-            ),
-            _SidebarItem(
-              icon: ShellGlyph.externalLink,
-              label: 'Default Apps',
-              selected: selectedCategory == 'default_apps',
-              onTap: () => onCategorySelected('default_apps'),
-            ),
-            _SidebarItem(
-              icon: ShellGlyph.user,
-              label: 'Accounts',
-              selected: selectedCategory == 'accounts',
-              onTap: () => onCategorySelected('accounts'),
-            ),
-            _SidebarItem(
-              icon: ShellGlyph.settings,
-              label: 'Shell',
-              selected: selectedCategory == 'shell',
-              onTap: () => onCategorySelected('shell'),
-            ),
-            _SidebarItem(
-              icon: ShellGlyph.magic,
-              label: 'Window Manager',
-              selected: selectedCategory == 'miracle',
-              onTap: () => onCategorySelected('miracle'),
-              disabledReason: notMiracle ? kWindowManagerUnavailable : null,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Why the Window Manager row is greyed out, shown when the pointer rests on it.
-const String kWindowManagerUnavailable =
-    '$kNotMiracleMessage These settings edit Miracle WM\'s own configuration, '
-    'so they are only available in a Miracle WM session.';
-
-class _SidebarItem extends StatelessWidget {
-  const _SidebarItem({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.disabledReason,
-  });
-
-  final ShellGlyph icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  /// Non-null greys the row out, makes it inert and shows this as a tooltip.
-  final String? disabledReason;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = ThemeScope.of(context);
-    final enabled = disabledReason == null;
-    final foregroundAlpha = enabled ? 0.8 : 0.35;
-    return SettingsTooltip(
-      message: disabledReason,
-      child: HoverRegion(
-        onTap: onTap,
-        enabled: enabled,
-        builder: (context, hovered) => _buildRow(
-          theme,
-          hovered: enabled && hovered,
-          foregroundAlpha: foregroundAlpha,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRow(
-    ThemeConfig theme, {
-    required bool hovered,
-    required double foregroundAlpha,
-  }) {
-    final Color bg;
-    if (selected) {
-      bg = theme.accent.withValues(alpha: 0.25);
-    } else if (hovered) {
-      bg = theme.surfaceHover;
-    } else {
-      bg = const Color(0x00000000);
-    }
-    final foreground = selected
-        ? theme.accentText
-        : theme.popupForeground.withValues(alpha: foregroundAlpha);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(ShellRadii.control),
-      ),
-      child: Row(
-        children: [
-          ShellIcon(icon, size: ShellFontSizes.body, color: foreground),
-          const SizedBox(width: 10),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: ShellFontSizes.body,
-              fontFamily: theme.fontFamily,
-              color: foreground,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// What the Window Manager pane shows if the compositor is found not to be
-/// miracle-wm while the pane is open.
-class _NotMiraclePane extends StatelessWidget {
-  const _NotMiraclePane();
-
-  @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.all(24),
-    child: SettingsHint(kWindowManagerUnavailable),
-  );
 }

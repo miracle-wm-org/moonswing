@@ -25,6 +25,7 @@ import 'package:http/http.dart' as http;
 
 import 'package:caldav/caldav_client.dart';
 import 'package:moonkan/todo/todo_caldav_sync.dart';
+import 'package:moonswing_accounts/credential_watch.dart';
 import 'package:moonswing_core/native/libc.dart';
 
 /// A CalDAV server, the credentials for it, and the calendars found there.
@@ -297,29 +298,62 @@ class CalDavAccountStore extends ChangeNotifier
   }
 
   Future<void> _load() async {
+    final read = await _readAccounts();
+    if (read != null) _accounts = read;
+    _loaded = true;
+    notifyListeners();
+  }
+
+  /// The accounts in the file: none when there is no file, null when it
+  /// cannot be read or parsed.
+  Future<List<CalDavAccount>?> _readAccounts() async {
     try {
       final file = File(path);
-      if (await file.exists()) {
-        final json = jsonDecode(await file.readAsString());
-        if (json is Map) {
-          final read = <CalDavAccount>[
-            // One account, as a build that kept only one wrote it.
-            if (json.containsKey('url')) ?_accountFromJson(json),
-            if (json['accounts'] case final List<Object?> list)
-              for (final a in list) ?_accountFromJson(a),
-          ];
-          final seen = <String>{};
-          _accounts = List.unmodifiable([
-            for (final a in read)
-              if (seen.add(a.id)) a,
-          ]);
-        }
-      }
+      if (!await file.exists()) return const [];
+      final json = jsonDecode(await file.readAsString());
+      if (json is! Map) return null;
+      final read = <CalDavAccount>[
+        // One account, as a build that kept only one wrote it.
+        if (json.containsKey('url')) ?_accountFromJson(json),
+        if (json['accounts'] case final List<Object?> list)
+          for (final a in list) ?_accountFromJson(a),
+      ];
+      final seen = <String>{};
+      return List.unmodifiable([
+        for (final a in read)
+          if (seen.add(a.id)) a,
+      ]);
     } catch (e) {
       // An unreadable file reads as signed out; signing in again rewrites it.
       debugPrint('caldav: could not read $path: $e');
+      return null;
     }
-    _loaded = true;
+  }
+
+  CredentialWatch? _watch;
+
+  /// Follows the account file, which the shell and Moonsettings share: an
+  /// account added, changed or removed in the other app is adopted here. This
+  /// store's own writes read back as what it holds and change nothing. Called
+  /// once at start-up by each app; tests do not, unless that is what they
+  /// test.
+  Future<void> watch() async {
+    if (_watch != null) return;
+    final watch = _watch = CredentialWatch(path, () => unawaited(reread()));
+    await watch.start();
+  }
+
+  /// Reads the file again and adopts it if it moved. A file that will not
+  /// read is left alone: the next write, here or there, settles it.
+  @visibleForTesting
+  Future<void> reread() async {
+    await load();
+    final read = await _readAccounts();
+    if (read == null || listEquals(read, _accounts)) return;
+    final ids = {for (final a in read) a.id};
+    _errors.removeWhere((id, _) => !ids.contains(id));
+    _untrustedOf.removeWhere((id, _) => !ids.contains(id));
+    _accounts = read;
     notifyListeners();
   }
 
@@ -510,7 +544,8 @@ class CalDavAccountStore extends ChangeNotifier
       // Narrowed before the file is created inside it, so the password is
       // never world-readable for even an instant.
       chmodPath(directory, 0x1C0); // 0700
-      final tmp = File('$path.tmp');
+      // Per process: Moonsettings writes this file too.
+      final tmp = File('$path.$pid.tmp');
       await tmp.writeAsString(
         const JsonEncoder.withIndent('  ').convert({
           'accounts': [

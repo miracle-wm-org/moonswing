@@ -63,6 +63,12 @@ class MiracleManager extends ChangeNotifier {
   /// shell. While it is true [connection] is null and [connect] does nothing.
   bool get unsupported => _unsupported;
 
+  /// [unsupported] as a `ValueListenable`, for Moonsettings' `SettingsSession`
+  /// — which greys out the Window Manager pane — so the settings follow the
+  /// answer without knowing this class.
+  late final ValueListenable<bool> unsupportedListenable =
+      _UnsupportedListenable(this);
+
   /// The live connection, or null when the shell is not connected to Miracle.
   MiracleConnection? get connection => _connection;
 
@@ -186,4 +192,20 @@ class MiracleManager extends ChangeNotifier {
     const prefix = 'Exception: ';
     return text.startsWith(prefix) ? text.substring(prefix.length) : text;
   }
+}
+
+class _UnsupportedListenable implements ValueListenable<bool> {
+  _UnsupportedListenable(this._manager);
+
+  final MiracleManager _manager;
+
+  @override
+  bool get value => _manager.unsupported;
+
+  @override
+  void addListener(VoidCallback listener) => _manager.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) =>
+      _manager.removeListener(listener);
 }

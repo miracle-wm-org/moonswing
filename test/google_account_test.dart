@@ -160,6 +160,33 @@ void main() {
   });
 
   group('GoogleAccountStore', () {
+    test("follows the other app's sign-in and sign-out", () async {
+      final store = GoogleAccountStore.forTesting(
+        client: FakeGoogleClient(),
+        file: file,
+      );
+      await store.load();
+      var notified = 0;
+      store.addListener(() => notified++);
+
+      await file.write(const [
+        GoogleAccountData(clientId: 'id', refreshToken: 't', email: 'a@x'),
+      ]);
+      await store.reread();
+      expect(store.accounts.map((a) => a.email), ['a@x']);
+      expect(store.stage, GoogleAuthStage.signedIn);
+      expect(notified, 1);
+
+      // Its own file, unchanged: nothing.
+      await store.reread();
+      expect(notified, 1);
+
+      await file.write(const []);
+      await store.reread();
+      expect(store.accounts, isEmpty);
+      expect(store.stage, GoogleAuthStage.signedOut);
+    });
+
     test('offers the sign-in straight away', () async {
       final store = GoogleAccountStore.forTesting(
         client: FakeGoogleClient(),

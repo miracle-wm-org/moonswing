@@ -287,4 +287,31 @@ void main() {
     themes.dispose();
     config.dispose();
   });
+
+  test("follows another process's edit to a theme, and not its own", () async {
+    await Directory(themesDir).create(recursive: true);
+    await File('$themesDir/mine.toml')
+        .writeAsString('name = "Mine"\naccent = "#ABCDEF"\n');
+    final (themes, config) = await open();
+    themes.select('mine');
+    // The other app's store over the same files.
+    final other = ThemeStore.forTesting(directory: themesDir);
+    other.start(config: config);
+    var notifications = 0;
+    themes.addListener(() => notifications++);
+
+    other.edit('accent', '#123456');
+    await other.flush();
+    themes.reload();
+    expect(themes.theme.accent, const Color(0xFF123456));
+    expect(notifications, 1);
+
+    // Nothing new on disk: no notify.
+    themes.reload();
+    expect(notifications, 1);
+
+    other.dispose();
+    themes.dispose();
+    config.dispose();
+  });
 }

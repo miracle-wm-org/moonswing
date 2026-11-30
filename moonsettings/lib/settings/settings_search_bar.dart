@@ -19,6 +19,7 @@ import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonsettings/settings/controls.dart';
 import 'package:moonsettings/settings/settings_catalog.dart';
 import 'package:moonsettings/settings/settings_search.dart';
+import 'package:moonsettings/settings/settings_session.dart';
 import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing_core/theme/tokens.dart';
@@ -73,7 +74,6 @@ class SettingsSearchBar extends StatefulWidget {
     super.key,
     required this.onJump,
     required this.focusNode,
-    this.windowManagerUnsupported = false,
   });
 
   /// Called with the field the user picked. The overlay moves its tab, its
@@ -85,11 +85,6 @@ class SettingsSearchBar extends StatefulWidget {
   /// field. A borrowed node is never disposed here — [SettingsTextField]'s
   /// rule, one layer up.
   final FocusNode focusNode;
-
-  /// Whether the session's compositor is not Miracle WM, so the Window
-  /// Manager pane's rows are left out of the results — the embedding knows
-  /// (the shell from `MiracleScope`, Moonsettings from the environment).
-  final bool windowManagerUnsupported;
 
   @override
   State<SettingsSearchBar> createState() => _SettingsSearchBarState();
@@ -124,7 +119,7 @@ class _SettingsSearchBarState extends State<SettingsSearchBar> {
   }
 
   void _onQueryChanged(String query) {
-    final notMiracle = widget.windowManagerUnsupported;
+    final notMiracle = SettingsSession.notMiracleOf(context).value;
     _setResults(
       rankSettings(
         notMiracle

@@ -33,6 +33,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:moonswing_accounts/credential_watch.dart';
 
 import 'package:moonswing_core/app_info.dart';
 import 'package:moonswing_core/google/google_account_file.dart';
@@ -264,6 +265,65 @@ class GoogleAccountStore extends ChangeNotifier {
       }
       await _save();
     }
+  }
+
+  // --- other apps ----------------------------------------------------------
+
+  CredentialWatch? _watch;
+
+  /// Follows the account file, which the shell and Moonsettings share: an
+  /// account signed in from the other app is adopted here, and one signed out
+  /// there is dropped — without revoking anything, which the other app has
+  /// done. This store's own writes read back as what it holds and change
+  /// nothing. Called once at start-up by each app; tests do not, unless that
+  /// is what they test.
+  Future<void> watch() async {
+    if (_watch != null) return;
+    final watch = _watch = CredentialWatch(
+      _file.path,
+      () => unawaited(reread()),
+    );
+    await watch.start();
+  }
+
+  /// Reads the file again and adopts what moved.
+  @visibleForTesting
+  Future<void> reread() async {
+    await load();
+    final read = await _file.tryRead();
+    if (read == null) return;
+    final saved = [
+      for (final data in read)
+        // Issued to another client: [_load] has already said so.
+        if (data.clientId.isEmpty || data.clientId == _clientId)
+          _Account(data),
+    ];
+    final ids = {for (final a in saved) a.id};
+    var moved = false;
+    for (final held in [..._accounts]) {
+      if (ids.contains(held.id)) continue;
+      // Signed out elsewhere.
+      _accounts.remove(held);
+      held.generation++;
+      held.access = null;
+      moved = true;
+    }
+    for (final account in saved) {
+      final held = _find(account.id);
+      if (held == null) {
+        // Signed in elsewhere.
+        _accounts.add(account);
+        moved = true;
+      } else if (held.data.refreshToken != account.data.refreshToken) {
+        // Signed in again elsewhere: a new grant, so the old token is spent.
+        held.data = account.data;
+        held.access = null;
+        moved = true;
+      }
+    }
+    if (!moved) return;
+    _error = '';
+    _publish();
   }
 
   // --- the sign-in ---------------------------------------------------------

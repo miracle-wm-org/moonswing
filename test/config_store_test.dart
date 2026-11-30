@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -59,7 +60,10 @@ right = ["battery", "clock"]
     expect(reparsed['panels']['top']['layout']['right'], ['clock', 'battery']);
 
     // Atomic write leaves no temp file behind.
-    expect(await File('$path.tmp').exists(), isFalse);
+    expect(
+      tempDir.listSync().where((e) => e.path.endsWith('.tmp')),
+      isEmpty,
+    );
 
     // A second store instance sees the persisted changes (round-trip).
     final reopened = await ConfigStore.loadFrom(path);
@@ -230,5 +234,88 @@ shown = true
         (reparsed['modules']['weather'] as Map).containsKey('refresh_minutes'),
         isFalse);
     store.dispose();
+  });
+
+  group('two writers — the shell and Moonsettings', () {
+    test("adopts the other's write, keeping its own unsaved edits", () async {
+      final shell = await ConfigStore.loadFrom(path);
+      final settings = await ConfigStore.loadFrom(path);
+      var notified = 0;
+      shell.addListener(() => notified++);
+
+      // The shell has an edit still in its debounce when Moonsettings writes.
+      shell.set(['modules', 'clock', 'show_date'], false);
+      notified = 0;
+      settings.set(['theme'], 'nord');
+      await settings.save();
+
+      await shell.reread();
+      expect(shell.get<String>(['theme']), 'nord');
+      expect(shell.get<bool>(['modules', 'clock', 'show_date']), isFalse);
+      expect(notified, 1);
+
+      // And the shell's own write keeps Moonsettings' change.
+      await shell.save();
+      final reparsed = (await TomlDocument.load(path)).toMap();
+      expect(reparsed['theme'], 'nord');
+      expect(reparsed['modules']['clock']['show_date'], false);
+
+      shell.dispose();
+      settings.dispose();
+    });
+
+    test("its own write reads back as nothing new", () async {
+      final store = await ConfigStore.loadFrom(path);
+      store.set(['theme'], 'glassy');
+      await store.save();
+      var notified = 0;
+      store.addListener(() => notified++);
+      await store.reread();
+      expect(notified, 0);
+      store.dispose();
+    });
+
+    test("a save brings in a write it has not heard of yet", () async {
+      final shell = await ConfigStore.loadFrom(path);
+      final settings = await ConfigStore.loadFrom(path);
+      settings.remove(['modules', 'weather', 'refresh_minutes']);
+      await settings.save();
+
+      // No reread: the shell writes straight over the file.
+      shell.set(['theme'], 'glassy');
+      await shell.save();
+      final reparsed = (await TomlDocument.load(path)).toMap();
+      expect(reparsed['theme'], 'glassy');
+      expect(
+        (reparsed['modules']['weather'] as Map).containsKey('refresh_minutes'),
+        isFalse,
+      );
+      shell.dispose();
+      settings.dispose();
+    });
+
+    test('a file that does not parse is left until it does', () async {
+      final store = await ConfigStore.loadFrom(path);
+      await File(path).writeAsString('theme = "nord'); // half a value
+      await store.reread();
+      expect(store.get<String>(['theme']), 'dracula');
+      store.dispose();
+    });
+
+    test('watch follows a write from another process', () async {
+      final store = await ConfigStore.loadFrom(path);
+      await store.watch();
+      final changed = Completer<void>();
+      store.addListener(() {
+        if (!changed.isCompleted) changed.complete();
+      });
+      final other = await ConfigStore.loadFrom(path);
+      other.set(['theme'], 'nord');
+      await other.save();
+      await changed.future.timeout(const Duration(seconds: 5));
+      expect(store.get<String>(['theme']), 'nord');
+      store.dispose();
+      other.dispose();
+    });
   });
 }

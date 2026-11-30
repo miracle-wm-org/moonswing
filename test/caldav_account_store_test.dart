@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -99,5 +100,56 @@ void main() {
     expect(account.accounts.single.password, 'secret');
     expect(account.error, isEmpty);
     expect(account.busy, isFalse);
+  });
+
+  test("follows the other app's sign-in and sign-out, not its own", () async {
+    File('${dir.path}/caldav-account.json').writeAsStringSync(
+      jsonEncode({
+        'accounts': [
+          {'url': 'https://dav.example/', 'username': 'me', 'password': 'p'},
+        ],
+      }),
+    );
+    final shell = CalDavAccountStore.forTesting(directory: dir.path);
+    await shell.load();
+    expect(shell.accounts, hasLength(1));
+    var notified = 0;
+    shell.addListener(() => notified++);
+
+    // Nothing moved on disk.
+    await shell.reread();
+    expect(notified, 0);
+
+    // Moonsettings signs in a second account.
+    File('${dir.path}/caldav-account.json').writeAsStringSync(
+      jsonEncode({
+        'accounts': [
+          {'url': 'https://dav.example/', 'username': 'me', 'password': 'p'},
+          {'url': 'https://other.example/', 'username': 'you', 'password': 'q'},
+        ],
+      }),
+    );
+    await shell.reread();
+    expect(shell.accounts, hasLength(2));
+    expect(notified, 1);
+
+    // And then signs everything out, which deletes the file.
+    File('${dir.path}/caldav-account.json').deleteSync();
+    await shell.reread();
+    expect(shell.accounts, isEmpty);
+
+    // A file that will not parse is not a sign-out.
+    final kept = CalDavAccountStore.forTesting(directory: dir.path);
+    File('${dir.path}/caldav-account.json').writeAsStringSync(
+      jsonEncode({
+        'accounts': [
+          {'url': 'https://dav.example/', 'username': 'me', 'password': 'p'},
+        ],
+      }),
+    );
+    await kept.load();
+    File('${dir.path}/caldav-account.json').writeAsStringSync('{"accou');
+    await kept.reread();
+    expect(kept.accounts, hasLength(1));
   });
 }

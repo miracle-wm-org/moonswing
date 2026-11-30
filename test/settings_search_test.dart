@@ -13,7 +13,7 @@ import 'package:moonsettings/settings/settings_catalog.dart';
 import 'package:moonsettings/settings/settings_highlight.dart';
 import 'package:moonsettings/settings/settings_search.dart';
 
-/// The sidebar ids `_SettingsSidebar` offers, and the only categories a route
+/// The sidebar ids `SettingsSidebar` offers, and the only categories a route
 /// can name.
 const _sidebarCategories = {
   'network',

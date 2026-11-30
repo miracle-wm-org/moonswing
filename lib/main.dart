@@ -226,6 +226,10 @@ void main() async {
   startThemeService(store);
   // A theme's pictures (`panel_image`, `popup_image`) resolve beside it.
   MaterialTextures.instance.baseDirectory = ThemeStore.instance.directory;
+  // Moonsettings — the settings as an app of their own — writes config.toml
+  // and the theme files too, so both are followed: an edit there is live here.
+  unawaited(store.watch());
+  unawaited(ThemeStore.instance.watch());
 
   // Reads the pinned desktop icons, so the grid paints with the background
   // surface's first frame. Like the theme store it watches ConfigStore for its

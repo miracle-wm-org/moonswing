@@ -244,9 +244,54 @@ class ThemeStore extends ChangeNotifier {
     }
   }
 
+  StreamSubscription<FileSystemEvent>? _watch;
+  Timer? _settle;
+
+  /// Follows the themes directory for another process's writes: the shell and
+  /// Moonsettings (the settings as an app of their own) both edit these files,
+  /// so a colour changed in one is the theme in the other. Settled for a
+  /// moment, then [reload]ed. This store's own writes re-read as what it holds
+  /// and change nothing. Called once at start-up by each app, after [start].
+  Future<void> watch() async {
+    if (_watch != null || _disposed) return;
+    try {
+      final dir = Directory(_directory);
+      await dir.create(recursive: true);
+      _watch = dir.watch().listen((event) {
+        final paths = [
+          event.path,
+          if (event is FileSystemMoveEvent) ?event.destination,
+        ];
+        if (!paths.any((p) => p.endsWith('.toml'))) return;
+        _settle?.cancel();
+        _settle = Timer(const Duration(milliseconds: 150), reload);
+      }, onError: (Object _) {});
+    } catch (_) {
+      // An unwatchable directory: this process keeps what it read.
+    }
+  }
+
+  /// Re-reads the directory and re-resolves the active theme, notifying only
+  /// if a theme moved. An edit of this process's own still in the debounce is
+  /// written first (see [_reindex]), so it is never lost to the re-read.
+  @visibleForTesting
+  void reload() {
+    if (_disposed) return;
+    final before = _signature();
+    _reindex();
+    _resolveActive(_activeName);
+    if (_signature() != before) notifyListeners();
+  }
+
+  /// Everything a listener renders: the catalogue and the active theme.
+  String _signature() => '$_activeName|$_raw';
+
   @override
   void dispose() {
     _disposed = true;
+    _settle?.cancel();
+    unawaited(_watch?.cancel());
+    _watch = null;
     _config?.removeListener(_onConfigChanged);
     _saveDebounce?.cancel();
     _saveDebounce = null;
@@ -405,7 +450,8 @@ class ThemeStore extends ChangeNotifier {
     }
     try {
       final path = '$_directory/$slug.toml';
-      final tmp = File('$path.tmp');
+      // Per process: the shell and Moonsettings may write the same theme.
+      final tmp = File('$path.$pid.tmp');
       tmp.parent.createSync(recursive: true);
       tmp.writeAsStringSync(toml, flush: true);
       tmp.renameSync(path);

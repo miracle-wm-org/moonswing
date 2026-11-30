@@ -21,6 +21,8 @@ CalDavConfig readCalDavConfig() => CalDavConfig.fromMap(
 
 void startCalDavCalendarService() {
   unawaited(CalDavAccountStore.instance.load());
+  // Moonsettings signs in and out of the same accounts.
+  unawaited(CalDavAccountStore.instance.watch());
   CalDavCalendarStore.instance.zone = zonedWallClockToLocal;
   void apply() => CalDavCalendarStore.instance.configure(readCalDavConfig());
 

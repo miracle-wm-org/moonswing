@@ -17,13 +17,34 @@ import 'package:moonswing_core/config.dart';
 /// it. A restart is only needed for what latches at startup: whether the
 /// background surface exists, and the global shortcuts. Panels are recreated
 /// live by the shell's root as `[panels]` changes.
+///
+/// **Two processes write this file**: the shell, and Moonsettings — the same
+/// settings as an app of its own. Each holds the whole document, so each
+/// [watch]es the file, and a store records the edits it has not written yet
+/// ([_pending]). Another writer's change is read and this store's unsaved edits
+/// are replayed over it, and a save re-reads first if the file has moved since
+/// it was last read or written — so an edit made in one process is never
+/// rolled back by a whole-document write from the other. What this store last
+/// read or wrote ([_onDisk]) is how its own writes are told from the other's.
 class ConfigStore extends ChangeNotifier {
-  ConfigStore._(this._path, this._root) {
+  ConfigStore._(this._path, this._root, this._onDisk) {
     _startupRestartSignature = _restartSignature();
   }
 
   final String _path;
   final Map<String, dynamic> _root;
+
+  /// The file's text as this store last read or wrote it, or null when there
+  /// was no file (or none that parsed).
+  String? _onDisk;
+
+  /// Every [set] and [remove] since the last write, in order: what another
+  /// writer's version of the file is brought up to before this store adopts or
+  /// overwrites it.
+  final List<_ConfigEdit> _pending = [];
+
+  StreamSubscription<FileSystemEvent>? _watch;
+  Timer? _settle;
 
   /// Signature of the restart-only fields captured when the store loaded, used
   /// by [needsRestart] to decide whether the "restart to apply" banner shows.
@@ -69,14 +90,83 @@ class ConfigStore extends ChangeNotifier {
   /// touch the user's real `config.toml`.
   @visibleForTesting
   static Future<ConfigStore> loadFrom(String path) async {
+    String? text;
     Map<String, dynamic> root;
     try {
-      final doc = await TomlDocument.load(path);
-      root = _deepCopyMap(doc.toMap());
+      text = await File(path).readAsString();
+      root = _deepCopyMap(TomlDocument.parse(text).toMap());
     } catch (_) {
+      text = null;
       root = <String, dynamic>{};
     }
-    return ConfigStore._(path, root);
+    return ConfigStore._(path, root, text);
+  }
+
+  /// Follows the file for another process's writes — Moonsettings' when this
+  /// is the shell, the shell's when this is Moonsettings. The directory is
+  /// watched (an atomic write is a rename onto the file), settled for a moment,
+  /// and the file re-read; this store's own writes read back as what it last
+  /// wrote and change nothing. A file that does not parse — half-written, or a
+  /// hand edit with a syntax error — is left alone until it does.
+  ///
+  /// Called once at start-up by each app; tests do not, unless that is what
+  /// they test.
+  Future<void> watch() async {
+    if (_watch != null || _disposed) return;
+    final file = File(_path);
+    final name = file.uri.pathSegments.last;
+    try {
+      await file.parent.create(recursive: true);
+      _watch = file.parent.watch().listen((event) {
+        final names = [
+          event.path,
+          if (event is FileSystemMoveEvent) ?event.destination,
+        ].map((p) => p.substring(p.lastIndexOf('/') + 1));
+        if (!names.contains(name)) return;
+        _settle?.cancel();
+        _settle = Timer(const Duration(milliseconds: 150), reread);
+      }, onError: (Object _) {});
+    } catch (_) {
+      // An unwatchable directory: this process keeps what it read.
+    }
+  }
+
+  /// Reads the file again and adopts what another writer changed, with this
+  /// store's unsaved edits replayed over it. Notifies only if the document
+  /// moved. Public for tests, which drive it without a watch.
+  @visibleForTesting
+  Future<void> reread() async {
+    if (_disposed) return;
+    final String text;
+    try {
+      text = await File(_path).readAsString();
+    } catch (_) {
+      return; // Gone for a moment (mid-rename), or unreadable.
+    }
+    if (_disposed || text == _onDisk) return;
+    if (!_adopt(text)) return;
+    notifyListeners();
+  }
+
+  /// Replaces the document with [text]'s, replays [_pending] over it and
+  /// records [text] as what is on disk. Returns whether the document moved;
+  /// false, too, when [text] does not parse.
+  bool _adopt(String text) {
+    final Map<String, dynamic> parsed;
+    try {
+      parsed = _deepCopyMap(TomlDocument.parse(text).toMap());
+    } catch (_) {
+      return false;
+    }
+    final before = _encode();
+    _root
+      ..clear()
+      ..addAll(parsed);
+    for (final edit in _pending) {
+      edit.applyTo(this);
+    }
+    _onDisk = text;
+    return _encode() != before;
   }
 
   /// Reads the value at [path] (e.g. `['theme', 'accent']`), or null if any
@@ -108,6 +198,12 @@ class ConfigStore extends ChangeNotifier {
       return;
     }
     if (path.isEmpty) return;
+    _pending.add(_ConfigEdit(List.of(path), value));
+    _setRaw(path, value);
+    _onChanged();
+  }
+
+  void _setRaw(List<String> path, Object value) {
     Map<String, dynamic> node = _root;
     for (var i = 0; i < path.length - 1; i++) {
       final key = path[i];
@@ -121,25 +217,32 @@ class ConfigStore extends ChangeNotifier {
       }
     }
     node[path.last] = value;
-    _onChanged();
   }
 
   /// Removes the key at [path] (no-op if absent), then schedules a save.
   void remove(List<String> path) {
     if (path.isEmpty) return;
+    if (_removeRaw(path)) {
+      _pending.add(_ConfigEdit(List.of(path), null));
+      _onChanged();
+    }
+  }
+
+  bool _removeRaw(List<String> path) {
     dynamic node = _root;
     for (var i = 0; i < path.length - 1; i++) {
       final key = path[i];
       if (node is Map && node[key] is Map) {
         node = node[key];
       } else {
-        return; // nothing to remove
+        return false; // nothing to remove
       }
     }
     if (node is Map && node.containsKey(path.last)) {
       node.remove(path.last);
-      _onChanged();
+      return true;
     }
+    return false;
   }
 
   /// True when a restart-only field has changed since the store loaded: whether
@@ -219,13 +322,24 @@ class ConfigStore extends ChangeNotifier {
   Future<void> save() async {
     _saveDebounce?.cancel();
     _saveDebounce = null;
+    // Another writer's change not yet heard is brought in first, so this
+    // whole-document write does not roll it back.
+    String? onDisk;
+    try {
+      onDisk = await File(_path).readAsString();
+    } catch (_) {}
+    if (onDisk != null && onDisk != _onDisk && _adopt(onDisk)) {
+      notifyListeners();
+    }
     final toml = _encode();
     if (toml == null) return;
     try {
-      final tmp = File('$_path.tmp');
+      final tmp = File('$_path.$pid.tmp');
       await tmp.parent.create(recursive: true);
       await tmp.writeAsString(toml, flush: true);
       await tmp.rename(_path);
+      _onDisk = toml;
+      _pending.clear();
     } catch (_) {
       // Disk error — leave the existing config untouched.
     }
@@ -241,13 +355,19 @@ class ConfigStore extends ChangeNotifier {
   void _saveSync() {
     _saveDebounce?.cancel();
     _saveDebounce = null;
+    try {
+      final onDisk = File(_path).readAsStringSync();
+      if (onDisk != _onDisk) _adopt(onDisk);
+    } catch (_) {}
     final toml = _encode();
     if (toml == null) return;
     try {
-      final tmp = File('$_path.tmp');
+      final tmp = File('$_path.$pid.tmp');
       tmp.parent.createSync(recursive: true);
       tmp.writeAsStringSync(toml, flush: true);
       tmp.renameSync(_path);
+      _onDisk = toml;
+      _pending.clear();
     } catch (_) {
       // Disk error — leave the existing config untouched.
     }
@@ -269,6 +389,9 @@ class ConfigStore extends ChangeNotifier {
       _saveSync();
     }
     _saveDebounce?.cancel();
+    _settle?.cancel();
+    unawaited(_watch?.cancel());
+    _watch = null;
     super.dispose();
   }
 
@@ -294,5 +417,23 @@ class ConfigStore extends ChangeNotifier {
     if (value is Map) return _deepCopyMap(value);
     if (value is List) return value.map(_deepCopyValue).toList();
     return value;
+  }
+}
+
+/// One [ConfigStore.set] (or, with a null [value], [ConfigStore.remove]) not
+/// yet written — replayed over another writer's version of the file.
+class _ConfigEdit {
+  const _ConfigEdit(this.path, this.value);
+
+  final List<String> path;
+  final Object? value;
+
+  void applyTo(ConfigStore store) {
+    final value = this.value;
+    if (value == null) {
+      store._removeRaw(path);
+    } else {
+      store._setRaw(path, value);
+    }
   }
 }

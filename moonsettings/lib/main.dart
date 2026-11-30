@@ -1,0 +1,77 @@
+// Moonsettings: every Moonswing setting, as an app of its own.
+//
+// The pages are the shell's — the same code the overview's Settings tab runs
+// (`lib/settings/`) — over the same files and services: `config.toml` and the
+// theme files, which this app and a running shell each follow as the other
+// writes them, the accounts both sign in and out of, and the system services
+// (NetworkManager, BlueZ, PulseAudio, …) the pages talk to directly. The shell
+// need not be running.
+
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:moonswing_accounts/github_account_store.dart';
+import 'package:moonswing_accounts/gitlab_account_store.dart';
+import 'package:moonswing_core/caldav/caldav_account_store.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/config_store.dart';
+import 'package:moonswing_core/decor/material_textures.dart';
+import 'package:moonswing_core/desktop/desktop_store.dart';
+import 'package:moonswing_core/google/google_account_store.dart';
+import 'package:moonswing_core/launcher/app_index.dart';
+import 'package:moonswing_core/theme/theme_store.dart';
+import 'package:moonswing_host/moonswing_host.dart';
+import 'package:moonswing_host/standalone.dart';
+
+import 'package:moonsettings/app/arguments.dart';
+import 'package:moonsettings/app/compositor.dart';
+import 'package:moonsettings/app/moonsettings_app.dart';
+
+Future<void> main(List<String> arguments) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // The sound rows' previews play through mpv, as the shell's sounds do.
+  MediaKit.ensureInitialized();
+  // Pages open links and post through the host; standalone, that is
+  // `xdg-open` and the session's notification daemon.
+  MoonswingHost.instance = const StandaloneMoonswingHost();
+
+  // The shell's own start-up order: the default config is written if there is
+  // none, so a first run here leaves the file the shell would have.
+  await AppConfig.load();
+  final store = await ConfigStore.initShared();
+  unawaited(store.watch());
+  startThemeService(store);
+  unawaited(ThemeStore.instance.watch());
+  MaterialTextures.instance.baseDirectory = ThemeStore.instance.directory;
+  // The Desktop Grid page edits the pinned icons.
+  startDesktopService(store);
+
+  // The accounts Settings › Accounts signs in and out of — every one followed,
+  // so a sign-in here is one in the shell and the other way round.
+  for (final account in [
+    GoogleAccountStore.instance.load,
+    GoogleAccountStore.instance.watch,
+    CalDavAccountStore.instance.load,
+    CalDavAccountStore.instance.watch,
+    GithubAccountStore.instance.load,
+    GithubAccountStore.instance.watch,
+    GitlabAccountStore.instance.load,
+    GitlabAccountStore.instance.watch,
+  ]) {
+    unawaited(account());
+  }
+
+  runApp(
+    MoonsettingsApp(
+      notMiracle: watchNotMiracle(),
+      route: routeFromArguments(arguments),
+    ),
+  );
+
+  // The installed applications, for Default Apps and the dock's pins: a walk
+  // of every desktop entry, so after the first frame, as the shell does it.
+  WidgetsBinding.instance.addPostFrameCallback(
+    (_) => unawaited(AppIndex.instance.start()),
+  );
+}

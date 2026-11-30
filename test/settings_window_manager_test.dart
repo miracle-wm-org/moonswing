@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:moonswing_core/config.dart';
 import 'package:moonswing/miracle_manager.dart';
-import 'package:moonswing/overlay/overlay.dart';
+import 'package:moonsettings/settings/settings_view.dart';
 import 'package:moonsettings/settings/controls.dart';
 import 'package:moonsettings/settings/settings_search_bar.dart';
 import 'package:moonswing/scopes.dart';
@@ -21,8 +21,8 @@ MiracleManager _sway() =>
 MiracleManager _miracle() =>
     MiracleManager(environment: const {'XDG_CURRENT_DESKTOP': 'miracle-wm'});
 
-Widget _chrome(MiracleManager manager, Widget child) => MiracleScope(
-  manager: manager,
+Widget _chrome(MiracleManager manager, Widget child) => SettingsSession(
+  notMiracle: manager.unsupportedListenable,
   child: Directionality(
     textDirection: TextDirection.ltr,
     child: DefaultTextEditingShortcuts(
@@ -92,11 +92,7 @@ Future<List<String>> _searchSections(
           OverlayEntry(
             builder: (_) => Align(
               alignment: Alignment.topLeft,
-              child: SettingsSearchBar(
-                focusNode: focus,
-                onJump: (_) {},
-                windowManagerUnsupported: manager.unsupported,
-              ),
+              child: SettingsSearchBar(focusNode: focus, onJump: (_) {}),
             ),
           ),
         ],

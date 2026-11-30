@@ -98,13 +98,18 @@ class GoogleAccountFile {
   /// The saved accounts, possibly none. Never throws: an unreadable file and
   /// no file are the same thing to everything above this, and the settings
   /// page is the answer to both.
-  Future<List<GoogleAccountData>> read() async {
+  Future<List<GoogleAccountData>> read() async => await tryRead() ?? const [];
+
+  /// [read], but null when the file is there and cannot be read or parsed —
+  /// which a store following another app's writes must not take for a
+  /// sign-out.
+  Future<List<GoogleAccountData>?> tryRead() async {
     try {
       final file = File(path);
       if (!await file.exists()) return const [];
       return parseAccounts(jsonDecode(await file.readAsString()));
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 
