@@ -777,7 +777,8 @@ Nothing is sent anywhere.
 `~/.local/share/moonswing/notes.db` (SQLite, bundled; or under
 `$XDG_DATA_HOME`). An old `todo.json` is imported once and renamed
 `todo.json.imported`. If the database cannot be read, the board says why and
-saves nothing until it can.
+saves nothing until it can. The standalone Moonkan app (`moonkan`) is this same
+board over the same file; with both open, each shows the other's changes.
 
 #### Backups
 

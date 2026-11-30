@@ -11,7 +11,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:moonswing/accounts/accounts_scope.dart';
 import 'package:moonswing/caldav/caldav_account_store.dart';
-import 'package:moonswing/caldav/caldav_client.dart';
+import 'package:caldav/caldav_client.dart';
 import 'package:moonswing/caldav/caldav_config.dart';
 import 'package:moonswing/config_store.dart';
 import 'package:moonswing/google/google_account_store.dart';

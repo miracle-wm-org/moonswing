@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Moonkan
+GenericName=Todo board
+Comment=The Moonswing todo board, outside the shell
+Exec=@BINDIR@/moonkan
+Icon=view-list-symbolic
+Categories=Office;ProjectManagement;
+Keywords=todo;kanban;tasks;board;
+StartupWMClass=org.moonswing.Moonkan
+Terminal=false

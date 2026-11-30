@@ -7,8 +7,8 @@ import 'package:moonswing/overlay/sticky_notes/overview_actions.dart';
 import 'package:moonswing/overlay/sticky_notes/sticky_layout.dart';
 import 'package:moonswing/overlay/sticky_notes/sticky_note.dart';
 import 'package:moonswing/overlay_fade_scaffold.dart';
-import 'package:moonswing/todo/todo_model.dart';
-import 'package:moonswing/todo/todo_store.dart';
+import 'package:moonkan/todo/todo_model.dart';
+import 'package:moonkan/todo/todo_store.dart';
 
 /// The overview's sticky notes: every note in the todo database, drawn around
 /// the panel on the overview's own window.

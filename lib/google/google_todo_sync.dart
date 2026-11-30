@@ -17,9 +17,9 @@ import 'package:moonswing/google/google_account_store.dart';
 import 'package:moonswing/google/google_api.dart';
 import 'package:moonswing/google/google_calendar_store.dart';
 import 'package:moonswing/google/google_config.dart';
-import 'package:moonswing/todo/todo_calendar_sync.dart';
-import 'package:moonswing/todo/todo_model.dart';
-import 'package:moonswing/todo/todo_store.dart';
+import 'package:moonkan/todo/todo_calendar_sync.dart';
+import 'package:moonkan/todo/todo_model.dart';
+import 'package:moonkan/todo/todo_store.dart';
 
 /// Keeps the board's calendar cards in step with the calendar.
 class GoogleTodoSync {

@@ -11,8 +11,8 @@ import 'package:moonswing/overlay/sticky_notes/overview_actions.dart';
 import 'package:moonswing/overlay/sticky_notes/sticky_note.dart';
 import 'package:moonswing/overlay/sticky_notes/sticky_note_layer.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/todo/todo_model.dart';
-import 'package:moonswing/todo/todo_store.dart';
+import 'package:moonkan/todo/todo_model.dart';
+import 'package:moonkan/todo/todo_store.dart';
 
 import 'tap_target.dart';
 

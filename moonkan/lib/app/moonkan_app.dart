@@ -1,0 +1,56 @@
+// Moonkan's window: the board, filling a `MoonswingStandaloneApp` — the same
+// board the shell's overview shows on its Kanban tab, over the same database,
+// drawn through the standalone host in the shell's theme.
+
+import 'package:flutter/widgets.dart';
+import 'package:moonswing_host/standalone.dart';
+
+import 'package:moonkan/todo/todo_board.dart';
+import 'package:moonkan/todo/todo_store.dart';
+
+class MoonkanApp extends StatefulWidget {
+  const MoonkanApp({super.key, required this.settings, required this.store});
+
+  final ValueNotifier<MoonswingSettings> settings;
+  final TodoStore store;
+
+  @override
+  State<MoonkanApp> createState() => _MoonkanAppState();
+}
+
+class _MoonkanAppState extends State<MoonkanApp> {
+  /// The board's "close me", which in the overview closes the overview. A
+  /// window is not closed by Escape, so it is put straight back.
+  final ValueNotifier<bool> _closing = ValueNotifier(false);
+
+  /// A machine coming back from suspend: Dart's timers stopped with it, so
+  /// the store catches up on a day or a meeting it slept through.
+  late final AppLifecycleListener _lifecycle = AppLifecycleListener(
+    onResume: widget.store.resumed,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _closing.addListener(_keepOpen);
+    _lifecycle; // Created now, so the first resume is heard.
+  }
+
+  void _keepOpen() {
+    if (_closing.value) _closing.value = false;
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _closing.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MoonswingStandaloneApp(
+    title: 'Moonkan',
+    settings: widget.settings,
+    child: TodoBoard(closingNotifier: _closing, store: widget.store),
+  );
+}

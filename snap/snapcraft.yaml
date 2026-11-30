@@ -13,6 +13,10 @@ description: |
   undoes it. A `*-portals.conf` of your own naming a different backend is
   honoured, never overwritten.
 
+  Moonkan, the shell's todo board as an app of its own, comes with it as
+  `moonswing.moonkan` (with a launcher entry). It reads and writes the same
+  board as the shell's Kanban tab.
+
   One thing a snap cannot install for you: the PAM service file.
   `/etc/pam.d/moonswing` needs root, so the lock screen falls back to the
   system `login` service — it still authenticates.
@@ -59,6 +63,22 @@ apps:
   mcp:
     command: mcp/bin/moonswing_mcp
 
+  # `moonswing.moonkan`: the todo board as an app of its own (moonkan/), over
+  # the same database as the shell's Kanban tab. Its bundle is in moonkan/,
+  # beside the shell's rather than over it: both have a lib/libapp.so.
+  moonkan:
+    command: bin/moonkan
+    desktop: share/applications/moonkan.desktop
+    environment:
+      # Its own bundle's lib/ first: the shell's $SNAP/lib holds a libapp.so and
+      # a libsqlite3.so of its own, and LD_LIBRARY_PATH outranks the binary's
+      # $ORIGIN RUNPATH. Then the staged GTK the shell runs on, for the reason
+      # the shell's entry above gives; none of libmpv's subdirectories, since
+      # nothing here links it. Host programs it starts (xdg-open) have the
+      # staged entries taken back off by packages/moonswing_host's
+      # host_environment.dart.
+      LD_LIBRARY_PATH: $SNAP/moonkan/lib:$SNAP/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH
+
 parts:
   moonswing:
     plugin: flutter
@@ -86,7 +106,13 @@ parts:
       rm -rf "${CRAFT_PART_SRC}/build" \
              "${CRAFT_PART_SRC}/.dart_tool" \
              "${CRAFT_PART_SRC}/linux/flutter/ephemeral" \
-             "${CRAFT_PART_SRC}/.flutter-plugins-dependencies"
+             "${CRAFT_PART_SRC}/.flutter-plugins-dependencies" \
+             "${CRAFT_PART_SRC}/moonkan/build" \
+             "${CRAFT_PART_SRC}/moonkan/.dart_tool" \
+             "${CRAFT_PART_SRC}/moonkan/linux/flutter/ephemeral" \
+             "${CRAFT_PART_SRC}/moonkan/.flutter-plugins-dependencies" \
+             "${CRAFT_PART_SRC}/packages/caldav/.dart_tool" \
+             "${CRAFT_PART_SRC}/packages/moonswing_host/.dart_tool"
     override-build: |
       # An explicit list, not a wildcard: flutter-distro lives under
       # CRAFT_PART_BUILD too and is deliberately persisted across builds by the
@@ -95,7 +121,13 @@ parts:
       rm -rf "${CRAFT_PART_BUILD}/build" \
              "${CRAFT_PART_BUILD}/.dart_tool" \
              "${CRAFT_PART_BUILD}/linux/flutter/ephemeral" \
-             "${CRAFT_PART_BUILD}/.flutter-plugins-dependencies"
+             "${CRAFT_PART_BUILD}/.flutter-plugins-dependencies" \
+             "${CRAFT_PART_BUILD}/moonkan/build" \
+             "${CRAFT_PART_BUILD}/moonkan/.dart_tool" \
+             "${CRAFT_PART_BUILD}/moonkan/linux/flutter/ephemeral" \
+             "${CRAFT_PART_BUILD}/moonkan/.flutter-plugins-dependencies" \
+             "${CRAFT_PART_BUILD}/packages/caldav/.dart_tool" \
+             "${CRAFT_PART_BUILD}/packages/moonswing_host/.dart_tool"
       if [ ! -d "${CRAFT_PART_BUILD}/flutter-distro" ]; then
         # Full clone (not --depth 1): Flutter derives its SDK version from
         # `git describe --tags`, which needs tag history. A shallow master
@@ -127,6 +159,14 @@ parts:
       dart build cli -t bin/moonswing_mcp.dart -o "${CRAFT_PART_BUILD}/build/mcp"
       mkdir -p "${CRAFT_PART_INSTALL}/mcp"
       cp -r "${CRAFT_PART_BUILD}/build/mcp/bundle/." "${CRAFT_PART_INSTALL}/mcp/"
+      # Moonkan (the `moonkan` app below): a Flutter app of its own, built with
+      # the same Flutter. Into moonkan/, not the snap root, where its lib/ would
+      # land on the shell's: libapp.so is each app's compiled Dart.
+      (cd "${CRAFT_PART_BUILD}/moonkan" && flutter pub get && \
+        flutter build linux --release)
+      mkdir -p "${CRAFT_PART_INSTALL}/moonkan"
+      cp -r "${CRAFT_PART_BUILD}/moonkan/build/linux/x64/release/bundle/." \
+        "${CRAFT_PART_INSTALL}/moonkan/"
     build-packages:
       - libgtk-3-dev
       - libgtk-layer-shell-dev
@@ -268,16 +308,21 @@ parts:
       moonswing.portal: share/moonswing/portal/moonswing.portal
       moonswing-portals.conf: share/moonswing/portal/moonswing-portals.conf
 
-  # Everything in snap/local is organized somewhere under bin/ — nothing may
-  # land at the snap root. portal-setup is the machine-wide half of the portal
-  # registration, shared by the install, post-refresh and remove hooks (which
-  # snapcraft picks up from snap/hooks/ on its own, so they need no part here).
+  # Everything in snap/local is organized somewhere under bin/ (or, for the
+  # desktop entry, share/) — nothing may land at the snap root. portal-setup is
+  # the machine-wide half of the portal registration, shared by the install,
+  # post-refresh and remove hooks (which snapcraft picks up from snap/hooks/ on
+  # its own, so they need no part here). pixbuf-env is sourced by both
+  # launchers.
   launcher:
     plugin: dump
     source: snap/local
     organize:
       moonswing-wrapper: bin/moonswing
+      moonkan-wrapper: bin/moonkan
+      pixbuf-env: bin/moonswing-pixbuf-env
       portal-setup: bin/moonswing-portal-setup
+      moonkan.desktop: share/applications/moonkan.desktop
 
   # Resolved by shippedDataFile() in lib/config.dart, which looks under
   # /snap/<name>/current — not $SNAP, whose revisioned path would go dead in the

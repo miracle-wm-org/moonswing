@@ -1,0 +1,32 @@
+name: moonkan
+description: "The Moonswing todo board: a standalone app, and the package the shell's overview embeds it from."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  # The shell's floor, which this shares a Flutter with.
+  sdk: ^3.11.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # iCalendar and CalDAV, for the task-list sync; shared with the shell's
+  # calendar, so a package of its own.
+  caldav:
+    path: ../packages/caldav
+  # The board and notes database (lib/todo/todo_database.dart). Its build hook
+  # downloads a prebuilt, hash-checked libsqlite3 (FTS5 compiled in) into the
+  # bundle: the board's trigram index needs 3.34+, newer than some hosts.
+  sqlite3: ^3.6.0
+  # How the board reaches whatever it runs in — the shell's theme and
+  # controls when embedded, the standalone host here.
+  moonswing_host:
+    path: ../packages/moonswing_host
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: false

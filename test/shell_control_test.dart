@@ -13,7 +13,7 @@ import 'package:moonswing/mcp/mcp_protocol.dart';
 import 'package:moonswing/mcp/moonswing_tools.dart';
 import 'package:moonswing/mcp/shell_client.dart';
 import 'package:moonswing/overlay/settings_route.dart';
-import 'package:moonswing/todo/todo_model.dart';
+import 'package:moonkan/todo/todo_model.dart';
 
 /// `org.moonswing.Shell1` end to end: the MCP tools a model calls, over a real
 /// D-Bus connection (an in-process bus, so no session bus is needed), into the

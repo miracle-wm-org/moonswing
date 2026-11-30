@@ -15,7 +15,7 @@ import 'package:moonswing/overlay/settings/controls.dart';
 import 'package:moonswing/overlay/settings_route.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing/theme/tokens.dart';
-import 'package:moonswing/todo/todo_store.dart';
+import 'package:moonkan/todo/todo_store.dart';
 
 /// The bar's checklist icon, with a count of what is due today or overdue.
 class TodoButton extends StatelessWidget {
