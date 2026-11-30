@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 import 'package:moonlab/code/code_config.dart';
 import 'package:moonlab/code/code_dashboard.dart';
@@ -223,9 +227,8 @@ void main() {
       expect(ready.readyToMerge, isTrue);
       expect(codeChipsFor(ready).single.label, 'Ready to merge');
       expect(
-        codeChipsFor(
-          testItem(review: CodeReview.approved, draft: true),
-        ).map((c) => c.label),
+        codeChipsFor(testItem(review: CodeReview.approved, draft: true))
+            .map((c) => c.label),
         ['Approved', 'Draft'],
       );
       expect(codeChipsFor(testItem(kind: CodeItemKind.issue)), isEmpty);
@@ -324,6 +327,73 @@ void main() {
           ),
         ),
       );
+    });
+
+    test('a gateway error is asked again before it is shown', () async {
+      var calls = 0;
+      final client = HttpCodeGithubClient(
+        retryDelays: const [Duration.zero, Duration.zero],
+        httpClient: MockClient((request) async {
+          calls++;
+          if (calls == 1) return http.Response('', 502);
+          return http.Response(
+            jsonEncode({
+              'data': {
+                'reviews': {'issueCount': 0, 'nodes': []},
+              },
+            }),
+            200,
+          );
+        }),
+      );
+      final snapshot = await client.fetch(
+        token: 't',
+        login: 'octocat',
+        since: now,
+      );
+      expect(calls, 2);
+      expect(snapshot.reviews, isEmpty);
+    });
+
+    test(
+      'a gateway error that persists is the error, after the retries',
+      () async {
+        var calls = 0;
+        final client = HttpCodeGithubClient(
+          retryDelays: const [Duration.zero, Duration.zero],
+          httpClient: MockClient((request) async {
+            calls++;
+            return http.Response('', 504);
+          }),
+        );
+        await expectLater(
+          client.fetch(token: 't', login: 'octocat', since: now),
+          throwsA(
+            isA<GithubException>().having(
+              (e) => e.message,
+              'message',
+              'api.github.com answered 504',
+            ),
+          ),
+        );
+        expect(calls, 3);
+      },
+    );
+
+    test('anything but a gateway error is not retried', () async {
+      var calls = 0;
+      final client = HttpCodeGithubClient(
+        retryDelays: const [Duration.zero, Duration.zero],
+        httpClient: MockClient((request) async {
+          calls++;
+          return http.Response('', 401);
+        }),
+      );
+      await expectLater(
+        client.fetch(token: 't', login: 'octocat', since: now),
+        throwsA(isA<GithubAuthException>()),
+      );
+      expect(calls, 1);
     });
 
     test('a notification becomes an inbox thread', () {

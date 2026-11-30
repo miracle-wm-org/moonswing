@@ -92,11 +92,33 @@ query {
 }''';
 }
 
+/// How long [HttpCodeGithubClient] waits before each retry of a read GitHub
+/// answered with a gateway error. Its length is how many retries there are.
+const List<Duration> kCodeGithubRetryDelays = [
+  Duration(seconds: 1),
+  Duration(seconds: 3),
+];
+
+/// The answers worth asking again: GitHub's front end giving up on a query the
+/// backend was still working on. A cold search across four lists with checks on
+/// every pull request is exactly the query that does — the first read of a
+/// session answers 502 after ten seconds, and the same read a moment later,
+/// with the searches warm, answers at once. That is a retry the user should
+/// never have to press.
+bool _transient(int code) => code == 502 || code == 503 || code == 504;
+
 /// `api.github.com/graphql`.
 class HttpCodeGithubClient implements CodeGithubClient {
-  const HttpCodeGithubClient({http.Client? httpClient}) : _client = httpClient;
+  const HttpCodeGithubClient({
+    http.Client? httpClient,
+    this.retryDelays = kCodeGithubRetryDelays,
+  }) : _client = httpClient;
 
   final http.Client? _client;
+
+  /// The pause before each retry of a gateway error; see
+  /// [kCodeGithubRetryDelays]. Tests pass zero durations.
+  final List<Duration> retryDelays;
 
   @override
   Future<CodeSnapshot> fetch({
@@ -114,14 +136,22 @@ class HttpCodeGithubClient implements CodeGithubClient {
     final body = jsonEncode({
       'query': codeGithubDocument(login: login, since: since),
     });
-    final http.Response response;
-    try {
-      final client = _client;
-      response = client == null
-          ? await http.post(url, headers: headers, body: body)
-          : await client.post(url, headers: headers, body: body);
-    } catch (_) {
-      throw const GithubException('Could not reach api.github.com');
+    Future<http.Response> post() async {
+      try {
+        final client = _client;
+        return client == null
+            ? await http.post(url, headers: headers, body: body)
+            : await client.post(url, headers: headers, body: body);
+      } catch (_) {
+        throw const GithubException('Could not reach api.github.com');
+      }
+    }
+
+    var response = await post();
+    for (final delay in retryDelays) {
+      if (!_transient(response.statusCode)) break;
+      await Future<void>.delayed(delay);
+      response = await post();
     }
     final code = response.statusCode;
     if (code == 401) {
