@@ -248,6 +248,13 @@ curl -fL --progress-bar "$@" -o "$tmp/$snapname" "$url" || die "download failed.
 echo "==> Installing $snapname"
 $SUDO snap install "$tmp/$snapname" --classic --dangerous || die "snap install failed."
 
+# Moonkan, the todo board as an app of its own, is `moonswing.moonkan` in the
+# snap; `moonkan` is what a source install calls it. A manual alias, since a
+# file-installed snap gets none from the store. Idempotent, and not fatal:
+# the launcher entry and `moonswing.moonkan` work without it.
+$SUDO snap alias moonswing.moonkan moonkan >/dev/null 2>&1 ||
+    warn "could not alias moonkan; run it as moonswing.moonkan."
+
 if [ "$MIRACLE_AUTOSTART" = 1 ]; then
     add_miracle_autostart
 fi
@@ -280,7 +287,10 @@ cat <<'EOF'
 
     moonswing
 
-Screen sharing and the lock screen work out of the box. To remove:
+Screen sharing and the lock screen work out of the box. The todo board is
+also an app of its own, Moonkan — in your launcher, or run `moonkan`.
+
+To remove:
 
     sudo snap remove moonswing
 EOF

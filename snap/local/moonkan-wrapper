@@ -1,0 +1,12 @@
+#!/bin/sh
+# Launcher for Moonkan, the todo board as an app of its own (`moonswing.moonkan`).
+#
+# None of the shell's start-up: no portal registration, no restart of
+# xdg-desktop-portal, no ALSA fallback (nothing in Moonkan links libasound).
+# Only the image loaders, since it draws a GTK window with the same staged GTK
+# the shell does.
+set -eu
+
+. "$SNAP/bin/moonswing-pixbuf-env"
+
+exec "$SNAP/moonkan/moonkan" "$@"

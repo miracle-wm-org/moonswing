@@ -160,7 +160,8 @@ others is on the [AI agents page](https://miracle-wm-org.github.io/moonswing/sta
 
 The overview's Kanban board is also an app of its own, [`moonkan/`](moonkan/): the same
 code and the same cards (`~/.local/share/moonswing/notes.db`), in a window, with or
-without the shell running. `make install` installs it beside the shell, or on its own:
+without the shell running. The snap includes it (`moonkan`, or `moonswing.moonkan`); from
+source, `make install` installs it beside the shell, or on its own:
 
 ```sh
 make install-moonkan

@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
+import 'package:moonkan/app/host_environment.dart';
 import 'package:moonkan/app/moonswing_settings.dart';
 import 'package:moonkan/app/standalone_controls.dart';
 import 'package:moonkan/host/kanban_controls.dart';
@@ -176,10 +177,17 @@ class StandaloneKanbanHost extends KanbanHost {
   @override
   bool dismissFloats(BuildContext context) => StandaloneFloats.dismissTop();
 
-  /// `xdg-open`, detached, so the app it starts outlives this one.
+  /// `xdg-open`, detached, so the app it starts outlives this one — and with
+  /// the host's environment, not the snap's (see `host_environment.dart`).
   @override
   bool openUri(String uri) {
-    Process.start('xdg-open', [uri], mode: ProcessStartMode.detached).then(
+    Process.start(
+      'xdg-open',
+      [uri],
+      mode: ProcessStartMode.detached,
+      environment: hostEnvironment(Platform.environment),
+      includeParentEnvironment: false,
+    ).then(
       (_) {},
       onError: (Object e) => debugPrint('moonkan: could not open $uri: $e'),
     );

@@ -11,13 +11,15 @@ the other way round. The shell does not have to be running.
 
 ## Install and run
 
-`make install` installs it beside the shell (see [Build from source](../build/)); on its own:
+It comes with the [snap](../install/): start **Moonkan** from your launcher, or run
+`moonkan` (`moonswing.moonkan` if the install script could not add the alias).
+
+From source, `make install` installs it beside the shell (see [Build from source](../build/));
+on its own:
 
 ```sh
 make install-moonkan
 ```
-
-Then start **Moonkan** from your launcher, or run `moonkan`.
 
 ## What it shares with the shell
 
