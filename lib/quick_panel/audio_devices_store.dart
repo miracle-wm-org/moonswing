@@ -15,7 +15,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import 'package:moonswing/pulse_client.dart';
+import 'package:moonswing_core/pulse_client.dart';
 
 /// Which way a device carries sound.
 enum AudioDirection { output, input }

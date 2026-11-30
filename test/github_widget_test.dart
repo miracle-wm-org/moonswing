@@ -3,14 +3,14 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/accounts/accounts_scope.dart';
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/accounts/accounts_scope.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing_accounts/github_api.dart';
 import 'package:moonlab/github/github_store.dart';
 import 'package:moonswing_accounts/github_token_store.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing/modules/github.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
+import 'package:moonsettings/settings/controls.dart';
 import 'package:moonswing/scopes.dart';
 
 import 'package:moonswing_accounts/testing.dart';

@@ -2,8 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:moonswing/config.dart';
-import 'package:moonswing/scopes.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/shared_scopes.dart';
 
 /// One line on a [TimeSeriesChart].
 @immutable

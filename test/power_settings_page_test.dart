@@ -4,12 +4,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
-import 'package:moonswing/overlay/settings/power.dart';
-import 'package:moonswing/power_profile/power_profile_store.dart';
-import 'package:moonswing/power_profile/power_profiles_client.dart';
-import 'package:moonswing/power_profile/tuned_client.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonsettings/settings/controls.dart';
+import 'package:moonsettings/settings/power.dart';
+import 'package:moonswing_core/power_profile/power_profile_store.dart';
+import 'package:moonswing_core/power_profile/power_profiles_client.dart';
+import 'package:moonswing_core/power_profile/tuned_client.dart';
 import 'package:moonswing/scopes.dart';
 
 import 'power_profile_fakes.dart';

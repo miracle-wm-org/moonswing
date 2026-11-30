@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/google/google_config.dart';
+import 'package:moonswing_core/google/google_config.dart';
 
 void main() {
   group('toggleCalendar', () {

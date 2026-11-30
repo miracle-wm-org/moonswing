@@ -5,9 +5,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/panel_background.dart';
-import 'package:moonswing/theme/panel_gradient.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/panel_background.dart';
+import 'package:moonswing_core/theme/panel_gradient.dart';
 
 List<Color> stopsOf(ThemeConfig theme) =>
     (panelBackgroundDecoration(theme: theme).gradient as LinearGradient).colors;

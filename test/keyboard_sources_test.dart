@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/keyboard/keyboard_short_codes.dart';
-import 'package:moonswing/keyboard/keyboard_sources.dart';
-import 'package:moonswing/keyboard/locale1_client.dart';
-import 'package:moonswing/keyboard/xkb_catalog.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/keyboard/keyboard_short_codes.dart';
+import 'package:moonswing_core/keyboard/keyboard_sources.dart';
+import 'package:moonswing_core/keyboard/locale1_client.dart';
+import 'package:moonswing_core/keyboard/xkb_catalog.dart';
 
 const _us = InputSource('us');
 const _de = InputSource('de');

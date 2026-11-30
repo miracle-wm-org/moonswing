@@ -33,9 +33,9 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
-import 'package:moonswing/emoji/emoji_clipboard.dart'
+import 'package:moonswing_core/emoji/emoji_clipboard.dart'
     show ClipboardResult, ClipboardRunner, kClipboardCommand, kClipboardPackage;
-import 'package:moonswing/host_process.dart';
+import 'package:moonswing_core/host_process.dart';
 
 /// The command that reads and watches the selection. Same package as
 /// [kClipboardCommand].

@@ -17,7 +17,7 @@ import 'dart:io';
 import 'package:miracle/miracle.dart';
 
 import 'package:moonswing/mcp/mcp_protocol.dart';
-import 'package:moonswing/miracle_session.dart';
+import 'package:moonswing_core/miracle_session.dart';
 
 enum CompositorFlavour {
   miracle('miracle-wm'),

@@ -5,18 +5,18 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miracle/miracle.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/config_store.dart';
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/input_trigger/keysym.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/config_store.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/input_trigger/keysym.dart';
 import 'package:moonswing/keybinds/keybind_cheatsheet.dart';
 import 'package:moonswing/keybinds/keybind_store.dart';
 import 'package:moonswing/keybinds/shell_keybind_store.dart';
 import 'package:moonswing/keybinds/shell_keybinds.dart';
 import 'package:moonswing/miracle_manager.dart';
 import 'package:moonswing/modules/keybinds.dart';
-import 'package:moonswing/overlay/settings_route.dart';
+import 'package:moonsettings/settings/settings_route.dart';
 import 'package:moonswing/scopes.dart';
 
 import 'glyph_finder.dart';

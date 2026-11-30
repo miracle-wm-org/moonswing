@@ -25,20 +25,20 @@
 
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/config_store.dart';
+import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing/desktop/desktop_menu.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/module.dart';
-import 'package:moonswing/overlay/settings/shell/modules.dart'
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/module.dart';
+import 'package:moonsettings/settings/shell/modules.dart'
     show moduleSettingsPageByKey;
-import 'package:moonswing/overlay/settings/shell/panels.dart'
+import 'package:moonsettings/settings/shell/panels.dart'
     show moduleGlyph, moduleTitle;
 import 'package:moonswing/panel_layout_edit.dart';
-import 'package:moonswing/overlay/settings_route.dart';
+import 'package:moonsettings/settings/settings_route.dart';
 import 'package:moonswing/popup.dart';
-import 'package:moonswing/quick_settings.dart';
+import 'package:moonswing_core/quick_settings.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/theme_provider.dart';
+import 'package:moonswing_core/theme/theme_provider.dart';
 
 /// The shared store, or null before `ConfigStore.initShared` — which is every
 /// widget test that pumps a bar. A config-backed quick setting is then left

@@ -2,10 +2,10 @@
 
 import 'dart:async';
 
-import 'package:moonswing/vpn/libnm_import.dart';
-import 'package:moonswing/vpn/nm_vpn_client.dart';
-import 'package:moonswing/vpn/vpn_model.dart';
-import 'package:moonswing/vpn/vpn_plugins.dart';
+import 'package:moonswing_core/vpn/libnm_import.dart';
+import 'package:moonswing_core/vpn/nm_vpn_client.dart';
+import 'package:moonswing_core/vpn/vpn_model.dart';
+import 'package:moonswing_core/vpn/vpn_plugins.dart';
 
 class FakeVpnBackend implements VpnBackend {
   final Map<String, NmSettings> saved = {};

@@ -4,10 +4,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/google/google_account_file.dart';
-import 'package:moonswing/google/google_account_store.dart';
-import 'package:moonswing/google/google_api.dart';
-import 'package:moonswing/google/google_client.dart';
+import 'package:moonswing_core/google/google_account_file.dart';
+import 'package:moonswing_core/google/google_account_store.dart';
+import 'package:moonswing_core/google/google_api.dart';
+import 'package:moonswing_core/google/google_client.dart';
 
 import 'google_fakes.dart';
 

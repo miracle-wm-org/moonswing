@@ -1,11 +1,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/desktop/widgets/desktop_widget.dart';
 import 'package:moonswing/desktop/widgets/stocks_widget.dart';
 import 'package:moonswing/modules/stocks.dart';
-import 'package:moonswing/popup_surface.dart';
+import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing/stocks/stock_api.dart';
 import 'package:moonswing/stocks/stock_store.dart';

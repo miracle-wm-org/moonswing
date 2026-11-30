@@ -28,9 +28,9 @@ import 'dart:ui' show ClipOp;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/panel_background.dart';
-import 'package:moonswing/panel_join.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/panel_background.dart';
+import 'package:moonswing_core/panel_join.dart';
 
 /// The stretch of a panel's main axis an attached popup's mouth covers, in the
 /// panel's own logical coordinates.

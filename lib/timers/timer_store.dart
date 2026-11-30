@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:moonswing/notification_service.dart';
 import 'package:moonswing/timers/timer_format.dart';
-import 'package:moonswing/timers/timer_sound.dart';
+import 'package:moonswing_core/timers/timer_sound.dart';
 
 /// How often the store re-notifies while something is counting.
 ///

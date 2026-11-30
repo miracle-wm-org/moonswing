@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/weather/weather_api.dart';
-import 'package:moonswing/weather/weather_condition.dart';
+import 'package:moonswing_core/weather/weather_api.dart';
+import 'package:moonswing_core/weather/weather_condition.dart';
 
 const _place = WeatherPlace(name: 'Test', latitude: 0, longitude: 0);
 

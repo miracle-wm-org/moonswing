@@ -25,7 +25,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import 'package:moonswing/stocks/stock_quote.dart';
+import 'package:moonswing_core/stocks/stock_quote.dart';
 
 /// The seam the store polls through. [YahooFinanceClient] is the one
 /// implementation; a test supplies its own and never opens a socket.

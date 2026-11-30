@@ -1,14 +1,14 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/app_info.dart';
-import 'package:moonswing/config.dart';
-import 'package:moonswing/desktop/desktop_actions.dart';
+import 'package:moonswing_core/app_info.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/desktop/desktop_actions.dart';
 import 'package:moonswing/desktop/widgets/desktop_widget.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/popup_surface.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/popup_surface.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// One item of a context menu: a tappable [DesktopMenuEntry], or the
 /// [DesktopMenuDivider], [DesktopMenuHeading] and [DesktopMenuLive] that group

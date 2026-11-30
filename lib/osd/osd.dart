@@ -1,10 +1,10 @@
 import 'package:flutter/widgets.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing/osd/osd_store.dart';
-import 'package:moonswing/popup_surface.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/popup_surface.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// Logical size of the OSD *card*. The window is kept tight around it because the
 /// shell has no input-region support — a larger surface would swallow clicks

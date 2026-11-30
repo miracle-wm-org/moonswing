@@ -23,7 +23,7 @@ import 'dart:ui' show Rect, Size;
 
 import 'package:ffi/ffi.dart';
 
-import 'package:moonswing/native/ffi_util.dart';
+import 'package:moonswing_core/native/ffi_util.dart';
 
 /// `cairo_rectangle_int_t`.
 final class _CairoRectangleInt extends ffi.Struct {

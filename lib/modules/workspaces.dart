@@ -2,27 +2,27 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
-import 'package:moonswing/app_info.dart';
+import 'package:moonswing_core/app_info.dart';
 import 'package:moonswing/bar_button.dart';
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/context_menus.dart' show ModuleMenuScope;
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/loading_indicator.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing/miracle_manager.dart';
-import 'package:moonswing/module.dart';
-import 'package:moonswing/modules/workspace_apps.dart';
+import 'package:moonswing_core/module.dart';
+import 'package:moonswing_core/modules/workspace_apps.dart';
 import 'package:moonswing/modules/workspace_menu.dart';
 import 'package:moonswing/modules/workspace_pod.dart';
 import 'package:moonswing/popup.dart';
 import 'package:moonswing/popup_coordinator.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing/shell_services.dart';
-import 'package:moonswing/theme/theme_provider.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/theme_provider.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 import 'package:miracle/miracle.dart';
 
-export 'package:moonswing/modules/workspace_apps.dart'
+export 'package:moonswing_core/modules/workspace_apps.dart'
     show WorkspacesConfig;
 
 class Workspaces extends StatefulWidget {

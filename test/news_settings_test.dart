@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/config_store.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
-import 'package:moonswing/overlay/settings/shell/desktop.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/config_store.dart';
+import 'package:moonsettings/settings/controls.dart';
+import 'package:moonsettings/settings/shell/desktop.dart';
 import 'package:moonswing/scopes.dart';
 
 /// The News widget's rows on the Desktop page: presets are chips, feeds of

@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/native/libc.dart';
+import 'package:moonswing_core/native/libc.dart';
 import 'package:moonswing/native/raw_fd_handle.dart';
 
 /// `adoptRawFd` is how `ConnectToEIS` hands libeis's socket to `package:dbus`;

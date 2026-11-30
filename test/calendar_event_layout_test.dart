@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/google/google_api.dart';
+import 'package:moonswing_core/google/google_api.dart';
 import 'package:moonswing/overlay/calendar/event_layout.dart';
 
 final DateTime day = DateTime(2026, 9, 25);

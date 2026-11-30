@@ -19,13 +19,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:miracle/miracle.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/miracle_config/miracle_color.dart';
-import 'package:moonswing/miracle_config/miracle_config_store.dart';
-import 'package:moonswing/miracle_config/miracle_key_codes.dart';
-import 'package:moonswing/miracle_config/miracle_labels.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
-import 'package:moonswing/overlay/settings/miracle.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/miracle_config/miracle_color.dart';
+import 'package:moonswing_core/miracle_config/miracle_config_store.dart';
+import 'package:moonswing_core/miracle_config/miracle_key_codes.dart';
+import 'package:moonswing_core/miracle_config/miracle_labels.dart';
+import 'package:moonsettings/settings/controls.dart';
+import 'package:moonsettings/settings/miracle.dart';
 import 'package:moonswing/scopes.dart';
 
 void main() {

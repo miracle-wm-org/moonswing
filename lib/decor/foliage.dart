@@ -21,9 +21,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 import 'package:flutter/rendering.dart' show Matrix4;
 
-import 'package:moonswing/decor/material_tiles.dart' show shade, tone;
-import 'package:moonswing/decor/seeded_random.dart';
-import 'package:moonswing/theme/surface_material.dart';
+import 'package:moonswing_core/decor/material_tiles.dart' show shade, tone;
+import 'package:moonswing_core/decor/seeded_random.dart';
+import 'package:moonswing_core/theme/surface_material.dart';
 
 /// The kinds of plant a recipe is made of. Each sways by its own amount: a
 /// long vine swings, a clump of leaves pinned to the bar barely stirs.

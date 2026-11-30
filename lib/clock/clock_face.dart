@@ -25,8 +25,8 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import 'package:moonswing/clock/clock_hands.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/theme_config.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/theme/theme_config.dart';
 
 // --- the ratios ------------------------------------------------------------
 //

@@ -13,17 +13,17 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/google/google_api.dart';
-import 'package:moonswing/accounts/calendar_event_source.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
+import 'package:moonswing_core/google/google_api.dart';
+import 'package:moonswing_core/accounts/calendar_event_source.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing/overlay/calendar/calendar_events.dart';
 import 'package:moonswing/overlay/calendar/event_layout.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
-import 'package:moonswing/popup_surface.dart';
-import 'package:moonswing/root_modal.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonsettings/settings/controls.dart';
+import 'package:moonswing_core/popup_surface.dart';
+import 'package:moonswing_core/root_modal.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// Shows [event]'s details over the overlay. Resolves when the card closes.
 Future<void> showEventDetails(

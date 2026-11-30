@@ -1,11 +1,11 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/overlay/settings/controls.dart' show SettingsTooltip;
-import 'package:moonswing/popup_surface.dart';
-import 'package:moonswing/scopes.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonsettings/settings/controls.dart' show SettingsTooltip;
+import 'package:moonswing_core/popup_surface.dart';
+import 'package:moonswing_core/shared_scopes.dart';
 
 /// One of the overview's corner buttons: something done *in* the overview
 /// rather than on one of its tabs.

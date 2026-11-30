@@ -4,14 +4,14 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
-import 'package:moonswing/icons/icon_resolver.dart';
-import 'package:moonswing/icons/pack_glyph.dart';
-import 'package:moonswing/icons/packs/font_awesome.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
+import 'package:moonswing_core/icons/icon_resolver.dart';
+import 'package:moonswing_core/icons/pack_glyph.dart';
+import 'package:moonswing_core/icons/packs/font_awesome.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/icon_pack.dart';
-import 'package:moonswing/theme/theme_config.dart';
+import 'package:moonswing_core/theme/icon_pack.dart';
+import 'package:moonswing_core/theme/theme_config.dart';
 
 import 'glyph_finder.dart';
 
@@ -188,7 +188,7 @@ void main() {
     });
   });
 
-  test('no font is named outside lib/icons/packs/', () {
+  test('no font is named outside the icon packs', () {
     // The rule that makes the key mean anything: a call site that names a
     // font's constants has opted its surface out of the user's choice.
     final named = RegExp(
@@ -196,9 +196,20 @@ void main() {
       r'RemixIcons|Remix)\.\w',
     );
     final offenders = <String>[];
-    for (final entity in Directory('lib').listSync(recursive: true)) {
+    // The shell, its model layer (where the packs are) and Moonsettings.
+    final sources = [
+      for (final root in const [
+        'lib',
+        'packages/moonswing_core/lib',
+        'moonsettings/lib',
+      ])
+        ...Directory(root).listSync(recursive: true),
+    ];
+    for (final entity in sources) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
-      if (entity.path.startsWith('lib/icons/packs/')) continue;
+      if (entity.path.startsWith('packages/moonswing_core/lib/icons/packs/')) {
+        continue;
+      }
       final lines = entity.readAsLinesSync();
       for (var i = 0; i < lines.length; i++) {
         final line = lines[i].trimLeft();

@@ -6,10 +6,10 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:moonswing_host/moonswing_host.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing/shell_host.dart';
-import 'package:moonswing/theme/theme_config.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/theme_config.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 void main() {
   test('the board\'s sizes are the shell\'s tokens', () {

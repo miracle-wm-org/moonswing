@@ -1,15 +1,15 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/desktop/widgets/desktop_widget.dart';
 import 'package:moonswing/desktop/widgets/news_widget.dart';
 import 'package:moonswing/news/news_client.dart';
-import 'package:moonswing/news/news_config.dart';
+import 'package:moonswing_core/news/news_config.dart';
 import 'package:moonswing/news/news_feed.dart';
-import 'package:moonswing/news/news_source.dart';
+import 'package:moonswing_core/news/news_source.dart';
 import 'package:moonswing/news/news_store.dart';
-import 'package:moonswing/popup_surface.dart';
+import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonswing/scopes.dart';
 
 import 'news_fakes.dart';

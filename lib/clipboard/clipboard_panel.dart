@@ -14,14 +14,14 @@ import 'package:flutter/widgets.dart';
 import 'package:moonswing/clipboard/clipboard_entry.dart';
 import 'package:moonswing/clipboard/clipboard_store.dart';
 import 'package:moonswing/docked_panel.dart';
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/loading_indicator.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/theme_config.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/loading_indicator.dart';
+import 'package:moonsettings/settings/controls.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/theme/theme_config.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// Every card's height, gap included. Fixed, so the list is a fixed-extent
 /// `ListView` however long the history grows.

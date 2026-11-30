@@ -22,28 +22,28 @@
 
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/app_info.dart' show openUriWithDefault;
-import 'package:moonswing/config.dart';
-import 'package:moonswing/config_store.dart';
-import 'package:moonswing/desktop/desktop_layout.dart' show GridSpan;
+import 'package:moonswing_core/app_info.dart' show openUriWithDefault;
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/config_store.dart';
+import 'package:moonswing_core/desktop/desktop_layout.dart' show GridSpan;
 import 'package:moonswing/desktop/widgets/desktop_widget.dart';
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/loading_indicator.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/loading_indicator.dart';
 // The accent pill every desktop card's empty state uses; it lives with the
 // stock strip because that is where the first one was.
 import 'package:moonswing/modules/stocks.dart' show StockActionButton;
-import 'package:moonswing/news/news_config.dart';
+import 'package:moonswing_core/news/news_config.dart';
 import 'package:moonswing/news/news_feed.dart';
-import 'package:moonswing/news/news_source.dart';
+import 'package:moonswing_core/news/news_source.dart';
 import 'package:moonswing/news/news_format.dart';
 import 'package:moonswing/news/news_store.dart';
-import 'package:moonswing/overlay/settings_route.dart';
-import 'package:moonswing/quick_settings.dart';
-import 'package:moonswing/scopes.dart';
+import 'package:moonsettings/settings/settings_route.dart';
+import 'package:moonswing_core/quick_settings.dart';
+import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing/stocks/stock_format.dart' show formatStockTime;
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// The card's inner inset.
 const double _inset = 12;

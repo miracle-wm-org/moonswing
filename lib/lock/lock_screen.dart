@@ -6,10 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:moonswing/background.dart';
-import 'package:moonswing/config.dart';
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 import 'package:moonswing/lock/pam_authenticator.dart';
 import 'package:moonswing/lock/user_identity.dart';
 

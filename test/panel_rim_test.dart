@@ -5,11 +5,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:toml/toml.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/panel_background.dart';
-import 'package:moonswing/panel_join.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/panel_background.dart';
+import 'package:moonswing_core/panel_join.dart';
 import 'package:moonswing/panel_rim.dart';
-import 'package:moonswing/theme/builtin_themes.dart';
+import 'package:moonswing_core/theme/builtin_themes.dart';
 
 /// A rimmed bar draws its rim along its *inner* edge too — the edge every menu
 /// comes out of — and the compositor places a bar popup **below** the panel, so

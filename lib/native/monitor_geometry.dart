@@ -12,7 +12,7 @@ import 'dart:ui' show Size;
 
 import 'package:ffi/ffi.dart';
 
-import 'package:moonswing/native/ffi_util.dart';
+import 'package:moonswing_core/native/ffi_util.dart';
 
 /// `GdkRectangle`.
 final class _GdkRectangle extends ffi.Struct {

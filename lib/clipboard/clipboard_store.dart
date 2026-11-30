@@ -24,12 +24,12 @@ import 'dart:isolate';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
-import 'package:moonswing/clipboard/clipboard_config.dart';
+import 'package:moonswing_core/clipboard/clipboard_config.dart';
 import 'package:moonswing/clipboard/clipboard_entry.dart';
 import 'package:moonswing/clipboard/wl_clipboard.dart';
-import 'package:moonswing/emoji/emoji_clipboard.dart'
+import 'package:moonswing_core/emoji/emoji_clipboard.dart'
     show ClipboardResult, kClipboardCommand, kClipboardPackage;
-import 'package:moonswing/native/libc.dart';
+import 'package:moonswing_core/native/libc.dart';
 
 /// The most text one entry keeps, whatever `max_item_mb` says: text lives in
 /// the index, which is rewritten on every change and read whole at start-up.

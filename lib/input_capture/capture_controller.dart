@@ -29,7 +29,7 @@ import 'dart:io';
 import 'barriers.dart';
 import 'eis_server.dart';
 import 'input_capture_log.dart';
-import '../native/libc.dart';
+import 'package:moonswing_core/native/libc.dart';
 
 /// evdev codes the escape chord is made of.
 const int keyEsc = 1;

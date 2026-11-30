@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing/switcher/open_window.dart';
 import 'package:moonswing/switcher/switcher_overlay.dart';

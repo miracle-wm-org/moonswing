@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/caldav/caldav_events.dart';
+import 'package:moonswing_core/caldav/caldav_events.dart';
 
 const _calendar = 'https://dav.example.com/dav/calendars/me/events/';
 

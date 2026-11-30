@@ -9,7 +9,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moonswing/osd/osd_audio_tracker.dart';
-import 'package:moonswing/pulse_client.dart';
+import 'package:moonswing_core/pulse_client.dart';
 
 PaSink _sink(String name, double volume, {bool mute = false}) => PaSink(
       index: 0,

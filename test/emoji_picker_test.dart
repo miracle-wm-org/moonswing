@@ -2,12 +2,12 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/emoji/emoji_data.dart';
 import 'package:moonswing/emoji/emoji_picker_overlay.dart';
 import 'package:moonswing/emoji/emoji_search.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/shell_text_root.dart';
+import 'package:moonswing_core/shell_text_root.dart';
 
 Emoji _e(String char, String name, List<String> keywords) =>
     Emoji(char, name, EmojiCategory.food, keywords);

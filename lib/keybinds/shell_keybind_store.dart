@@ -19,9 +19,9 @@
 
 import 'package:flutter/foundation.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/config_store.dart';
-import 'package:moonswing/input_trigger/keysym.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/config_store.dart';
+import 'package:moonswing_core/input_trigger/keysym.dart';
 import 'package:moonswing/keybinds/shell_keybinds.dart';
 import 'package:moonswing/miracle_manager.dart';
 

@@ -18,26 +18,27 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:moonswing_host/moonswing_host.dart';
-import 'package:moonswing/accounts/accounts_scope.dart';
-import 'package:moonswing/app_info.dart' show openUriWithDefault;
+import 'package:moonswing_core/accounts/accounts_scope.dart';
+import 'package:moonswing_core/app_info.dart' show openUriWithDefault;
 import 'package:moonswing/desktop/desktop_menu.dart';
-import 'package:moonswing/emoji/emoji_clipboard.dart';
+import 'package:moonswing_core/emoji/emoji_clipboard.dart';
 import 'package:moonswing/github/github_link_chip.dart';
-import 'package:moonswing/github/github_link_store.dart';
-import 'package:moonswing/github/github_links.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/loading_indicator.dart';
+import 'package:moonswing_core/github/github_link_store.dart';
+import 'package:moonswing_core/github/github_links.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing/notification_service.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
-import 'package:moonswing/overlay/settings_route.dart';
+import 'package:moonsettings/settings/controls.dart';
+import 'package:moonswing/overlay/settings_date_picker.dart';
+import 'package:moonsettings/settings/settings_route.dart';
 import 'package:moonswing/overlay_search_field.dart';
 import 'package:moonswing/popup.dart' show TransientScope;
 import 'package:moonswing/popup_coordinator.dart';
-import 'package:moonswing/popup_surface.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/tab_focus_traversal.dart';
-import 'package:moonswing/theme/theme_config.dart';
+import 'package:moonswing_core/popup_surface.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/tab_focus_traversal.dart';
+import 'package:moonswing_core/theme/theme_config.dart';
 
 /// The board's palette, from the shell theme it is drawn in.
 MoonswingStyle moonswingStyleOf(ThemeConfig theme) => MoonswingStyle(

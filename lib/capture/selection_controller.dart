@@ -10,7 +10,7 @@
 
 import 'package:flutter/foundation.dart';
 
-import 'package:moonswing/request_controller.dart';
+import 'package:moonswing_core/request_controller.dart';
 
 import 'capture_targets.dart';
 

@@ -1,11 +1,11 @@
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/config.dart';
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonsettings/settings/controls.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/search_list.dart';
+import 'package:moonswing_core/search_list.dart';
 
 /// The host the trigger is measured through — a settings row's worth of width.
 const _hostKey = ValueKey('host');

@@ -34,6 +34,17 @@ dependencies:
   # the shell's host, as the Kanban tab does the board.
   moonlab:
     path: moonlab
+  # Every setting — the overview's Settings tab, its pages, controls,
+  # catalogue and search — which is also the standalone Moonsettings app. The
+  # tab embeds it as the Kanban tab does the board, and the shell's own
+  # surfaces draw with its form controls.
+  moonsettings:
+    path: moonsettings
+  # The shell's model layer, shared with Moonsettings: config.toml and its
+  # sections, the theme and icon packs, and the stores and system clients the
+  # settings pages edit.
+  moonswing_core:
+    path: packages/moonswing_core
   # The GitHub and GitLab accounts every Moonswing app shares: the sign-ins,
   # the token files in the XDG state directory, and the API clients.
   moonswing_accounts:

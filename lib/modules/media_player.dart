@@ -1,26 +1,15 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:moonswing/bar_button.dart';
-import 'package:moonswing_host/config_reader.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing/media/media_controls.dart';
 import 'package:moonswing/media/mpris_store.dart';
-import 'package:moonswing/module.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/module.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/theme/tokens.dart';
+import 'package:moonswing_core/modules/media_player_config.dart';
+export 'package:moonswing_core/modules/media_player_config.dart';
 
-class MediaPlayerConfig {
-  final double maxTextWidth;
-
-  const MediaPlayerConfig({this.maxTextWidth = 200.0});
-
-  factory MediaPlayerConfig.fromMap(Map<String, dynamic>? map) {
-    if (map == null) return const MediaPlayerConfig();
-    return MediaPlayerConfig(
-      maxTextWidth: map.doubleOr('max_text_width', 200.0),
-    );
-  }
-}
 
 /// The bar's now-playing strip: transport buttons and the track title.
 ///

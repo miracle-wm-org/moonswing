@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:toml/toml.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/screencast/cursor_policy.dart';
-import 'package:moonswing/google/google_config.dart';
-import 'package:moonswing/theme/builtin_themes.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/screencast/cursor_policy.dart';
+import 'package:moonswing_core/google/google_config.dart';
+import 'package:moonswing_core/theme/builtin_themes.dart';
 
 /// Pins today's parse behaviour so the config refactor (the shared TomlReader,
 /// and later the file splits) cannot silently change a default, a clamp, or a

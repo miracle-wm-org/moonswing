@@ -1,20 +1,20 @@
 import 'package:flutter/widgets.dart';
 import 'package:moonswing/bar_button.dart';
-import 'package:moonswing/config.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing/popup.dart';
-import 'package:moonswing/module.dart';
-import 'package:moonswing/popup_surface.dart';
+import 'package:moonswing_core/module.dart';
+import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/tokens.dart';
-import 'package:moonswing/underline_tabs.dart';
-import 'package:moonswing/system/format.dart';
-import 'package:moonswing/system/models.dart';
-import 'package:moonswing/system/system_monitor_config.dart';
+import 'package:moonswing_core/theme/tokens.dart';
+import 'package:moonswing_core/underline_tabs.dart';
+import 'package:moonswing_core/system/format.dart';
+import 'package:moonswing_core/system/models.dart';
+import 'package:moonswing_core/system/system_monitor_config.dart';
 import 'package:moonswing/system/system_stats_store.dart';
 import 'package:moonswing/usage_bar.dart';
-import 'package:moonswing/theme/theme_provider.dart';
+import 'package:moonswing_core/theme/theme_provider.dart';
 
 /// CPU, memory and temperature in the panel, with a popup breaking out the
 /// per-core figures and the heaviest processes.

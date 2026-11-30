@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:ffi' as ffi;
 
-import '../native/libc.dart' as libc;
+import 'package:moonswing_core/native/libc.dart' as libc;
 import '../wayland_ffi/wl_protocols.dart';
 import 'capture_connection.dart';
 import 'screencast_log.dart';

@@ -422,10 +422,24 @@ packages:
       relative: true
     source: path
     version: "1.0.0+1"
+  moonsettings:
+    dependency: "direct main"
+    description:
+      path: moonsettings
+      relative: true
+    source: path
+    version: "1.0.0+1"
   moonswing_accounts:
     dependency: "direct main"
     description:
       path: "packages/moonswing_accounts"
+      relative: true
+    source: path
+    version: "0.1.0"
+  moonswing_core:
+    dependency: "direct main"
+    description:
+      path: "packages/moonswing_core"
       relative: true
     source: path
     version: "0.1.0"

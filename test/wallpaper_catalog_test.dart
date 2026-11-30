@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/wallpaper_catalog.dart';
+import 'package:moonswing_core/wallpaper_catalog.dart';
 
 /// The installed-wallpaper scan, against a temp tree standing in for the
 /// distributions' real layouts.

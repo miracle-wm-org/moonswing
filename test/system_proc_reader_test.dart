@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/system/models.dart';
+import 'package:moonswing_core/system/models.dart';
 import 'package:moonswing/system/proc_reader.dart';
 
 /// A fake `/proc` and `/sys` in a temp directory, so no test reads the real one.

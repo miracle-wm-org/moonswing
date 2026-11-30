@@ -13,18 +13,18 @@ import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 import 'package:flutter/widgets.dart';
 
 import 'package:moonswing/bar_button.dart';
-import 'package:moonswing/config.dart' show ThemeConfig;
-import 'package:moonswing/config_store.dart';
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
-import 'package:moonswing/popup_surface.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/config.dart' show ThemeConfig;
+import 'package:moonswing_core/config_store.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonsettings/settings/controls.dart';
+import 'package:moonswing_core/popup_surface.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 import 'package:moonswing/timers/quick_timers.dart';
 import 'package:moonswing/timers/timer_format.dart';
-import 'package:moonswing/timers/timer_sound.dart';
+import 'package:moonswing_core/timers/timer_sound.dart';
 import 'package:moonswing/timers/timer_store.dart';
 
 /// One entry's row in a list. Fixed, so the lists that render entries can be

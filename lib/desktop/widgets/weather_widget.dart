@@ -31,16 +31,16 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/desktop/desktop_layout.dart' show GridSpan;
+import 'package:moonswing_core/desktop/desktop_layout.dart' show GridSpan;
 import 'package:moonswing/desktop/widgets/desktop_widget.dart';
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/loading_indicator.dart';
-import 'package:moonswing/overlay/settings_route.dart';
-import 'package:moonswing/theme/tokens.dart';
-import 'package:moonswing/weather/weather_api.dart';
-import 'package:moonswing/weather/weather_condition.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/loading_indicator.dart';
+import 'package:moonsettings/settings/settings_route.dart';
+import 'package:moonswing_core/theme/tokens.dart';
+import 'package:moonswing_core/weather/weather_api.dart';
+import 'package:moonswing_core/weather/weather_condition.dart';
 import 'package:moonswing/weather/weather_icons.dart';
 import 'package:moonswing/weather/weather_sky.dart';
 import 'package:moonswing/weather/weather_store.dart';

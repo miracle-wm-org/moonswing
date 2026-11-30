@@ -17,20 +17,20 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import 'package:moonswing/bar_button.dart';
-import 'package:moonswing/capture/capture_config.dart';
+import 'package:moonswing_core/capture/capture_config.dart';
 import 'package:moonswing/capture/capture_flow.dart';
 import 'package:moonswing/capture/capture_menu.dart';
 import 'package:moonswing/capture/capture_store.dart';
 import 'package:moonswing/capture/selection_controller.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/module.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/module.dart';
 import 'package:moonswing/popup.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/theme_provider.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/theme/theme_provider.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
-export 'package:moonswing/capture/capture_config.dart' show RecorderConfig;
+export 'package:moonswing_core/capture/capture_config.dart' show RecorderConfig;
 
 class ScreenRecorderButton extends StatefulWidget {
   const ScreenRecorderButton({super.key, this.store});

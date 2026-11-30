@@ -18,7 +18,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:moonswing/moon/moon_facts.dart';
 import 'package:moonswing/moon/moon_phase.dart';
-import 'package:moonswing/weather/weather_api.dart';
+import 'package:moonswing_core/weather/weather_api.dart';
 import 'package:moonswing/weather/weather_store.dart';
 
 /// How often the numbers are recomputed while something is watching.

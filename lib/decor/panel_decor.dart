@@ -24,12 +24,12 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 
 import 'package:moonswing/decor/foliage.dart';
-import 'package:moonswing/decor/material_textures.dart';
-import 'package:moonswing/decor/material_tiles.dart' show shade;
-import 'package:moonswing/decor/seeded_random.dart';
+import 'package:moonswing_core/decor/material_textures.dart';
+import 'package:moonswing_core/decor/material_tiles.dart' show shade;
+import 'package:moonswing_core/decor/seeded_random.dart';
 import 'package:moonswing/panel_rim.dart';
-import 'package:moonswing/theme/theme_config.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/theme_config.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// Maps the *bar frame* — x along the bar, y from its inner edge (0) into the
 /// bar towards the screen edge ([Size] across) — onto a box of [size] for a bar

@@ -2,13 +2,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:xdg_icons/xdg_icons.dart';
 
-import 'package:moonswing/app_info.dart';
-import 'package:moonswing/config.dart';
-import 'package:moonswing/desktop/desktop_actions.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/app_info.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/desktop/desktop_actions.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// One cell of the desktop grid: an icon over its label, with the selection
 /// chrome.

@@ -2,8 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/loading_indicator.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing/scopes.dart';
 
 /// [LoadingIndicator] is the shell's only loader — six near-identical

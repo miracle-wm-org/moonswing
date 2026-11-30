@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-import 'package:moonswing/config.dart';
-import 'package:moonswing/panel_background.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/panel_background.dart';
 
 /// One section of a bar — its left, centre or right group of modules — and,
 /// under `panel_sections`, the island that section is drawn on.

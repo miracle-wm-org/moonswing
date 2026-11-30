@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:ffi' as ffi;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/app_info.dart';
-import 'package:moonswing/modules/workspace_apps.dart';
+import 'package:moonswing_core/app_info.dart';
+import 'package:moonswing_core/modules/workspace_apps.dart';
 import 'package:miracle/miracle.dart';
 
 import 'workspace_result.dart';

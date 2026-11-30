@@ -6,15 +6,15 @@ import 'package:flutter/widgets.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'background_transition.dart';
-import 'config.dart';
-import 'media_paths.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/media_paths.dart';
 import 'scopes.dart';
-import 'theme/theme_wallpaper.dart';
+import 'package:moonswing_core/theme/theme_wallpaper.dart';
 
 // [isVideoPath] was defined here before the predicates moved to
 // `lib/media_paths.dart`, and its importers still reach it through this file;
 // `config.dart` re-exports the rest of that library, as it always provided it.
-export 'media_paths.dart' show isVideoPath;
+export 'package:moonswing_core/media_paths.dart' show isVideoPath;
 
 BoxFit boxFitFor(BackgroundFit fit) {
   switch (fit) {

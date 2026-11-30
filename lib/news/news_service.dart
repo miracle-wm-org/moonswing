@@ -5,8 +5,8 @@
 // it. It starts no network traffic itself — the store reads only for a lease,
 // and only a news card on the desktop takes one.
 
-import 'package:moonswing/config_store.dart';
-import 'package:moonswing/news/news_config.dart';
+import 'package:moonswing_core/config_store.dart';
+import 'package:moonswing_core/news/news_config.dart';
 import 'package:moonswing/news/news_store.dart';
 
 /// Reads `[news]` off the live config.

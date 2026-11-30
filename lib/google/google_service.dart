@@ -10,10 +10,10 @@
 
 import 'dart:async';
 
-import 'package:moonswing/config_store.dart';
-import 'package:moonswing/google/google_account_store.dart';
-import 'package:moonswing/google/google_calendar_store.dart';
-import 'package:moonswing/google/google_config.dart';
+import 'package:moonswing_core/config_store.dart';
+import 'package:moonswing_core/google/google_account_store.dart';
+import 'package:moonswing_core/google/google_calendar_store.dart';
+import 'package:moonswing_core/google/google_config.dart';
 import 'package:moonswing/google/google_todo_sync.dart';
 
 /// Reads `[google]` off the live config.

@@ -25,14 +25,14 @@
 
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/app_info.dart' show openUriWithDefault;
-import 'package:moonswing/config.dart';
-import 'package:moonswing/desktop/desktop_layout.dart' show GridSpan;
+import 'package:moonswing_core/app_info.dart' show openUriWithDefault;
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/desktop/desktop_layout.dart' show GridSpan;
 import 'package:moonswing/desktop/widgets/desktop_widget.dart';
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/loading_indicator.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing/modules/stocks.dart'
     show
         StockActionButton,
@@ -40,12 +40,12 @@ import 'package:moonswing/modules/stocks.dart'
         kStockPillChrome,
         stockPillText,
         stockQuoteUrl;
-import 'package:moonswing/overlay/settings_route.dart';
-import 'package:moonswing/scopes.dart';
+import 'package:moonsettings/settings/settings_route.dart';
+import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing/stocks/stock_format.dart';
-import 'package:moonswing/stocks/stock_quote.dart';
+import 'package:moonswing_core/stocks/stock_quote.dart';
 import 'package:moonswing/stocks/stock_store.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// The card's inner inset.
 const double _inset = 12;

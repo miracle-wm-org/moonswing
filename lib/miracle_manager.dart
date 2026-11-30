@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:miracle/miracle.dart';
 
-import 'package:moonswing/miracle_session.dart';
+import 'package:moonswing_core/miracle_session.dart';
 
-export 'package:moonswing/miracle_session.dart';
+export 'package:moonswing_core/miracle_session.dart';
 
 /// Owns the shell's single [MiracleConnection] and its lifecycle.
 ///

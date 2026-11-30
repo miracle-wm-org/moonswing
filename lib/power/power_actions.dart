@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:ubuntu_session/ubuntu_session.dart';
 
-import 'package:moonswing/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing/lock/lock_controller.dart';
-import 'package:moonswing/power/power_config.dart';
+import 'package:moonswing_core/power/power_config.dart';
 
 /// One thing the shell can do to the session or the machine.
 ///

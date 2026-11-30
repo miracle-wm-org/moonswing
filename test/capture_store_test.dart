@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/capture/capture_config.dart';
+import 'package:moonswing_core/capture/capture_config.dart';
 import 'package:moonswing/capture/capture_store.dart';
 import 'package:moonswing/capture/capture_targets.dart';
 

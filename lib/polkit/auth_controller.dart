@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:moonswing/request_controller.dart';
+import 'package:moonswing_core/request_controller.dart';
 
 import 'auth_session.dart';
 import 'polkit_types.dart';

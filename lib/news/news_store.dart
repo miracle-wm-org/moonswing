@@ -25,9 +25,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:moonswing/news/news_client.dart';
-import 'package:moonswing/news/news_config.dart';
+import 'package:moonswing_core/news/news_config.dart';
 import 'package:moonswing/news/news_feed.dart';
-import 'package:moonswing/news/news_source.dart';
+import 'package:moonswing_core/news/news_source.dart';
 
 /// The most headlines the card is handed, newest first. A wire service's day
 /// is several hundred; nobody scrolls a desktop card that far.

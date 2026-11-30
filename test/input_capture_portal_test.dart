@@ -7,7 +7,7 @@ import 'package:moonswing/input_capture/capture_controller.dart';
 import 'package:moonswing/input_capture/consent_types.dart';
 import 'package:moonswing/input_capture/eis_server.dart';
 import 'package:moonswing/input_capture/input_capture_portal.dart';
-import 'package:moonswing/native/libc.dart';
+import 'package:moonswing_core/native/libc.dart';
 
 /// Drives [InputCapturePortalBackend] the way xdg-desktop-portal does — both
 /// session paths, zones, barriers, the EI socket and the signals — over the

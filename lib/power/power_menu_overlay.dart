@@ -8,13 +8,13 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/icons/shell_icon.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing/overlay_fade_scaffold.dart';
-import 'package:moonswing/popup_surface.dart';
+import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonswing/power/power_actions.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// Width and height of one action tile. Large because the surface this opens
 /// on is the whole output and the gesture that opened it was a *physical

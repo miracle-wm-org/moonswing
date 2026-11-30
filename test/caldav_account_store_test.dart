@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-import 'package:moonswing/caldav/caldav_account_store.dart';
+import 'package:moonswing_core/caldav/caldav_account_store.dart';
 
 import 'caldav_fakes.dart';
 

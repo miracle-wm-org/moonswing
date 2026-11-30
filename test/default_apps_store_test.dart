@@ -4,9 +4,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/default_apps/default_app_associations.dart';
-import 'package:moonswing/default_apps/default_app_model.dart';
-import 'package:moonswing/default_apps/default_apps_store.dart';
+import 'package:moonswing_core/default_apps/default_app_associations.dart';
+import 'package:moonswing_core/default_apps/default_app_model.dart';
+import 'package:moonswing_core/default_apps/default_apps_store.dart';
 
 import 'default_apps_fakes.dart';
 

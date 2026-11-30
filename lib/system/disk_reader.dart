@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:moonswing/host_process.dart';
-import 'package:moonswing/system/models.dart';
+import 'package:moonswing_core/host_process.dart';
+import 'package:moonswing_core/system/models.dart';
 
 /// Filesystem usage, via `df`.
 ///

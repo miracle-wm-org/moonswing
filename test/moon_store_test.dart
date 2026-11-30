@@ -7,7 +7,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moonswing/moon/moon_phase.dart';
 import 'package:moonswing/moon/moon_store.dart';
-import 'package:moonswing/weather/weather_config.dart';
+import 'package:moonswing_core/weather/weather_config.dart';
 import 'package:moonswing/weather/weather_store.dart';
 
 import 'moon_fakes.dart';

@@ -4,8 +4,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/loading_indicator.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing/modules/notifications.dart';
 import 'package:moonswing/notification_service.dart';
 import 'package:moonswing/scopes.dart';

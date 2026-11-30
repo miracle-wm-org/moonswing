@@ -3,18 +3,18 @@ import 'dart:io';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/config.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing/overlay/overlay.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
+import 'package:moonsettings/settings/controls.dart';
 import 'package:moonswing/overlay/system/process_table.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing/system/disk_reader.dart';
-import 'package:moonswing/system/models.dart';
+import 'package:moonswing_core/system/models.dart';
 import 'package:moonswing/system/proc_reader.dart';
 import 'package:moonswing/system/process_killer.dart';
 import 'package:moonswing/system/process_sampler.dart';
-import 'package:moonswing/system/system_monitor_config.dart';
+import 'package:moonswing_core/system/system_monitor_config.dart';
 import 'package:moonswing/system/system_stats_store.dart';
 
 class FakeSampler implements ProcessSampler {

@@ -8,11 +8,11 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/clipboard/clipboard_config.dart';
+import 'package:moonswing_core/clipboard/clipboard_config.dart';
 import 'package:moonswing/clipboard/clipboard_entry.dart';
 import 'package:moonswing/clipboard/clipboard_store.dart';
 import 'package:moonswing/clipboard/wl_clipboard.dart';
-import 'package:moonswing/emoji/emoji_clipboard.dart' show ClipboardResult;
+import 'package:moonswing_core/emoji/emoji_clipboard.dart' show ClipboardResult;
 
 import 'clipboard_fakes.dart';
 

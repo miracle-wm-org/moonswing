@@ -18,7 +18,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'libc.dart';
+import 'package:moonswing_core/native/libc.dart';
 
 int _counter = 0;
 

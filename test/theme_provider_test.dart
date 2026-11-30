@@ -4,8 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/theme_provider.dart';
-import 'package:moonswing/theme/theme_store.dart';
+import 'package:moonswing_core/theme/theme_provider.dart';
+import 'package:moonswing_core/theme/theme_store.dart';
 
 /// The regression test for the guarantee the theming engine is built on: a tree
 /// under a [ThemeProvider] restyles when the theme changes, *without* the widget

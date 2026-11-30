@@ -1,0 +1,56 @@
+name: moonsettings
+description: "Moonsettings: every Moonswing setting — the machine's and the shell's — as a standalone app, and the package the shell's overview embeds its Settings tab from."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  # The shell's floor, which this shares a Flutter with.
+  sdk: ^3.11.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # The shell's model layer — config.toml, the theme, the stores and system
+  # clients each page edits — shared with the shell, which runs the same
+  # stores the pages here change.
+  moonswing_core:
+    path: ../packages/moonswing_core
+  moonswing_accounts:
+    path: ../packages/moonswing_accounts
+  moonswing_host:
+    path: ../packages/moonswing_host
+  # `[code]`, edited under Shell › Code Dashboard, and `[modules.github]`.
+  moonlab:
+    path: ../moonlab
+  # The CalDAV account's discovery, under Settings › Accounts.
+  caldav:
+    path: ../packages/caldav
+  # The compositor's own configuration, under Window Manager.
+  miracle:
+    git:
+      url: https://github.com/miracle-wm-org/miracle.dart.git
+  # Settings › Display: output management over the session's own Wayland
+  # connection.
+  wayland:
+    git:
+      url: https://github.com/robert-ancell/wayland.dart.git
+  dbus: ^0.7.11
+  xdg_icons: ^0.1.2
+  # The shell's sounds (previews on the sound rows) play through mpv.
+  media_kit: ^1.1.11
+  media_kit_libs_linux: ^1.0.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+# media_kit_libs_linux pulls media_kit_video, whose volume_controller plugin
+# aborts at registration when the ALSA mixer will not open — the shell's
+# override, for the shell's reason (see packages/volume_controller).
+dependency_overrides:
+  volume_controller:
+    path: ../packages/volume_controller
+
+flutter:
+  uses-material-design: true

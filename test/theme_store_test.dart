@@ -4,10 +4,10 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:toml/toml.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/config_store.dart';
-import 'package:moonswing/theme/builtin_themes.dart';
-import 'package:moonswing/theme/theme_store.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/config_store.dart';
+import 'package:moonswing_core/theme/builtin_themes.dart';
+import 'package:moonswing_core/theme/theme_store.dart';
 
 /// Every store here is rooted at a temp directory — never the user's real
 /// `~/.config/moonswing/themes`.

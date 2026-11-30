@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:moonswing/desktop_cursor.dart';
-import 'package:moonswing/hover_region.dart';
+import 'package:moonswing_core/hover_region.dart';
 
 /// The panels never move the pointer off the arrow, whatever is under it.
 MouseCursor? _cursor() =>

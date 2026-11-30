@@ -3,13 +3,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:toml/toml.dart';
 
-import 'package:moonswing/clipboard/clipboard_config.dart';
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/clipboard/clipboard_config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/docked_panel.dart';
 import 'package:moonswing/modules/notifications.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/builtin_themes.dart';
-import 'package:moonswing/theme/overlay_effect.dart';
+import 'package:moonswing_core/theme/builtin_themes.dart';
+import 'package:moonswing_core/theme/overlay_effect.dart';
 
 const _content = Key('content');
 

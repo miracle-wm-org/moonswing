@@ -11,9 +11,9 @@ import 'dart:io';
 import 'package:dbus/dbus.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/vpn/libnm_import.dart';
-import 'package:moonswing/vpn/vpn_model.dart';
-import 'package:moonswing/vpn/vpn_plugins.dart';
+import 'package:moonswing_core/vpn/libnm_import.dart';
+import 'package:moonswing_core/vpn/vpn_model.dart';
+import 'package:moonswing_core/vpn/vpn_plugins.dart';
 
 const _ca = '''-----BEGIN CERTIFICATE-----
 MIIBszCCAVmgAwIBAgIUFakeFakeFakeFakeFakeFakeFakeFaMAoGCCqGSM49BAMC

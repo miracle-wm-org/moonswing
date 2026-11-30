@@ -4,7 +4,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/clipboard/clipboard_config.dart';
+import 'package:moonswing_core/clipboard/clipboard_config.dart';
 import 'package:moonswing/clipboard/clipboard_entry.dart';
 import 'package:moonswing/clipboard/wl_clipboard.dart';
 import 'package:moonswing/docked_panel.dart';

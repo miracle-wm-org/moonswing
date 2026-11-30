@@ -1,13 +1,13 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/desktop/widgets/desktop_widget.dart';
 import 'package:moonswing/desktop/widgets/weather_widget.dart';
-import 'package:moonswing/loading_indicator.dart';
+import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing/modules/weather.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/tokens.dart';
-import 'package:moonswing/weather/weather_api.dart';
+import 'package:moonswing_core/theme/tokens.dart';
+import 'package:moonswing_core/weather/weather_api.dart';
 import 'package:moonswing/weather/weather_sky.dart';
 import 'package:moonswing/weather/weather_store.dart';
 

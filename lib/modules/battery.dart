@@ -3,30 +3,18 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:moonswing/bar_button.dart';
-import 'package:moonswing_host/config_reader.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/module.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/module.dart';
 import 'package:moonswing/native/udev_monitor.dart';
 import 'package:moonswing/popup.dart';
-import 'package:moonswing/popup_surface.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/shell_text_root.dart';
-import 'package:moonswing/theme/theme_provider.dart';
-import 'package:moonswing/theme/tokens.dart';
-
-class BatteryConfig {
-  final int pollSeconds;
-
-  const BatteryConfig({this.pollSeconds = 30});
-
-  factory BatteryConfig.fromMap(Map<String, dynamic>? map) {
-    if (map == null) return const BatteryConfig();
-    return BatteryConfig(
-      pollSeconds: map.intOr('poll_seconds', 30),
-    );
-  }
-}
+import 'package:moonswing_core/popup_surface.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/shell_text_root.dart';
+import 'package:moonswing_core/theme/theme_provider.dart';
+import 'package:moonswing_core/theme/tokens.dart';
+import 'package:moonswing_core/modules/battery_config.dart';
+export 'package:moonswing_core/modules/battery_config.dart';
 
 /// One reading of the pack, as the bar renders it.
 ///

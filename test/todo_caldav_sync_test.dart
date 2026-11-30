@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/caldav/caldav_account_store.dart';
+import 'package:moonswing_core/caldav/caldav_account_store.dart';
 import 'package:caldav/caldav_client.dart';
 import 'package:caldav/ical.dart';
 import 'package:moonkan/todo/todo_caldav_map.dart';

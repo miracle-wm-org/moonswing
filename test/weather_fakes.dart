@@ -7,7 +7,7 @@
 
 import 'dart:async';
 
-import 'package:moonswing/weather/weather_api.dart';
+import 'package:moonswing_core/weather/weather_api.dart';
 
 const WeatherPlace kTestPlace = WeatherPlace(
   name: 'Springfield',

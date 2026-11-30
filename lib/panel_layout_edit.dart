@@ -7,9 +7,9 @@
 // its sections from `[panels.<name>.layout]` as the store notifies, so nothing
 // here asks a panel to do anything.
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/config_store.dart';
-import 'package:moonswing/module.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/config_store.dart';
+import 'package:moonswing_core/module.dart';
 
 /// The three sections of a bar, by their `[panels.<name>.layout]` key. On a
 /// side bar `left` is the top, `center` the middle and `right` the bottom.

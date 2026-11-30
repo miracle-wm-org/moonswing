@@ -522,8 +522,8 @@ class _LineSink implements IOSink {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// Every `package:moonswing` file the binary reaches, transitively, from
-/// `bin/moonswing_mcp.dart`.
+/// Every `package:moonswing` (or `package:moonswing_core`) file the binary
+/// reaches, transitively, from `bin/moonswing_mcp.dart`.
 Set<String> _reachable(String entry) {
   final seen = <String>{};
   final pending = [entry];
@@ -536,6 +536,11 @@ Set<String> _reachable(String entry) {
       final uri = match.group(1)!;
       if (uri.startsWith('package:moonswing/')) {
         pending.add('lib/${uri.substring('package:moonswing/'.length)}');
+      } else if (uri.startsWith('package:moonswing_core/')) {
+        pending.add(
+          'packages/moonswing_core/lib/'
+          '${uri.substring('package:moonswing_core/'.length)}',
+        );
       } else if (!uri.contains(':')) {
         pending.add(File('$dir/$uri').absolute.path);
       }

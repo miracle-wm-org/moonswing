@@ -18,17 +18,17 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/desktop/desktop_layout.dart' show GridSpan;
+import 'package:moonswing_core/desktop/desktop_layout.dart' show GridSpan;
 import 'package:moonswing/desktop/widgets/desktop_widget.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/loading_indicator.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing/moon/moon_facts.dart';
 import 'package:moonswing/moon/moon_format.dart';
 import 'package:moonswing/moon/moon_phase.dart';
 import 'package:moonswing/moon/moon_render.dart';
 import 'package:moonswing/moon/moon_store.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 // The place marker and the three tokens for text over a picture. Both live beside
 // the weather because that is where the first surface needing them was.
 // `WeatherIcon` is deliberately not borrowed with them — it draws Meteocons, a

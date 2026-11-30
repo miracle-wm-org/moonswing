@@ -10,26 +10,26 @@
 
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/accounts/accounts_scope.dart';
-import 'package:moonswing/accounts/brand_marks.dart';
+import 'package:moonswing_core/accounts/accounts_scope.dart';
+import 'package:moonswing_core/accounts/brand_marks.dart';
 import 'package:moonswing/bar_button.dart';
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing_accounts/github_api.dart';
 import 'package:moonlab/github/github_config.dart';
 import 'package:moonlab/github/github_store.dart';
-import 'package:moonswing/hover_region.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
-import 'package:moonswing/loading_indicator.dart';
-import 'package:moonswing/module.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
-import 'package:moonswing/overlay/settings_route.dart';
+import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/loading_indicator.dart';
+import 'package:moonswing_core/module.dart';
+import 'package:moonsettings/settings/controls.dart';
+import 'package:moonsettings/settings/settings_route.dart';
 import 'package:moonswing/popup.dart';
-import 'package:moonswing/popup_surface.dart';
-import 'package:moonswing/scopes.dart';
-import 'package:moonswing/shell_text_root.dart';
-import 'package:moonswing/theme/theme_provider.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/popup_surface.dart';
+import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/shell_text_root.dart';
+import 'package:moonswing_core/theme/theme_provider.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 export 'package:moonlab/github/github_config.dart' show GithubConfig;
 

@@ -2,7 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moonswing/overlay/overlay.dart';
-import 'package:moonswing/theme/theme_config.dart';
+import 'package:moonswing_core/theme/theme_config.dart';
 
 void main() {
   void expectAspect(Size size, [double aspect = kOverlayPanelAspect]) {

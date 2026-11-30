@@ -9,14 +9,14 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import '../config.dart';
+import 'package:moonswing_core/config.dart';
 import '../scopes.dart';
-import '../hover_region.dart';
+import 'package:moonswing_core/hover_region.dart';
 import '../overlay_fade_scaffold.dart';
 import 'picker_controller.dart';
 import 'preview.dart';
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/icons/shell_icon.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/icons/shell_icon.dart';
 
 /// One selectable source tile.
 class PickerSource {

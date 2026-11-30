@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:ffi' as ffi;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/app_info.dart';
-import 'package:moonswing/launcher/app_index.dart';
+import 'package:moonswing_core/app_info.dart';
+import 'package:moonswing_core/launcher/app_index.dart';
 
 /// [AppIndex] builds its list off the UI isolate, so a list now *lands* some
 /// time after it was asked for — and in that gap an install can be reported,

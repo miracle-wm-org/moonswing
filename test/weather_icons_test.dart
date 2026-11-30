@@ -9,7 +9,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/weather/weather_condition.dart';
+import 'package:moonswing_core/weather/weather_condition.dart';
 import 'package:moonswing/weather/weather_icons.dart';
 
 /// Every code `conditionForCode` actually knows. Derived rather than listed, so

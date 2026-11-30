@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/host_process.dart';
+import 'package:moonswing_core/host_process.dart';
 
 /// The environment the classic snap's launcher actually leaves behind, minus
 /// the entries that do not matter here. `LD_LIBRARY_PATH` is verbatim from

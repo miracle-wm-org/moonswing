@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moonswing/system/disk_reader.dart';
-import 'package:moonswing/system/models.dart';
+import 'package:moonswing_core/system/models.dart';
 import 'package:moonswing/system/proc_reader.dart';
 import 'package:moonswing/system/process_sampler.dart';
-import 'package:moonswing/system/system_monitor_config.dart';
+import 'package:moonswing_core/system/system_monitor_config.dart';
 import 'package:moonswing/system/system_stats_store.dart';
 
 /// Counts walks and answers from memory, so no test spawns an isolate or reads

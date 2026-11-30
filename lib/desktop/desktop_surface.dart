@@ -4,23 +4,23 @@
 import 'package:flutter/widgets.dart';
 import 'package:layer_shell/layer_shell.dart';
 
-import 'package:moonswing/app_info.dart';
+import 'package:moonswing_core/app_info.dart';
 import 'package:moonswing/background.dart';
-import 'package:moonswing/config.dart';
-import 'package:moonswing/config_store.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing/context_menus.dart' show quickSettingItems;
-import 'package:moonswing/desktop/desktop_actions.dart';
+import 'package:moonswing_core/desktop/desktop_actions.dart';
 import 'package:moonswing/desktop/desktop_grid.dart';
-import 'package:moonswing/desktop/desktop_layout.dart';
+import 'package:moonswing_core/desktop/desktop_layout.dart';
 import 'package:moonswing/desktop/desktop_menu.dart';
-import 'package:moonswing/desktop/desktop_store.dart';
+import 'package:moonswing_core/desktop/desktop_store.dart';
 import 'package:moonswing/desktop/widgets/desktop_widget.dart';
-import 'package:moonswing/overlay/settings/shell/modules.dart'
+import 'package:moonsettings/settings/shell/modules.dart'
     show moduleSettingsPageByKey;
-import 'package:moonswing/overlay/settings_route.dart';
+import 'package:moonsettings/settings/settings_route.dart';
 import 'package:moonswing/popup.dart';
-import 'package:moonswing/quick_settings.dart';
-import 'package:moonswing/theme/theme_provider.dart';
+import 'package:moonswing_core/quick_settings.dart';
+import 'package:moonswing_core/theme/theme_provider.dart';
 
 /// What the background layer-shell window renders: the wallpaper, with the
 /// desktop icon grid over it and the grid's context menus.

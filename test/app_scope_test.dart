@@ -1,6 +1,6 @@
 import 'package:dbus/dbus.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/app_scope.dart';
+import 'package:moonswing_core/app_scope.dart';
 
 /// Records what would have been asked of systemd, and can be told to refuse.
 class _FakeStarter {

@@ -21,7 +21,7 @@
 //
 // Flutter-free, like everything else under the consent dialog.
 
-import '../native/libc.dart';
+import 'package:moonswing_core/native/libc.dart';
 import '../wayland_ffi/wl_ffi.dart';
 import '../wayland_ffi/wl_input_protocols.dart';
 import '../wayland_ffi/wl_interfaces.dart';

@@ -8,11 +8,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/miracle_manager.dart';
 import 'package:moonswing/overlay/overlay.dart';
-import 'package:moonswing/overlay/settings/controls.dart';
-import 'package:moonswing/overlay/settings/settings_search_bar.dart';
+import 'package:moonsettings/settings/controls.dart';
+import 'package:moonsettings/settings/settings_search_bar.dart';
 import 'package:moonswing/scopes.dart';
 
 MiracleManager _sway() =>
@@ -92,7 +92,11 @@ Future<List<String>> _searchSections(
           OverlayEntry(
             builder: (_) => Align(
               alignment: Alignment.topLeft,
-              child: SettingsSearchBar(focusNode: focus, onJump: (_) {}),
+              child: SettingsSearchBar(
+                focusNode: focus,
+                onJump: (_) {},
+                windowManagerUnsupported: manager.unsupported,
+              ),
             ),
           ),
         ],

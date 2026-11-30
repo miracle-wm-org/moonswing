@@ -30,12 +30,12 @@ import 'package:moonswing/native/glib_source.dart';
 import 'package:moonswing/native/input_region.dart';
 import 'package:moonswing/panel_rim.dart';
 import 'package:moonswing/popup_coordinator.dart';
-import 'package:moonswing/popup_surface.dart';
-import 'package:moonswing/popup_transition.dart';
+import 'package:moonswing_core/popup_surface.dart';
+import 'package:moonswing_core/popup_transition.dart';
 import 'package:moonswing/scopes.dart';
-import 'package:moonswing/theme/panel_shape.dart';
-import 'package:moonswing/theme/popup_effect.dart';
-import 'package:moonswing/theme/tokens.dart';
+import 'package:moonswing_core/theme/panel_shape.dart';
+import 'package:moonswing_core/theme/popup_effect.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 import 'package:layer_shell/layer_shell.dart';
 import 'package:layer_shell/src/gtk.dart';
 

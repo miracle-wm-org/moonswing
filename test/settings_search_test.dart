@@ -8,10 +8,10 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/overlay/settings/miracle.dart';
-import 'package:moonswing/overlay/settings/settings_catalog.dart';
-import 'package:moonswing/overlay/settings/settings_highlight.dart';
-import 'package:moonswing/overlay/settings/settings_search.dart';
+import 'package:moonsettings/settings/miracle.dart';
+import 'package:moonsettings/settings/settings_catalog.dart';
+import 'package:moonsettings/settings/settings_highlight.dart';
+import 'package:moonsettings/settings/settings_search.dart';
 
 /// The sidebar ids `_SettingsSidebar` offers, and the only categories a route
 /// can name.

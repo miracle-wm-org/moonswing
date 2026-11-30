@@ -2,12 +2,12 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 import 'package:moonswing/overlay/overlay.dart';
 import 'package:moonswing/overlay/system/overview_page.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing/system/disk_reader.dart';
-import 'package:moonswing/system/models.dart';
+import 'package:moonswing_core/system/models.dart';
 import 'package:moonswing/system/proc_reader.dart';
 import 'package:moonswing/system/process_sampler.dart';
 import 'package:moonswing/system/system_stats_store.dart';

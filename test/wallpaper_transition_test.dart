@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moonswing/background.dart';
 import 'package:moonswing/background_transition.dart';
-import 'package:moonswing/config.dart';
+import 'package:moonswing_core/config.dart';
 
 /// Whether [layer] paints anything at all at the screen's [point].
 bool paintsAt(WallpaperLayer layer, Offset point, Size size) {

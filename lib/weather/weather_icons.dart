@@ -31,8 +31,8 @@ import 'package:flutter/widgets.dart';
 import 'package:weather_icons_animated/weather_icons_animated.dart'
     as meteocons;
 
-import 'package:moonswing/icons/shell_glyph.dart';
-import 'package:moonswing/weather/weather_condition.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
+import 'package:moonswing_core/weather/weather_condition.dart';
 
 /// One icon of the Meteocons set, as a value.
 ///

@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/config.dart';
-import 'package:moonswing/live_config_provider.dart';
+import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/live_config_provider.dart';
 import 'package:moonswing/scopes.dart';
 
 /// The regression test for what the live-config scope is *for*.
