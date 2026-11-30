@@ -18,6 +18,6 @@ flutter run -d linux
 flutter test
 ```
 
-Both open `~/.local/share/moonswing/notes.db` and see each other's edits as they
+Both open `~/.local/share/moonkan/notes.db` and see each other's edits as they
 land. See "The host interface" and "The todo board" in the repository's
 `CLAUDE.md`.

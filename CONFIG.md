@@ -774,8 +774,10 @@ meetings are left out. Select and copy with Ctrl+C (needs `wl-clipboard`).
 Nothing is sent anywhere.
 
 **Storage.** The board is saved as you go to
-`~/.local/share/moonswing/notes.db` (SQLite, bundled; or under
-`$XDG_DATA_HOME`). An old `todo.json` is imported once and renamed
+`~/.local/share/moonkan/notes.db` (SQLite, bundled; or under
+`$XDG_DATA_HOME`). A board kept in `~/.local/share/moonswing/` by an older
+version is moved there on first start, backup folder included, and links are
+left at the old paths. An old `todo.json` is imported once and renamed
 `todo.json.imported`. If the database cannot be read, the board says why and
 saves nothing until it can. The standalone Moonkan app (`moonkan`) is this same
 board over the same file; with both open, each shows the other's changes.
@@ -783,7 +785,7 @@ board over the same file; with both open, each shows the other's changes.
 #### Backups
 
 Every change is also written to
-`~/.local/share/moonswing/backup/todo-backup.json`, shown at the bottom of the
+`~/.local/share/moonkan/backup/todo-backup.json`, shown at the bottom of the
 board.
 
 - If `notes.db` is missing at start-up, the board is restored from the backup.
@@ -795,7 +797,7 @@ board.
   is a clean diff. A symlink in its place is written through.
 
   ```sh
-  cd ~/.local/share/moonswing/backup
+  cd ~/.local/share/moonkan/backup
   git init
   git add todo-backup.json
   git commit -m "Todo backup"

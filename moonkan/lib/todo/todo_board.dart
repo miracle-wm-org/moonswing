@@ -660,6 +660,21 @@ class _TodoPanel extends StatelessWidget {
               ),
             ),
           )
+        else if (store.moveProblem case final problem?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: MoonswingBanner(
+              title: 'The board is still in its old folder',
+              message:
+                  '$problem\nIt works from there; it moves the next time the '
+                  'board is opened with that fixed.',
+              action: MoonswingActionButton(
+                label: 'OK',
+                compact: true,
+                onTap: store.dismissMoveProblem,
+              ),
+            ),
+          )
         else if (writeError != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),

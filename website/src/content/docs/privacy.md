@@ -55,7 +55,7 @@ On your computer:
 - **Events** are held in memory while something is showing them, and are not written to
   disk.
 - **Meeting cards** you chose to put on the todo board are saved with the rest of your
-  board in `~/.local/share/moonswing/notes.db`, and in the board's backup file beside it.
+  board in `~/.local/share/moonkan/notes.db`, and in the board's backup file beside it.
   They are never sent to a task list the board syncs with.
 
 ### Sharing
@@ -77,7 +77,7 @@ including the Limited Use requirements.
   [your Google account's third-party connections](https://myaccount.google.com/connections).
 - To delete everything the shell has kept, remove
   `~/.local/state/moonswing/google-account.json`, and delete any meeting cards from the
-  todo board (or remove `~/.local/share/moonswing/notes.db` to delete the whole board).
+  todo board (or remove `~/.local/share/moonkan/notes.db` to delete the whole board).
 
 ## Other network features
 

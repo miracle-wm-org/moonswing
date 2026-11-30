@@ -10,6 +10,7 @@ import 'package:moonkan/todo/todo_calendar_sync.dart';
 import 'package:moonkan/todo/todo_caldav_map.dart';
 import 'package:moonkan/todo/todo_checklist.dart';
 import 'package:moonkan/todo/todo_database.dart';
+import 'package:moonkan/todo/todo_migration.dart';
 import 'package:moonkan/todo/todo_model.dart';
 import 'package:moonkan/todo/todo_standup.dart';
 
@@ -32,7 +33,8 @@ const Duration kTodoWriteDebounce = Duration(milliseconds: 300);
 /// Six things a change here has to keep true:
 ///
 ///  * **User data, not configuration.** The board is in
-///    `$XDG_DATA_HOME/moonswing/notes.db`, never `config.toml`: it is written
+///    `$XDG_DATA_HOME/moonkan/notes.db` (moved there from the shell's
+///    `moonswing/` on first start — `todo_migration.dart`), never `config.toml`: it is written
 ///    on every drag, and a config file is hand-edited and pasted into bug
 ///    reports. Each write is one transaction of only the rows that changed, so
 ///    a crash mid-write leaves the last board rather than half of this one. A
@@ -75,10 +77,12 @@ const Duration kTodoWriteDebounce = Duration(milliseconds: 300);
 class TodoStore extends ChangeNotifier {
   TodoStore._({
     String? directory,
+    String? legacyDirectory,
     DateTime Function()? now,
     bool autoTimers = true,
     bool backups = true,
   }) : _directory = directory,
+       _legacyDirectory = legacyDirectory,
        _now = now ?? DateTime.now,
        _autoTimers = autoTimers,
        _backups = backups;
@@ -92,6 +96,9 @@ class TodoStore extends ChangeNotifier {
   /// no midnight timer (a pending [Timer] fails the widget binding's end-of-test
   /// invariants), so call [flush] and [startOfDay] instead.
   ///
+  /// [legacyDirectory] stands in for the shell's old data directory, which
+  /// [load] moves the board out of into [directory].
+  ///
   /// [items] starts it already loaded with that board, and no file read — a
   /// widget test's fake clock never completes real I/O. [inMemory] puts it
   /// over an in-memory database (seeded with [items]) rather than none, for a
@@ -100,6 +107,7 @@ class TodoStore extends ChangeNotifier {
   @visibleForTesting
   factory TodoStore.forTesting({
     String? directory,
+    String? legacyDirectory,
     DateTime Function()? now,
     List<TodoItem>? items,
     List<NoteItem>? notes,
@@ -107,6 +115,7 @@ class TodoStore extends ChangeNotifier {
   }) {
     final store = TodoStore._(
       directory: directory,
+      legacyDirectory: legacyDirectory,
       now: now,
       autoTimers: false,
       // Only over a directory the test owns: a store with none would mirror
@@ -127,6 +136,16 @@ class TodoStore extends ChangeNotifier {
   }
 
   final String? _directory;
+
+  /// A test's stand-in for the shell's old data directory, which [load]
+  /// moves the board out of (see `todo_migration.dart`). Null for a test's
+  /// store that has none; the singleton works it out from the environment.
+  final String? _legacyDirectory;
+
+  /// The directory [load] settled on, once it has: Moonkan's own, or the old
+  /// one where the board could not be moved out of it.
+  String? _settledDirectory;
+  String? _moveProblem;
   final DateTime Function() _now;
   final bool _autoTimers;
   final bool _backups;
@@ -195,15 +214,45 @@ class TodoStore extends ChangeNotifier {
   /// was no backup to rebuild it from. [restore] may then set it aside.
   bool _damaged = false;
 
-  /// The board file's directory. Resolved per call, so a test that sets
+  /// The board file's directory: `$XDG_DATA_HOME/moonkan`, or wherever
+  /// [load] found it. Resolved per call until then, so a test that sets
   /// `XDG_DATA_HOME` is not defeated by a value cached at start-up.
-  String get directory {
-    final override = _directory;
-    if (override != null) return override;
+  String get directory =>
+      _settledDirectory ??
+      _directory ??
+      boardDataDirectory(Platform.environment);
+
+  /// Why the board is still in the shell's old data directory rather than
+  /// Moonkan's own, or null. Shown until dismissed: a board read from where
+  /// it used to be works, but the user is the one who can free the move.
+  String? get moveProblem => _moveProblem;
+
+  void dismissMoveProblem() {
+    if (_moveProblem == null) return;
+    _moveProblem = null;
+    notifyListeners();
+  }
+
+  /// Moves the board out of the shell's old data directory, once, before the
+  /// first read (see `todo_migration.dart`).
+  void _settleDirectory() {
+    if (_settledDirectory != null) return;
     final env = Platform.environment;
-    final data = env['XDG_DATA_HOME'];
-    if (data != null && data.isNotEmpty) return '$data/moonswing';
-    return '${env['HOME'] ?? '.'}/.local/share/moonswing';
+    final to = _directory ?? boardDataDirectory(env);
+    // Only the real store moves the real directories; a test's moves only
+    // what it was handed.
+    final from = _directory == null && _autoTimers
+        ? legacyBoardDirectory(env)
+        : _legacyDirectory;
+    if (from == null) {
+      _settledDirectory = to;
+      return;
+    }
+    final move = moveBoardDirectory(from: from, to: to);
+    _settledDirectory = move.directory;
+    _moveProblem = move.problem;
+    if (move.moved) debugPrint('todo: moved the board from $from to $to');
+    if (move.problem case final problem?) debugPrint('todo: $problem');
   }
 
   /// The database.
@@ -350,6 +399,7 @@ class TodoStore extends ChangeNotifier {
     if (_loading) return;
     _loading = true;
     try {
+      _settleDirectory();
       var db = _db;
       if (db == null) {
         final existed = await File(path).exists();
