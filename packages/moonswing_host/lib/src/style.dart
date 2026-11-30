@@ -93,6 +93,7 @@ class MoonswingStyle {
 abstract final class MoonswingRadii {
   static const double control = 6;
   static const double card = 8;
+  static const double pill = 20;
 }
 
 /// The type scale, relative to [body]. A theme's font size is a `TextScaler`
@@ -103,6 +104,7 @@ abstract final class MoonswingFontSizes {
   static const double body = 13;
   static const double label = 14;
   static const double title = 16;
+  static const double heading = 20;
 }
 
 /// Pointer-target boxes.
@@ -113,6 +115,9 @@ abstract final class MoonswingSizes {
 
 /// What a failure is drawn in, on every palette.
 const Color kMoonswingErrorColor = Color(0xFFE06C75);
+
+/// The one amber: something gone stale rather than broken.
+const Color kMoonswingWarningColor = Color(0xFFE5C07B);
 
 extension MoonswingColorAlpha on Color {
   /// This colour with its alpha capped at [alpha] — a tint that a theme with

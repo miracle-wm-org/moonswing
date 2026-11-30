@@ -8,7 +8,7 @@
 
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/github/github_api.dart';
+import 'package:moonswing_accounts/github_api.dart';
 import 'package:moonswing/github/github_link_store.dart';
 import 'package:moonswing/github/github_links.dart';
 import 'package:moonswing/hover_region.dart';

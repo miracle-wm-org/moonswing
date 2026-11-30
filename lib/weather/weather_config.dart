@@ -5,7 +5,7 @@
 // read these settings, and neither is the bar module. The module file re-exports
 // it, so importers are unaffected.
 
-import 'package:moonswing/config_reader.dart';
+import 'package:moonswing_host/config_reader.dart';
 import 'package:moonswing/weather/weather_api.dart';
 
 class WeatherConfig {

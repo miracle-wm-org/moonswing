@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Moonlab
+GenericName=Code dashboard
+Comment=Everything waiting on you across GitHub and GitLab
+Exec=moonswing.moonlab
+Icon=${SNAP}/share/icons/hicolor/scalable/apps/org.moonswing.Moonlab.svg
+Categories=Development;
+Keywords=github;gitlab;pull request;merge request;review;issues;code;
+StartupWMClass=org.moonswing.Moonlab
+Terminal=false

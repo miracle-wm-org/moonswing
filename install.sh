@@ -254,6 +254,9 @@ $SUDO snap install "$tmp/$snapname" --classic --dangerous || die "snap install f
 # the launcher entry and `moonswing.moonkan` work without it.
 $SUDO snap alias moonswing.moonkan moonkan >/dev/null 2>&1 ||
     warn "could not alias moonkan; run it as moonswing.moonkan."
+# Moonlab, the code dashboard as an app of its own, likewise.
+$SUDO snap alias moonswing.moonlab moonlab >/dev/null 2>&1 ||
+    warn "could not alias moonlab; run it as moonswing.moonlab."
 
 if [ "$MIRACLE_AUTOSTART" = 1 ]; then
     add_miracle_autostart
@@ -288,7 +291,9 @@ cat <<'EOF'
     moonswing
 
 Screen sharing and the lock screen work out of the box. The todo board is
-also an app of its own, Moonkan — in your launcher, or run `moonkan`.
+also an app of its own, Moonkan — in your launcher, or run `moonkan` — and so
+is the code dashboard, Moonlab (`moonlab`), which shares the shell's GitHub
+and GitLab accounts.
 
 To remove:
 

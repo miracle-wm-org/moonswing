@@ -38,11 +38,15 @@ class MoonswingActionButton extends StatelessWidget {
     this.loading = false,
     this.enabled = true,
     this.compact = false,
+    this.icon,
   });
 
   final String label;
   final VoidCallback onTap;
   final bool primary;
+
+  /// A glyph before the label.
+  final MoonswingGlyph? icon;
 
   /// Shows that what the button started is still going, and takes no click.
   final bool loading;
@@ -161,10 +165,14 @@ class MoonswingTextField extends StatelessWidget {
     this.maxLines = 1,
     this.minLines,
     this.inputFormatters,
+    this.obscureText = false,
   });
 
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
+
+  /// Whether what is typed is hidden — a token or a password. One line.
+  final bool obscureText;
   final FocusNode? focusNode;
   final String? hint;
   final ValueChanged<String>? onSubmitted;
@@ -367,9 +375,12 @@ class MoonswingSearchField extends StatelessWidget {
 
 /// The one way a client shows that something is in flight.
 class MoonswingLoadingIndicator extends StatelessWidget {
-  const MoonswingLoadingIndicator({super.key, this.size = 16});
+  const MoonswingLoadingIndicator({super.key, this.size = 16, this.color});
 
   final double size;
+
+  /// The arc's colour. Null is the host's muted foreground.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) =>

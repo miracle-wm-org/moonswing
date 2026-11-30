@@ -10,10 +10,10 @@ import 'package:moonswing/accounts/accounts_scope.dart';
 import 'package:moonswing/caldav/caldav_account_store.dart';
 import 'package:moonswing/config.dart';
 import 'package:moonswing/emoji/emoji_clipboard.dart' show kClipboardPackage;
-import 'package:moonswing/github/github_account_store.dart';
-import 'package:moonswing/github/github_api.dart';
+import 'package:moonswing_accounts/github_account_store.dart';
+import 'package:moonswing_accounts/github_api.dart';
 import 'package:moonswing/github/github_link_store.dart';
-import 'package:moonswing/github/github_token_store.dart';
+import 'package:moonswing_accounts/github_token_store.dart';
 import 'package:moonswing/icons/shell_glyph.dart';
 import 'package:moonswing/shell_host.dart';
 import 'package:moonswing/icons/shell_icon.dart';
@@ -34,7 +34,7 @@ import 'package:moonkan/todo/todo_board.dart';
 import 'package:moonkan/todo/todo_standup_panel.dart';
 import 'package:moonkan/todo/todo_store.dart';
 
-import 'github_fakes.dart';
+import 'package:moonswing_accounts/testing.dart';
 import 'glyph_finder.dart';
 
 TodoItem _item(

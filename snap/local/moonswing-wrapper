@@ -172,7 +172,7 @@ if [ "$(cat "$stamp" 2>/dev/null || true)" != "${SNAP_REVISION:-unknown}" ]; the
 fi
 
 # The staged image loaders, not the host's: see snap/local/pixbuf-env, which
-# Moonkan's launcher sources too.
+# Moonkan's and Moonlab's launchers source too.
 . "$SNAP/bin/moonswing-pixbuf-env"
 
 # libasound must be the host's wherever the host has one: it loads the host's

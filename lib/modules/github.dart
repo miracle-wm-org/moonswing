@@ -14,9 +14,9 @@ import 'package:moonswing/accounts/accounts_scope.dart';
 import 'package:moonswing/accounts/brand_marks.dart';
 import 'package:moonswing/bar_button.dart';
 import 'package:moonswing/config.dart';
-import 'package:moonswing/github/github_api.dart';
-import 'package:moonswing/github/github_config.dart';
-import 'package:moonswing/github/github_store.dart';
+import 'package:moonswing_accounts/github_api.dart';
+import 'package:moonlab/github/github_config.dart';
+import 'package:moonlab/github/github_store.dart';
 import 'package:moonswing/hover_region.dart';
 import 'package:moonswing/icons/shell_glyph.dart';
 import 'package:moonswing/icons/shell_icon.dart';
@@ -31,7 +31,7 @@ import 'package:moonswing/shell_text_root.dart';
 import 'package:moonswing/theme/theme_provider.dart';
 import 'package:moonswing/theme/tokens.dart';
 
-export 'package:moonswing/github/github_config.dart' show GithubConfig;
+export 'package:moonlab/github/github_config.dart' show GithubConfig;
 
 /// The width of the popup. Fixed, like the app directory's: the rows hold two
 /// lines of text that must wrap somewhere the card does not choose per item.

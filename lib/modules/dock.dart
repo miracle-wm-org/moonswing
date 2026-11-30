@@ -9,7 +9,7 @@ import 'package:moonswing/bar_module_drag.dart'
 import 'package:moonswing/bar_button.dart';
 import 'package:moonswing/app_info.dart';
 import 'package:moonswing/desktop/desktop_menu.dart';
-import 'package:moonswing/config_reader.dart';
+import 'package:moonswing_host/config_reader.dart';
 import 'package:moonswing/config_store.dart';
 import 'package:moonswing/context_menus.dart' show ModuleMenuScope;
 import 'package:moonswing/modules/app_directory.dart';

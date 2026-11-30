@@ -104,15 +104,17 @@ jobs:
       - name: Report Flutter version
         run: flutter --version
 
-      # The shell, the standalone todo board (`moonkan`, which the shell also
-      # embeds), and the two packages they share — CalDAV, and the host
-      # interface a client is drawn through — each resolved so its own
-      # analysis and tests can run.
+      # The shell, the standalone todo board (`moonkan`) and code dashboard
+      # (`moonlab`), both of which the shell also embeds, and the packages they
+      # share — CalDAV, the accounts, and the host interface a client is drawn
+      # through — each resolved so its own analysis and tests can run.
       - name: Install dependencies
         run: |
           flutter pub get
           (cd moonkan && flutter pub get)
+          (cd moonlab && flutter pub get)
           (cd packages/caldav && dart pub get)
+          (cd packages/moonswing_accounts && flutter pub get)
           (cd packages/moonswing_host && flutter pub get)
 
       # This is what turns an upstream rename of a private windowing API into a
@@ -131,10 +133,13 @@ jobs:
         run: |
           flutter test
           (cd moonkan && flutter test)
+          (cd moonlab && flutter test)
           (cd packages/caldav && dart test)
+          (cd packages/moonswing_accounts && flutter test)
           (cd packages/moonswing_host && flutter test)
 
       - name: Build
         run: |
           flutter build linux --release
           (cd moonkan && flutter build linux --release)
+          (cd moonlab && flutter build linux --release)

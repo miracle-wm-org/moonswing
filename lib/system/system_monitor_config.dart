@@ -1,4 +1,4 @@
-import 'package:moonswing/config_reader.dart';
+import 'package:moonswing_host/config_reader.dart';
 import 'package:moonswing/system/process_reader.dart';
 
 /// Everything under `[modules.system_monitor]`.

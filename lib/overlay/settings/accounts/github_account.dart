@@ -9,7 +9,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:moonswing/accounts/brand_marks.dart';
 import 'package:moonswing/emoji/emoji_clipboard.dart';
-import 'package:moonswing/github/github_account_store.dart';
+import 'package:moonswing_accounts/github_account_store.dart';
 import 'package:moonswing/hover_region.dart';
 import 'package:moonswing/icons/shell_glyph.dart';
 import 'package:moonswing/icons/shell_icon.dart';

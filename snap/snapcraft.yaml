@@ -17,6 +17,11 @@ description: |
   `moonswing.moonkan` (with a launcher entry). It reads and writes the same
   board as the shell's Kanban tab.
 
+  Moonlab, the status of all of your code across GitHub and GitLab — the
+  shell's Code tab as an app of its own — comes with it as `moonswing.moonlab`
+  (with a launcher entry and its own icon). It shares the shell's accounts:
+  sign in once, in either, and both are signed in.
+
   One thing a snap cannot install for you: the PAM service file.
   `/etc/pam.d/moonswing` needs root, so the lock screen falls back to the
   system `login` service — it still authenticates.
@@ -79,6 +84,17 @@ apps:
       # host_environment.dart.
       LD_LIBRARY_PATH: $SNAP/moonkan/lib:$SNAP/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH
 
+  # `moonswing.moonlab`: the code dashboard as an app of its own (moonlab/),
+  # over the same GitHub and GitLab accounts as the shell's Code tab — the
+  # token files in ~/.local/state/moonswing, which a classic snap shares with
+  # the shell since both run with the user's own HOME. Its bundle is in
+  # moonlab/ for Moonkan's reason, and its environment is Moonkan's.
+  moonlab:
+    command: bin/moonlab
+    desktop: share/applications/moonlab.desktop
+    environment:
+      LD_LIBRARY_PATH: $SNAP/moonlab/lib:$SNAP/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH
+
 parts:
   moonswing:
     plugin: flutter
@@ -111,7 +127,12 @@ parts:
              "${CRAFT_PART_SRC}/moonkan/.dart_tool" \
              "${CRAFT_PART_SRC}/moonkan/linux/flutter/ephemeral" \
              "${CRAFT_PART_SRC}/moonkan/.flutter-plugins-dependencies" \
+             "${CRAFT_PART_SRC}/moonlab/build" \
+             "${CRAFT_PART_SRC}/moonlab/.dart_tool" \
+             "${CRAFT_PART_SRC}/moonlab/linux/flutter/ephemeral" \
+             "${CRAFT_PART_SRC}/moonlab/.flutter-plugins-dependencies" \
              "${CRAFT_PART_SRC}/packages/caldav/.dart_tool" \
+             "${CRAFT_PART_SRC}/packages/moonswing_accounts/.dart_tool" \
              "${CRAFT_PART_SRC}/packages/moonswing_host/.dart_tool"
     override-build: |
       # An explicit list, not a wildcard: flutter-distro lives under
@@ -126,7 +147,12 @@ parts:
              "${CRAFT_PART_BUILD}/moonkan/.dart_tool" \
              "${CRAFT_PART_BUILD}/moonkan/linux/flutter/ephemeral" \
              "${CRAFT_PART_BUILD}/moonkan/.flutter-plugins-dependencies" \
+             "${CRAFT_PART_BUILD}/moonlab/build" \
+             "${CRAFT_PART_BUILD}/moonlab/.dart_tool" \
+             "${CRAFT_PART_BUILD}/moonlab/linux/flutter/ephemeral" \
+             "${CRAFT_PART_BUILD}/moonlab/.flutter-plugins-dependencies" \
              "${CRAFT_PART_BUILD}/packages/caldav/.dart_tool" \
+             "${CRAFT_PART_BUILD}/packages/moonswing_accounts/.dart_tool" \
              "${CRAFT_PART_BUILD}/packages/moonswing_host/.dart_tool"
       if [ ! -d "${CRAFT_PART_BUILD}/flutter-distro" ]; then
         # Full clone (not --depth 1): Flutter derives its SDK version from
@@ -167,6 +193,16 @@ parts:
       mkdir -p "${CRAFT_PART_INSTALL}/moonkan"
       cp -r "${CRAFT_PART_BUILD}/moonkan/build/linux/x64/release/bundle/." \
         "${CRAFT_PART_INSTALL}/moonkan/"
+      # Moonlab (the `moonlab` app below), the same way and into moonlab/, plus
+      # its icon where the desktop entry's ${SNAP}-relative Icon= finds it.
+      (cd "${CRAFT_PART_BUILD}/moonlab" && flutter pub get && \
+        flutter build linux --release)
+      mkdir -p "${CRAFT_PART_INSTALL}/moonlab"
+      cp -r "${CRAFT_PART_BUILD}/moonlab/build/linux/x64/release/bundle/." \
+        "${CRAFT_PART_INSTALL}/moonlab/"
+      install -D -m 644 \
+        "${CRAFT_PART_BUILD}/moonlab/linux/icons/org.moonswing.Moonlab.svg" \
+        "${CRAFT_PART_INSTALL}/share/icons/hicolor/scalable/apps/org.moonswing.Moonlab.svg"
     build-packages:
       - libgtk-3-dev
       - libgtk-layer-shell-dev
@@ -312,17 +348,19 @@ parts:
   # desktop entry, share/) — nothing may land at the snap root. portal-setup is
   # the machine-wide half of the portal registration, shared by the install,
   # post-refresh and remove hooks (which snapcraft picks up from snap/hooks/ on
-  # its own, so they need no part here). pixbuf-env is sourced by both
-  # launchers.
+  # its own, so they need no part here). pixbuf-env is sourced by every
+  # launcher.
   launcher:
     plugin: dump
     source: snap/local
     organize:
       moonswing-wrapper: bin/moonswing
       moonkan-wrapper: bin/moonkan
+      moonlab-wrapper: bin/moonlab
       pixbuf-env: bin/moonswing-pixbuf-env
       portal-setup: bin/moonswing-portal-setup
       moonkan.desktop: share/applications/moonkan.desktop
+      moonlab.desktop: share/applications/moonlab.desktop
 
   # Resolved by shippedDataFile() in lib/config.dart, which looks under
   # /snap/<name>/current — not $SNAP, whose revisioned path would go dead in the

@@ -10,8 +10,8 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:moonswing/accounts/brand_marks.dart';
-import 'package:moonswing/gitlab/gitlab_account_store.dart';
-import 'package:moonswing/gitlab/gitlab_api.dart';
+import 'package:moonswing_accounts/gitlab_account_store.dart';
+import 'package:moonswing_accounts/gitlab_api.dart';
 import 'package:moonswing/icons/shell_glyph.dart';
 import 'package:moonswing/overlay/settings/accounts/account_card.dart';
 import 'package:moonswing/overlay/settings/controls.dart';

@@ -61,8 +61,8 @@ import 'package:moonswing/modules/workspaces.dart';
 import 'package:moonswing/emoji/emoji_clipboard.dart';
 import 'package:moonswing/emoji/emoji_controller.dart';
 import 'package:moonswing/emoji/emoji_picker_overlay.dart';
-import 'package:moonswing/github/github_account_store.dart';
-import 'package:moonswing/gitlab/gitlab_account_store.dart';
+import 'package:moonswing_accounts/github_account_store.dart';
+import 'package:moonswing_accounts/gitlab_account_store.dart';
 import 'package:moonswing/code/code_service.dart';
 import 'package:moonswing/google/google_service.dart';
 import 'package:moonswing/news/news_service.dart';
@@ -372,9 +372,13 @@ void _startShellServices({
   });
   // The GitHub account, likewise: a file read and no network until a consumer
   // takes a lease, so Settings › Accounts opens knowing whether it is linked.
+  // The file is every Moonswing app's (`package:moonswing_accounts`), and is
+  // watched, so a sign-in or sign-out in Moonlab is one here too.
   unawaited(GithubAccountStore.instance.load());
+  unawaited(GithubAccountStore.instance.watch());
   // And GitLab's: the instance and token off disk, nothing on the network.
   unawaited(GitlabAccountStore.instance.load());
+  unawaited(GitlabAccountStore.instance.watch());
   // The overview's Code tab: reads `[code]`, and reads neither forge until
   // the tab is showing.
   startCodeService();

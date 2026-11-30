@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:moonswing/bar_button.dart';
 import 'package:moonswing/config.dart';
-import 'package:moonswing/config_reader.dart';
+import 'package:moonswing_host/config_reader.dart';
 import 'package:moonswing/docked_panel.dart';
 import 'package:moonswing/hover_region.dart';
 import 'package:moonswing/icons/shell_glyph.dart';

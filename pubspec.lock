@@ -415,6 +415,20 @@ packages:
       relative: true
     source: path
     version: "1.0.0+1"
+  moonlab:
+    dependency: "direct main"
+    description:
+      path: moonlab
+      relative: true
+    source: path
+    version: "1.0.0+1"
+  moonswing_accounts:
+    dependency: "direct main"
+    description:
+      path: "packages/moonswing_accounts"
+      relative: true
+    source: path
+    version: "0.1.0"
   moonswing_host:
     dependency: "direct main"
     description:

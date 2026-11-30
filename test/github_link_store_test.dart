@@ -3,13 +3,13 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/github/github_account_store.dart';
-import 'package:moonswing/github/github_api.dart';
+import 'package:moonswing_accounts/github_account_store.dart';
+import 'package:moonswing_accounts/github_api.dart';
 import 'package:moonswing/github/github_link_store.dart';
 import 'package:moonswing/github/github_links.dart';
-import 'package:moonswing/github/github_token_store.dart';
+import 'package:moonswing_accounts/github_token_store.dart';
 
-import 'github_fakes.dart';
+import 'package:moonswing_accounts/testing.dart';
 
 const GithubIssue _issue = GithubIssue(
   number: 12,

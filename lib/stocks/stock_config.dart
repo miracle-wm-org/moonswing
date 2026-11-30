@@ -6,7 +6,7 @@
 
 import 'package:flutter/foundation.dart';
 
-import 'package:moonswing/config_reader.dart';
+import 'package:moonswing_host/config_reader.dart';
 import 'package:moonswing/stocks/stock_quote.dart';
 
 /// What the empty watchlist offers to start with, one click away: the three US

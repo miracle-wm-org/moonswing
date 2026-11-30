@@ -21,8 +21,8 @@ import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
 
-import 'package:moonswing/github/github_account_store.dart';
-import 'package:moonswing/github/github_api.dart';
+import 'package:moonswing_accounts/github_account_store.dart';
+import 'package:moonswing_accounts/github_api.dart';
 import 'package:moonswing/github/github_links.dart';
 
 /// What is known about one link.

@@ -12,6 +12,12 @@ KANDIR  := $(PREFIX)/lib/moonkan
 KANBUNDLE := moonkan/build/linux/x64/release/bundle
 APPSDIR := $(PREFIX)/share/applications
 
+# Moonlab, the code dashboard as an app of its own (moonlab/), over the same
+# GitHub and GitLab accounts as the shell's Code tab.
+LABDIR  := $(PREFIX)/lib/moonlab
+LABBUNDLE := moonlab/build/linux/x64/release/bundle
+ICONDIR := $(PREFIX)/share/icons/hicolor/scalable/apps
+
 PAMDIR  ?= /etc/pam.d
 
 # The portal backend is discovered through XDG_DATA_HOME / XDG_CONFIG_HOME,
@@ -22,8 +28,9 @@ XDG_CONFIG_HOME ?= $(HOME)/.config
 PORTALDIR    := $(XDG_DATA_HOME)/xdg-desktop-portal/portals
 PORTALCONFDIR := $(XDG_CONFIG_HOME)/xdg-desktop-portal
 
-.PHONY: all build build-mcp build-moonkan install install-moonkan install-pam \
-	install-portal uninstall uninstall-moonkan uninstall-pam uninstall-portal clean
+.PHONY: all build build-mcp build-moonkan build-moonlab install install-moonkan \
+	install-moonlab install-pam install-portal uninstall uninstall-moonkan \
+	uninstall-moonlab uninstall-pam uninstall-portal clean
 
 all: build
 
@@ -39,7 +46,10 @@ build-mcp:
 build-moonkan:
 	cd moonkan && flutter build linux --release
 
-install: build build-mcp install-portal install-moonkan
+build-moonlab:
+	cd moonlab && flutter build linux --release
+
+install: build build-mcp install-portal install-moonkan install-moonlab
 	install -d $(BINDIR) $(APPDIR) $(DATADIR)
 	install -m 755 $(BUNDLE)/moonswing $(APPDIR)/moonswing
 	cp -r $(BUNDLE)/lib/. $(APPDIR)/lib/
@@ -69,6 +79,19 @@ install-moonkan: build-moonkan
 	sed 's|@BINDIR@|$(BINDIR)|' moonkan/linux/org.moonswing.Moonkan.desktop.in \
 		> $(APPSDIR)/org.moonswing.Moonkan.desktop
 
+# The code dashboard, its desktop entry, and its icon.
+install-moonlab: build-moonlab
+	install -d $(BINDIR) $(LABDIR) $(APPSDIR) $(ICONDIR)
+	install -m 755 $(LABBUNDLE)/moonlab $(LABDIR)/moonlab
+	cp -r $(LABBUNDLE)/lib/. $(LABDIR)/lib/
+	cp -r $(LABBUNDLE)/data/. $(LABDIR)/data/
+	@printf '#!/bin/sh\nexec "$(LABDIR)/moonlab" "$$@"\n' > $(BINDIR)/moonlab
+	chmod 755 $(BINDIR)/moonlab
+	sed 's|@BINDIR@|$(BINDIR)|' moonlab/linux/org.moonswing.Moonlab.desktop.in \
+		> $(APPSDIR)/org.moonswing.Moonlab.desktop
+	install -m 644 moonlab/linux/icons/org.moonswing.Moonlab.svg \
+		$(ICONDIR)/org.moonswing.Moonlab.svg
+
 # Separate target because it writes outside PREFIX and needs root. Without it
 # the lock screen still works, falling back to the `login` PAM service.
 install-pam:
@@ -95,13 +118,18 @@ install-portal:
 	fi
 	@echo "Run 'systemctl --user restart xdg-desktop-portal' to pick this up."
 
-uninstall: uninstall-portal uninstall-moonkan
+uninstall: uninstall-portal uninstall-moonkan uninstall-moonlab
 	rm -f $(BINDIR)/moonswing $(BINDIR)/moonswing-mcp
 	rm -rf $(APPDIR) $(DATADIR)
 
 uninstall-moonkan:
 	rm -f $(BINDIR)/moonkan $(APPSDIR)/org.moonswing.Moonkan.desktop
 	rm -rf $(KANDIR)
+
+uninstall-moonlab:
+	rm -f $(BINDIR)/moonlab $(APPSDIR)/org.moonswing.Moonlab.desktop \
+		$(ICONDIR)/org.moonswing.Moonlab.svg
+	rm -rf $(LABDIR)
 
 uninstall-pam:
 	rm -f $(PAMDIR)/moonswing
@@ -113,3 +141,4 @@ uninstall-portal:
 clean:
 	flutter clean
 	cd moonkan && flutter clean
+	cd moonlab && flutter clean

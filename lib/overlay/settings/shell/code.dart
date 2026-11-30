@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/code/code_config.dart';
+import 'package:moonlab/code/code_config.dart';
 import 'package:moonswing/config_store.dart';
 import 'package:moonswing/overlay/settings/controls.dart';
 import 'package:moonswing/overlay/settings/settings_catalog.dart';
