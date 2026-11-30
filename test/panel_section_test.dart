@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:moonswing_core/config.dart';
-import 'package:moonswing/main.dart' show PanelMain;
+import 'package:moonswing/panel_main.dart' show PanelMain;
 import 'package:moonswing_core/module.dart';
 import 'package:moonswing_core/panel_background.dart';
 import 'package:moonswing/panel_section.dart';
