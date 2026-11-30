@@ -336,8 +336,11 @@ parts:
       # The shipped themes' own wallpapers (`wallpaper = "wallpaper-forest.jpg"`),
       # resolved by name at run time by lib/theme/theme_wallpaper.dart.
       wallpaper-*.jpg: share/moonswing/
+      # Moonkan's icon, which its desktop entry names by path under $SNAP.
+      moonkan-icon.svg: share/icons/hicolor/scalable/apps/org.moonswing.Moonkan.svg
     stage:
       # CREDITS.md is the rest of assets/; nothing should land at the snap root.
       - share/moonswing/wallpaper.jpg
       - share/moonswing/lock-wallpaper.jpg
       - share/moonswing/wallpaper-*.jpg
+      - share/icons/hicolor/scalable/apps/org.moonswing.Moonkan.svg

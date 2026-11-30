@@ -113,3 +113,15 @@ shapes rather than detail.
 Neither file is installed by `make install`; they are repository and website artwork only.
 `website/scripts/sync.mjs` copies them into the site and rasterises the favicon fallback and
 the social card from them.
+
+## `moonkan-icon.svg`
+
+Moonkan's application icon: three columns of cards under a crescent moon, one
+card lifted mid-drag, in the palette of `moonswing-mark.svg`.
+
+- **Credit:** original work for this repository. No third-party reference, asset or trace.
+- **License:** GPL-3.0, the same as the shell, as the mark's is.
+- **Source:** `tool/moonkan_icon.py` draws it. **Edit the script, not the SVG.**
+
+Installed as `$PREFIX/share/icons/hicolor/scalable/apps/org.moonswing.Moonkan.svg`
+by `make install-moonkan`, and under the same path in the snap.
