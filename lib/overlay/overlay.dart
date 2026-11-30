@@ -42,7 +42,10 @@ import 'package:moonswing/hover_region.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing/segmented_tabs.dart';
 import 'package:moonswing/tab_focus_traversal.dart';
-import 'package:moonswing/todo/todo_board.dart';
+import 'package:moonkan/host/kanban_host.dart';
+import 'package:moonkan/todo/todo_board.dart';
+import 'package:moonswing/kanban/kanban_services.dart';
+import 'package:moonswing/kanban/shell_kanban_host.dart';
 
 /// The panel is a share of the display rather than a fixed box, so it reads the
 /// same on a 1080p laptop and on a 4K desktop. Its shape is the theme's
@@ -63,10 +66,14 @@ const double kOverlayPanelMaxWidth = 1400;
 
 /// The panel's smallest and largest size at the default aspect — the extremes
 /// a tab has to lay out at.
-const Size kOverlayPanelMinSize =
-    Size(kOverlayPanelMinWidth, kOverlayPanelMinWidth / kOverlayPanelAspect);
-const Size kOverlayPanelMaxSize =
-    Size(kOverlayPanelMaxWidth, kOverlayPanelMaxWidth / kOverlayPanelAspect);
+const Size kOverlayPanelMinSize = Size(
+  kOverlayPanelMinWidth,
+  kOverlayPanelMinWidth / kOverlayPanelAspect,
+);
+const Size kOverlayPanelMaxSize = Size(
+  kOverlayPanelMaxWidth,
+  kOverlayPanelMaxWidth / kOverlayPanelAspect,
+);
 
 /// The air between the panel's rim and everything inside it.
 const double kOverlayPanelPadding = 10;
@@ -318,8 +325,10 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             // change, not on every animation frame.
             builder: (context, constraints) {
               final available = constraints.biggest;
-              final size =
-                  overlayPanelSize(available, aspect: theme.overlayAspect);
+              final size = overlayPanelSize(
+                available,
+                aspect: theme.overlayAspect,
+              );
               _maxOffset = Offset(
                 math.max(0.0, (available.width - size.width) / 2),
                 math.max(0.0, (available.height - size.height) / 2),
@@ -715,12 +724,19 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
       case OverviewTab.settings:
         return _buildSettingsBody(theme);
       case OverviewTab.todo:
-        return TodoBoard(
-          // The overview's own: Escape with nothing left on the board to back
-          // out of closes the overview, and a date picker goes as it leaves.
-          closingNotifier: widget.closingNotifier,
-          active: active,
-          onOpenAccounts: () => _openSettingsPage(SettingsRoute.accounts),
+        // The board is the `moonkan` package's, shared with the standalone
+        // app; the shell's host draws it in the shell's theme and controls.
+        return KanbanHostScope(
+          host: const ShellKanbanHost(),
+          child: TodoBoard(
+            // The overview's own: Escape with nothing left on the board to
+            // back out of closes the overview, and a date picker goes as it
+            // leaves.
+            closingNotifier: widget.closingNotifier,
+            active: active,
+            sync: todoCalDavSync,
+            onOpenAccounts: () => _openSettingsPage(SettingsRoute.accounts),
+          ),
         );
       case OverviewTab.code:
         return CodeDashboard(

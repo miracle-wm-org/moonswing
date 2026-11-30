@@ -21,7 +21,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:moonswing/accounts/calendar_event_source.dart';
 import 'package:moonswing/caldav/caldav_account_store.dart';
-import 'package:moonswing/caldav/caldav_client.dart';
+import 'package:caldav/caldav_client.dart';
 import 'package:moonswing/caldav/caldav_config.dart';
 import 'package:moonswing/caldav/caldav_events.dart';
 import 'package:moonswing/google/google_api.dart';

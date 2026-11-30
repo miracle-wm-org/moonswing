@@ -10,7 +10,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:moonswing/todo/todo_model.dart';
+import 'package:moonkan/todo/todo_model.dart';
 
 /// The gap kept between a new note and the panel, the output's edge and
 /// another note.

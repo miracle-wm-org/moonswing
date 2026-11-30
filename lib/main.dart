@@ -72,8 +72,10 @@ import 'package:moonswing/input_trigger/input_trigger_service.dart';
 import 'package:moonswing/input_trigger/input_trigger_store.dart';
 import 'package:moonswing/keybinds/keybind_store.dart';
 import 'package:moonswing/keybinds/shell_keybind_store.dart';
-import 'package:moonswing/todo/todo_caldav_sync.dart';
-import 'package:moonswing/todo/todo_store.dart';
+import 'package:moonkan/host/kanban_host.dart';
+import 'package:moonkan/todo/todo_store.dart';
+import 'package:moonswing/kanban/kanban_services.dart';
+import 'package:moonswing/kanban/shell_kanban_host.dart';
 import 'package:moonswing/scratchpad/scratchpad_store.dart';
 import 'package:moonswing/launcher/app_index.dart';
 import 'package:moonswing/launcher/app_search.dart';
@@ -172,6 +174,9 @@ final bool kExcludeSemantics = () {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
+  // The todo board is the `moonkan` package's, drawn through this host
+  // wherever it is pumped without a scope of its own.
+  KanbanHost.instance = const ShellKanbanHost();
 
   Module.register(workspacesModule);
   Module.register(mediaPlayerModule);
@@ -3487,12 +3492,12 @@ class _PanelMainState extends State<PanelMain> {
     final anchor = widget.panelConfig.anchor;
     final thickness = widget.panelConfig.height.toDouble();
     final joins = widget.joins;
-    final paintsOwnRim = panelPaintsOwnRim(
-      theme,
+    final paintsOwnRim = panelPaintsOwnRim(theme, anchor: anchor, joins: joins);
+    final radius = panelCornerRadius(
       anchor: anchor,
+      theme: theme,
       joins: joins,
     );
-    final radius = panelCornerRadius(anchor: anchor, theme: theme, joins: joins);
     final view = View.maybeOf(context);
 
     return BarScope(

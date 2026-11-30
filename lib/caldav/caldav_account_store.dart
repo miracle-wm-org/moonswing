@@ -23,7 +23,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
-import 'package:moonswing/caldav/caldav_client.dart';
+import 'package:caldav/caldav_client.dart';
+import 'package:moonkan/todo/todo_caldav_sync.dart';
 import 'package:moonswing/native/libc.dart';
 
 /// A CalDAV server, the credentials for it, and the calendars found there.
@@ -107,7 +108,8 @@ class CalDavAccount {
 }
 
 /// The signed-in CalDAV accounts, and the calendars on each.
-class CalDavAccountStore extends ChangeNotifier {
+class CalDavAccountStore extends ChangeNotifier
+    implements TodoTaskListAccounts {
   CalDavAccountStore._({String? directory, http.Client? client})
     : _directory = directory,
       _httpClient = client;
@@ -166,6 +168,7 @@ class CalDavAccountStore extends ChangeNotifier {
   List<CalDavAccount> get accounts => _accounts;
 
   /// Whether any account is signed in.
+  @override
   bool get signedIn => _accounts.isNotEmpty;
 
   /// The account with [id], or null.
@@ -177,6 +180,7 @@ class CalDavAccountStore extends ChangeNotifier {
   }
 
   /// Every task list on every account, the first account's first.
+  @override
   List<CalDavCollection> get taskLists => [
     for (final a in _accounts) ...a.taskLists,
   ];
@@ -185,6 +189,12 @@ class CalDavAccountStore extends ChangeNotifier {
   List<CalDavCollection> get eventCalendars => [
     for (final a in _accounts) ...a.eventCalendars,
   ];
+
+  @override
+  List<String> get accountLabels => [for (final a in _accounts) a.label];
+
+  @override
+  String? accountLabelOf(Uri collection) => accountOf(collection)?.label;
 
   /// The account [collection] was found on: the one listing it, else the one
   /// on the same server, else — with only one account — that one.
@@ -209,6 +219,7 @@ class CalDavAccountStore extends ChangeNotifier {
   bool get loaded => _loaded;
 
   /// A sign-in is under way, or any account is being refreshed.
+  @override
   bool get busy => _busy || _refreshing.isNotEmpty;
 
   /// A [signIn] is waiting on the server, and [cancelSignIn] would stop it.
@@ -232,6 +243,7 @@ class CalDavAccountStore extends ChangeNotifier {
 
   /// Every account's refresh error, each named by its account when there is
   /// more than one. Empty when every account answered.
+  @override
   String get refreshError => [
     for (final a in _accounts)
       if (_errors[a.id] case final e?)
@@ -262,12 +274,14 @@ class CalDavAccountStore extends ChangeNotifier {
   );
 
   /// A client for the account [collection] is on, or null when none is.
+  @override
   CalDavClient? clientForCollection(Uri collection) {
     final a = accountOf(collection);
     return a == null ? null : clientFor(a);
   }
 
   /// Reads the saved accounts, once.
+  @override
   Future<void> load() => _loading ??= _load();
 
   /// Removes the file the todo board's old WebDAV backup servers kept their
@@ -445,6 +459,7 @@ class CalDavAccountStore extends ChangeNotifier {
       Future.wait([for (final a in _accounts) refresh(a.id)]);
 
   /// Asks for the task lists again: every account's.
+  @override
   Future<void> refreshTaskLists() => refreshAll();
 
   /// Trusts the certificate with [fingerprint] for the account with [id] —

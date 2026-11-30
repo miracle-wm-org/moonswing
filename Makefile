@@ -6,6 +6,12 @@ DATADIR := $(PREFIX)/share/moonswing
 BUNDLE  := build/linux/x64/release/bundle
 MCPBUNDLE := build/mcp/bundle
 
+# Moonkan, the todo board as an app of its own (moonkan/), over the same
+# database as the shell's Kanban tab.
+KANDIR  := $(PREFIX)/lib/moonkan
+KANBUNDLE := moonkan/build/linux/x64/release/bundle
+APPSDIR := $(PREFIX)/share/applications
+
 PAMDIR  ?= /etc/pam.d
 
 # The portal backend is discovered through XDG_DATA_HOME / XDG_CONFIG_HOME,
@@ -16,8 +22,8 @@ XDG_CONFIG_HOME ?= $(HOME)/.config
 PORTALDIR    := $(XDG_DATA_HOME)/xdg-desktop-portal/portals
 PORTALCONFDIR := $(XDG_CONFIG_HOME)/xdg-desktop-portal
 
-.PHONY: all build build-mcp install install-pam install-portal uninstall uninstall-pam \
-	uninstall-portal clean
+.PHONY: all build build-mcp build-moonkan install install-moonkan install-pam \
+	install-portal uninstall uninstall-moonkan uninstall-pam uninstall-portal clean
 
 all: build
 
@@ -30,7 +36,10 @@ build:
 build-mcp:
 	dart build cli -t bin/moonswing_mcp.dart -o build/mcp
 
-install: build build-mcp install-portal
+build-moonkan:
+	cd moonkan && flutter build linux --release
+
+install: build build-mcp install-portal install-moonkan
 	install -d $(BINDIR) $(APPDIR) $(DATADIR)
 	install -m 755 $(BUNDLE)/moonswing $(APPDIR)/moonswing
 	cp -r $(BUNDLE)/lib/. $(APPDIR)/lib/
@@ -48,6 +57,17 @@ install: build build-mcp install-portal
 	chmod 755 $(BINDIR)/moonswing-mcp
 	@echo "Installed to $(PREFIX). Make sure $(BINDIR) is in your PATH."
 	@echo "For the lock screen, also run: sudo make install-pam"
+
+# The standalone board, and a desktop entry so a launcher finds it.
+install-moonkan: build-moonkan
+	install -d $(BINDIR) $(KANDIR) $(APPSDIR)
+	install -m 755 $(KANBUNDLE)/moonkan $(KANDIR)/moonkan
+	cp -r $(KANBUNDLE)/lib/. $(KANDIR)/lib/
+	cp -r $(KANBUNDLE)/data/. $(KANDIR)/data/
+	@printf '#!/bin/sh\nexec "$(KANDIR)/moonkan" "$$@"\n' > $(BINDIR)/moonkan
+	chmod 755 $(BINDIR)/moonkan
+	sed 's|@BINDIR@|$(BINDIR)|' moonkan/linux/org.moonswing.Moonkan.desktop.in \
+		> $(APPSDIR)/org.moonswing.Moonkan.desktop
 
 # Separate target because it writes outside PREFIX and needs root. Without it
 # the lock screen still works, falling back to the `login` PAM service.
@@ -75,9 +95,13 @@ install-portal:
 	fi
 	@echo "Run 'systemctl --user restart xdg-desktop-portal' to pick this up."
 
-uninstall: uninstall-portal
+uninstall: uninstall-portal uninstall-moonkan
 	rm -f $(BINDIR)/moonswing $(BINDIR)/moonswing-mcp
 	rm -rf $(APPDIR) $(DATADIR)
+
+uninstall-moonkan:
+	rm -f $(BINDIR)/moonkan $(APPSDIR)/org.moonswing.Moonkan.desktop
+	rm -rf $(KANDIR)
 
 uninstall-pam:
 	rm -f $(PAMDIR)/moonswing
@@ -88,3 +112,4 @@ uninstall-portal:
 
 clean:
 	flutter clean
+	cd moonkan && flutter clean

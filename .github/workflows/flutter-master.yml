@@ -104,8 +104,14 @@ jobs:
       - name: Report Flutter version
         run: flutter --version
 
+      # The shell, the standalone todo board (`moonkan`, which the shell also
+      # embeds) and the CalDAV package both use — each its own package, each
+      # resolved so its own analysis and tests can run.
       - name: Install dependencies
-        run: flutter pub get
+        run: |
+          flutter pub get
+          (cd moonkan && flutter pub get)
+          (cd packages/caldav && dart pub get)
 
       # This is what turns an upstream rename of a private windowing API into a
       # precise analyzer error instead of a compiler dump ten minutes later.
@@ -120,7 +126,12 @@ jobs:
         run: flutter analyze --fatal-warnings --no-fatal-infos
 
       - name: Test
-        run: flutter test
+        run: |
+          flutter test
+          (cd moonkan && flutter test)
+          (cd packages/caldav && dart test)
 
       - name: Build
-        run: flutter build linux --release
+        run: |
+          flutter build linux --release
+          (cd moonkan && flutter build linux --release)

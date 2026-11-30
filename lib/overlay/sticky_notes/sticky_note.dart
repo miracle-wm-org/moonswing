@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:moonswing/editable_text_mouse.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing/theme/tokens.dart';
-import 'package:moonswing/todo/todo_model.dart';
+import 'package:moonkan/todo/todo_model.dart';
 
 /// The paper a [StickyColor] names.
 ///

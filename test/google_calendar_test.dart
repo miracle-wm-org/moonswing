@@ -8,8 +8,8 @@ import 'package:moonswing/google/google_api.dart';
 import 'package:moonswing/google/google_calendar_store.dart';
 import 'package:moonswing/google/google_config.dart';
 import 'package:moonswing/google/google_todo_sync.dart';
-import 'package:moonswing/todo/todo_model.dart';
-import 'package:moonswing/todo/todo_store.dart';
+import 'package:moonkan/todo/todo_model.dart';
+import 'package:moonkan/todo/todo_store.dart';
 
 import 'google_fakes.dart';
 

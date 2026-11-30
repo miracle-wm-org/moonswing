@@ -17,7 +17,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:moonswing/accounts/brand_marks.dart';
 import 'package:moonswing/caldav/caldav_account_store.dart';
-import 'package:moonswing/caldav/caldav_client.dart';
+import 'package:caldav/caldav_client.dart';
 import 'package:moonswing/icons/shell_glyph.dart';
 import 'package:moonswing/overlay/settings/accounts/account_card.dart';
 import 'package:moonswing/overlay/settings/controls.dart';

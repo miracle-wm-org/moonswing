@@ -20,7 +20,7 @@
 //
 // Flutter-free, for `test/caldav_events_test.dart`.
 
-import 'package:moonswing/caldav/ical.dart';
+import 'package:caldav/ical.dart';
 import 'package:moonswing/google/google_api.dart';
 
 /// Turns a wall-clock time in the zone named [tzid] into local time, or null

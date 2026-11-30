@@ -34,8 +34,8 @@ import 'package:moonswing/quick_panel/audio_devices_store.dart';
 import 'package:moonswing/screencast/capture_host.dart';
 import 'package:moonswing/theme/theme_store.dart';
 import 'package:moonswing/timers/timer_store.dart';
-import 'package:moonswing/todo/todo_model.dart';
-import 'package:moonswing/todo/todo_store.dart';
+import 'package:moonkan/todo/todo_model.dart';
+import 'package:moonkan/todo/todo_store.dart';
 
 /// How long a volume request waits for PulseAudio to report the default
 /// device, from a cold lease.

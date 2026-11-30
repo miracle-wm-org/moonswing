@@ -1,0 +1,20 @@
+name: caldav
+description: "CalDAV and iCalendar for Moonswing: the shell's calendar and the moonkan todo board's task-list sync."
+publish_to: "none"
+version: 0.0.1
+
+environment:
+  sdk: ^3.11.4
+
+# Flutter-free on purpose: nothing here draws, and the shell, moonkan and their
+# tests all reach it.
+dependencies:
+  # SHA-256 for a pinned server certificate's fingerprint.
+  crypto: ^3.0.6
+  http: ^1.2.0
+  # The multistatus answers.
+  xml: ^6.5.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0

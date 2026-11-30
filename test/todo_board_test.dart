@@ -9,12 +9,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:moonswing/accounts/accounts_scope.dart';
 import 'package:moonswing/caldav/caldav_account_store.dart';
 import 'package:moonswing/config.dart';
-import 'package:moonswing/emoji/emoji_clipboard.dart';
+import 'package:moonswing/emoji/emoji_clipboard.dart' show kClipboardPackage;
 import 'package:moonswing/github/github_account_store.dart';
 import 'package:moonswing/github/github_api.dart';
 import 'package:moonswing/github/github_link_store.dart';
 import 'package:moonswing/github/github_token_store.dart';
 import 'package:moonswing/icons/shell_glyph.dart';
+import 'package:moonswing/kanban/shell_kanban_host.dart';
 import 'package:moonswing/icons/shell_icon.dart';
 import 'package:moonswing/modules/todo.dart';
 import 'package:moonswing/overlay/settings/controls.dart';
@@ -23,14 +24,15 @@ import 'package:moonswing/popup.dart';
 import 'package:moonswing/popup_coordinator.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing/theme/theme_config.dart';
-import 'package:moonswing/todo/todo_backup_panel.dart';
-import 'package:moonswing/todo/todo_caldav_sync.dart';
-import 'package:moonswing/todo/todo_checklist.dart';
-import 'package:moonswing/todo/todo_database.dart';
-import 'package:moonswing/todo/todo_model.dart';
-import 'package:moonswing/todo/todo_board.dart';
-import 'package:moonswing/todo/todo_standup_panel.dart';
-import 'package:moonswing/todo/todo_store.dart';
+import 'package:moonkan/host/kanban_host.dart';
+import 'package:moonkan/todo/todo_backup_panel.dart';
+import 'package:moonkan/todo/todo_caldav_sync.dart';
+import 'package:moonkan/todo/todo_checklist.dart';
+import 'package:moonkan/todo/todo_database.dart';
+import 'package:moonkan/todo/todo_model.dart';
+import 'package:moonkan/todo/todo_board.dart';
+import 'package:moonkan/todo/todo_standup_panel.dart';
+import 'package:moonkan/todo/todo_store.dart';
 
 import 'github_fakes.dart';
 import 'glyph_finder.dart';
@@ -101,6 +103,9 @@ Widget _maybeScoped(TransientHandle? board, Widget child) =>
     board == null ? child : TransientScope(handle: board, child: child);
 
 void main() {
+  // The board as the shell embeds it: the shell's theme, controls and icons.
+  setUpAll(() => KanbanHost.instance = const ShellKanbanHost());
+
   late ValueNotifier<bool> closing;
   late DateTime now;
 
@@ -123,7 +128,7 @@ void main() {
     VoidCallback? onOpenAccounts,
     ValueChanged<TodoCalDavSync>? withSync,
     GithubLinkStore? githubLinks,
-    Future<ClipboardResult> Function(String text)? copy,
+    Future<KanbanCopyResult> Function(String text)? copy,
     TransientHandle? board,
     bool active = true,
   }) async {
@@ -170,7 +175,7 @@ void main() {
                 sync: sync,
                 onOpenAccounts: onOpenAccounts ?? () {},
                 onOpenLink: onOpenLink ?? (_) {},
-                copy: copy ?? (_) async => ClipboardResult.copied,
+                copy: copy ?? (_) async => KanbanCopyResult.copied,
               ),
             ),
           ),
@@ -229,12 +234,21 @@ void main() {
     expect(icons, containsAll([const Color(0xFFFF0000), theme.accent]));
 
     expect(
-      calendarCardColor(meeting('m', '#ff0000'), theme),
+      calendarCardColor(meeting('m', '#ff0000'), kanbanStyleOf(theme)),
       const Color(0xFFFF0000),
     );
-    expect(calendarCardColor(meeting('n', null), theme), theme.accent);
-    expect(calendarCardColor(meeting('x', 'nonsense'), theme), theme.accent);
-    expect(calendarCardColor(_item('a', TodoColumn.todo), theme), isNull);
+    expect(
+      calendarCardColor(meeting('n', null), kanbanStyleOf(theme)),
+      theme.accent,
+    );
+    expect(
+      calendarCardColor(meeting('x', 'nonsense'), kanbanStyleOf(theme)),
+      theme.accent,
+    );
+    expect(
+      calendarCardColor(_item('a', TodoColumn.todo), kanbanStyleOf(theme)),
+      isNull,
+    );
   });
 
   testWidgets('the add button creates an item in its own column', (
@@ -1021,7 +1035,7 @@ void main() {
       ],
       copy: (text) async {
         copied.add(text);
-        return ClipboardResult.copied;
+        return KanbanCopyResult.copied;
       },
     );
     await rightClick(tester, find.text('Ship it'));
@@ -1054,7 +1068,7 @@ void main() {
       [_item('a', TodoColumn.inbox), _item('b', TodoColumn.inProgress)],
       copy: (text) async {
         copied.add(text);
-        return ClipboardResult.copied;
+        return KanbanCopyResult.copied;
       },
     );
     await rightClick(tester, find.text('Card a'));
@@ -1081,7 +1095,7 @@ void main() {
       [_item('a', TodoColumn.inbox).copyWith(body: '  ')],
       copy: (text) async {
         copied.add(text);
-        return ClipboardResult.copied;
+        return KanbanCopyResult.copied;
       },
     );
     await rightClick(tester, find.text('Card a'));
@@ -1095,7 +1109,7 @@ void main() {
   ) async {
     await pump(tester, [
       _item('a', TodoColumn.inbox),
-    ], copy: (_) async => ClipboardResult.unavailable);
+    ], copy: (_) async => KanbanCopyResult.unavailable);
     await rightClick(tester, find.text('Card a'));
     await tester.tap(find.text('Copy title'));
     await tester.pumpAndSettle();
@@ -1243,7 +1257,7 @@ void main() {
     );
     addTearDown(store.dispose);
     final copied = <String>[];
-    var result = ClipboardResult.copied;
+    var result = KanbanCopyResult.copied;
     final opened = <String>[];
     await tester.pumpWidget(
       ThemeScope(
@@ -1320,7 +1334,7 @@ void main() {
     expect(find.textContaining('wl-clipboard'), findsNothing);
 
     // A copy that fails says why.
-    result = ClipboardResult.unavailable;
+    result = KanbanCopyResult.unavailable;
     await sendCtrl(tester, LogicalKeyboardKey.keyC);
     expect(find.text('Install wl-clipboard to copy it.'), findsOneWidget);
   });

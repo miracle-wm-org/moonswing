@@ -156,6 +156,20 @@ claude mcp add --scope user moonswing -- moonswing-mcp
 Setup for Claude Code, Codex, the OpenAI Agents SDK, LM Studio, Ollama, Open WebUI and
 others is on the [AI agents page](https://miracle-wm-org.github.io/moonswing/start/agents/).
 
+## Moonkan, the todo board on its own
+
+The overview's Kanban board is also an app of its own, [`moonkan/`](moonkan/): the same
+code and the same cards (`~/.local/share/moonswing/notes.db`), in a window, with or
+without the shell running. `make install` installs it beside the shell, or on its own:
+
+```sh
+make install-moonkan
+```
+
+The shell imports the board from that package; see
+[the website](https://miracle-wm-org.github.io/moonswing/start/moonkan/) for what the two
+share.
+
 ## Running in development
 
 ```sh
