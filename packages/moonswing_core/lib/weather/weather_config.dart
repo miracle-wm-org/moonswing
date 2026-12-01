@@ -1,7 +1,7 @@
 // `[modules.weather]`, as a typed object.
 //
 // Beside the store rather than in `modules/weather.dart` for the reason
-// `lib/system/system_monitor_config.dart` sits beside its sampler: two surfaces
+// `moonmonitor/lib/system/system_monitor_config.dart` sits beside its sampler: two surfaces
 // read these settings, and neither is the bar module. The module file re-exports
 // it, so importers are unaffected.
 

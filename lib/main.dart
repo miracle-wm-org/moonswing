@@ -143,7 +143,7 @@ import 'package:moonswing/desktop/widgets/stocks_widget.dart';
 import 'package:moonswing/desktop/widgets/tux_widget.dart';
 import 'package:moonswing/desktop/widgets/weather_widget.dart';
 import 'package:moonswing/overlay/overlay.dart';
-import 'package:moonswing/system/system_stats_store.dart';
+import 'package:moonswing/system/system_service.dart';
 import 'package:moonswing_core/theme/theme_provider.dart';
 import 'package:moonswing_core/theme/theme_store.dart';
 import 'package:moonswing_core/theme/theme_transition.dart';

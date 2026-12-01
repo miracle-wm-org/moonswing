@@ -19,6 +19,11 @@ LABDIR  := $(PREFIX)/lib/moonlab
 LABBUNDLE := moonlab/build/linux/x64/release/bundle
 ICONDIR := $(PREFIX)/share/icons/hicolor/scalable/apps
 
+# Moonmonitor, the system monitor as an app of its own (moonmonitor/), over
+# the same [modules.system_monitor] as the shell's Monitor tab.
+MONDIR  := $(PREFIX)/lib/moonmonitor
+MONBUNDLE := moonmonitor/build/linux/x64/release/bundle
+
 # Moonsettings, every setting as an app of its own (moonsettings/), over the
 # same files as the shell's Settings tab.
 SETDIR  := $(PREFIX)/lib/moonsettings
@@ -34,9 +39,10 @@ XDG_CONFIG_HOME ?= $(HOME)/.config
 PORTALDIR    := $(XDG_DATA_HOME)/xdg-desktop-portal/portals
 PORTALCONFDIR := $(XDG_CONFIG_HOME)/xdg-desktop-portal
 
-.PHONY: all build build-mcp build-moonkan build-moonlab build-moonsettings \
-	install install-moonkan install-moonlab install-moonsettings install-pam \
-	install-portal uninstall uninstall-moonkan uninstall-moonlab \
+.PHONY: all build build-mcp build-moonkan build-moonlab build-moonmonitor \
+	build-moonsettings install install-moonkan install-moonlab \
+	install-moonmonitor install-moonsettings install-pam install-portal \
+	uninstall uninstall-moonkan uninstall-moonlab uninstall-moonmonitor \
 	uninstall-moonsettings uninstall-pam uninstall-portal clean
 
 all: build
@@ -56,11 +62,14 @@ build-moonkan:
 build-moonlab:
 	cd moonlab && flutter build linux --release
 
+build-moonmonitor:
+	cd moonmonitor && flutter build linux --release
+
 build-moonsettings:
 	cd moonsettings && flutter build linux --release
 
 install: build build-mcp install-portal install-moonkan install-moonlab \
-		install-moonsettings
+		install-moonmonitor install-moonsettings
 	install -d $(BINDIR) $(APPDIR) $(DATADIR)
 	install -m 755 $(BUNDLE)/moonswing $(APPDIR)/moonswing
 	cp -r $(BUNDLE)/lib/. $(APPDIR)/lib/
@@ -104,6 +113,19 @@ install-moonlab: build-moonlab
 	install -m 644 moonlab/linux/icons/org.moonswing.Moonlab.svg \
 		$(ICONDIR)/org.moonswing.Moonlab.svg
 
+# The system monitor, its desktop entry, and its icon.
+install-moonmonitor: build-moonmonitor
+	install -d $(BINDIR) $(MONDIR) $(APPSDIR) $(ICONDIR)
+	install -m 755 $(MONBUNDLE)/moonmonitor $(MONDIR)/moonmonitor
+	cp -r $(MONBUNDLE)/lib/. $(MONDIR)/lib/
+	cp -r $(MONBUNDLE)/data/. $(MONDIR)/data/
+	@printf '#!/bin/sh\nexec "$(MONDIR)/moonmonitor" "$$@"\n' > $(BINDIR)/moonmonitor
+	chmod 755 $(BINDIR)/moonmonitor
+	sed 's|@BINDIR@|$(BINDIR)|' moonmonitor/linux/org.moonswing.Moonmonitor.desktop.in \
+		> $(APPSDIR)/org.moonswing.Moonmonitor.desktop
+	install -m 644 moonmonitor/linux/icons/org.moonswing.Moonmonitor.svg \
+		$(ICONDIR)/org.moonswing.Moonmonitor.svg
+
 # The settings app, its desktop entry, and its icon.
 install-moonsettings: build-moonsettings
 	install -d $(BINDIR) $(SETDIR) $(APPSDIR) $(ICONDIR)
@@ -144,7 +166,7 @@ install-portal:
 	@echo "Run 'systemctl --user restart xdg-desktop-portal' to pick this up."
 
 uninstall: uninstall-portal uninstall-moonkan uninstall-moonlab \
-		uninstall-moonsettings
+		uninstall-moonmonitor uninstall-moonsettings
 	rm -f $(BINDIR)/moonswing $(BINDIR)/moonswing-mcp
 	rm -rf $(APPDIR) $(DATADIR)
 
@@ -157,6 +179,11 @@ uninstall-moonlab:
 	rm -f $(BINDIR)/moonlab $(APPSDIR)/org.moonswing.Moonlab.desktop \
 		$(ICONDIR)/org.moonswing.Moonlab.svg
 	rm -rf $(LABDIR)
+
+uninstall-moonmonitor:
+	rm -f $(BINDIR)/moonmonitor $(APPSDIR)/org.moonswing.Moonmonitor.desktop \
+		$(ICONDIR)/org.moonswing.Moonmonitor.svg
+	rm -rf $(MONDIR)
 
 uninstall-moonsettings:
 	rm -f $(BINDIR)/moonsettings $(APPSDIR)/org.moonswing.Moonsettings.desktop \
@@ -174,4 +201,5 @@ clean:
 	flutter clean
 	cd moonkan && flutter clean
 	cd moonlab && flutter clean
+	cd moonmonitor && flutter clean
 	cd moonsettings && flutter clean

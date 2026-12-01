@@ -6,12 +6,18 @@ import 'package:moonswing_core/config.dart';
 import 'package:moonswing_core/emoji/emoji_clipboard.dart';
 import 'package:moonswing/overlay/system_info/system_info_tab.dart';
 import 'package:moonswing/scopes.dart';
+import 'package:moonswing/shell_host.dart';
 import 'package:moonswing/system/input_devices.dart';
 import 'package:moonswing/system/system_info.dart';
+import 'package:moonswing_host/moonswing_host.dart';
 
 /// System Info's "Copy all": what it puts on the clipboard, and what it says
 /// when that does not work.
 void main() {
+  // The page's cards are Moonmonitor's, drawn through a host — the shell's,
+  // which `main()` sets and the overview puts above the tab.
+  setUpAll(() => MoonswingHost.instance = const ShellMoonswingHost());
+
   const info = SystemInfo(
     cpuModel: 'AMD Ryzen 7 7840U',
     cpuCores: '16',

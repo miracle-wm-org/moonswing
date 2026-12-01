@@ -34,6 +34,12 @@ dependencies:
   # the shell's host, as the Kanban tab does the board.
   moonlab:
     path: moonlab
+  # The system monitor — the overview's Monitor tab and the stats store the
+  # system_monitor bar module leases — which is also the standalone
+  # Moonmonitor app. The tab embeds it through the shell's host, as the Code
+  # tab does the dashboard.
+  moonmonitor:
+    path: moonmonitor
   # Every setting — the overview's Settings tab, its pages, controls,
   # catalogue and search — which is also the standalone Moonsettings app. The
   # tab embeds it as the Kanban tab does the board, and the shell's own

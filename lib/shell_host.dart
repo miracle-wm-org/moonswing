@@ -39,6 +39,7 @@ import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing_core/tab_focus_traversal.dart';
 import 'package:moonswing_core/theme/theme_config.dart';
+import 'package:moonswing_core/underline_tabs.dart';
 
 /// The board's palette, from the shell theme it is drawn in.
 MoonswingStyle moonswingStyleOf(ThemeConfig theme) => MoonswingStyle(
@@ -47,6 +48,7 @@ MoonswingStyle moonswingStyleOf(ThemeConfig theme) => MoonswingStyle(
   popupBackground: theme.popupBackground,
   popupForeground: theme.popupForeground,
   controlSurface: theme.controlSurface,
+  sliderTrack: theme.sliderTrack,
   divider: theme.divider,
   surfaceHover: theme.surfaceHover,
   popupShadowColor: theme.popupShadowColor,
@@ -139,6 +141,20 @@ class ShellMoonswingHost extends MoonswingHost {
         selected: spec.selected,
         onTap: spec.onTap,
       );
+
+  /// The strip the overview's tabs keep their own pages under — the size the
+  /// system monitor's sub-tabs always were, which is the overview's own.
+  @override
+  Widget tab(BuildContext context, MoonswingTab spec) => UnderlineTab(
+    label: spec.label,
+    selected: spec.selected,
+    onTap: spec.onTap,
+    icon: switch (spec.icon) {
+      final glyph? => kShellGlyphOf[glyph],
+      null => null,
+    },
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+  );
 
   @override
   Widget textField(BuildContext context, MoonswingTextField spec) =>

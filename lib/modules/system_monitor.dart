@@ -9,11 +9,11 @@ import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing_core/theme/tokens.dart';
 import 'package:moonswing_core/underline_tabs.dart';
-import 'package:moonswing_core/system/format.dart';
-import 'package:moonswing_core/system/models.dart';
-import 'package:moonswing_core/system/system_monitor_config.dart';
-import 'package:moonswing/system/system_stats_store.dart';
-import 'package:moonswing/usage_bar.dart';
+import 'package:moonmonitor/monitor/usage_bar.dart';
+import 'package:moonmonitor/system/format.dart';
+import 'package:moonmonitor/system/models.dart';
+import 'package:moonmonitor/system/system_monitor_config.dart';
+import 'package:moonmonitor/system/system_stats_store.dart';
 import 'package:moonswing_core/theme/theme_provider.dart';
 
 /// CPU, memory and temperature in the panel, with a popup breaking out the
@@ -21,8 +21,8 @@ import 'package:moonswing_core/theme/theme_provider.dart';
 ///
 /// It reads nothing itself: [SystemStatsStore] samples for the whole shell, and
 /// this holds a lease on it while mounted. Before that existed, a two-monitor
-/// setup ran two independent `/proc` walks. For the full picture see the System
-/// tab in the overlay.
+/// setup ran two independent `/proc` walks. For the full picture see the Monitor
+/// tab in the overlay, which is Moonmonitor (`moonmonitor/`).
 class SystemMonitor extends StatefulWidget {
   const SystemMonitor({super.key});
 
@@ -415,7 +415,7 @@ final Module systemMonitorModule = Module.simple<SystemMonitorConfig>(
   configKey: 'system_monitor',
   fromMap: (map) {
     final config = SystemMonitorConfig.fromMap(map);
-    // The store, not the widget, owns the config: the overlay's System tab
+    // The store, not the widget, owns the config: the overlay's Monitor tab
     // reads the same settings and must see them even when no panel carries
     // this module.
     SystemStatsStore.instance.configure(config);
@@ -423,3 +423,10 @@ final Module systemMonitorModule = Module.simple<SystemMonitorConfig>(
   },
   builder: (context, config) => const SystemMonitor(),
 );
+
+/// The thermometer for [celsius] in the bar and its popup.
+ShellGlyph temperatureIcon(double celsius) {
+  if (celsius >= 80) return ShellGlyph.temperatureHigh;
+  if (celsius <= 30) return ShellGlyph.temperatureLow;
+  return ShellGlyph.temperatureHalf;
+}

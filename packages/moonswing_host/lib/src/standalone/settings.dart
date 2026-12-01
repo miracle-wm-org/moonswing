@@ -64,6 +64,7 @@ const Color _kAccent = Color(0xFF853953);
 const Color _kPopupBackground = Color(0xFF2C2C2C);
 const Color _kPopupForeground = Color(0xFFF3F4F4);
 const Color _kControlSurface = Color(0xFF39393D);
+const Color _kSliderTrack = Color(0xFF612D53);
 const Color _kDivider = Color(0x33F3F4F4);
 const Color _kSurfaceHover = Color(0xFF853953);
 const Color _kPopupShadow = Color(0x66000000);
@@ -118,6 +119,7 @@ MoonswingStyle styleFromTheme(Map<String, Object?> theme) {
     popupBackground: background,
     popupForeground: color('popup_foreground', _kPopupForeground),
     controlSurface: color('control_surface', _kControlSurface),
+    sliderTrack: color('slider_track', _kSliderTrack),
     divider: color('divider', _kDivider),
     surfaceHover: color('surface_hover', _kSurfaceHover),
     popupShadowColor: color('popup_shadow_color', _kPopupShadow),

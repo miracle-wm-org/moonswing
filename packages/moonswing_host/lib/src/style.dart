@@ -26,6 +26,7 @@ class MoonswingStyle {
     required this.popupBackground,
     required this.popupForeground,
     required this.controlSurface,
+    required this.sliderTrack,
     required this.divider,
     required this.surfaceHover,
     required this.popupShadowColor,
@@ -41,6 +42,9 @@ class MoonswingStyle {
   final Color popupBackground;
   final Color popupForeground;
   final Color controlSurface;
+
+  /// The unfilled part of a bar or slider — a meter's track.
+  final Color sliderTrack;
   final Color divider;
   final Color surfaceHover;
   final Color popupShadowColor;
@@ -63,6 +67,7 @@ class MoonswingStyle {
       other.popupBackground == popupBackground &&
       other.popupForeground == popupForeground &&
       other.controlSurface == controlSurface &&
+      other.sliderTrack == sliderTrack &&
       other.divider == divider &&
       other.surfaceHover == surfaceHover &&
       other.popupShadowColor == popupShadowColor &&
@@ -76,6 +81,7 @@ class MoonswingStyle {
     popupBackground,
     popupForeground,
     controlSurface,
+    sliderTrack,
     divider,
     surfaceHover,
     popupShadowColor,

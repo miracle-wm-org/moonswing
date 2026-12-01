@@ -31,7 +31,7 @@ import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonsettings/file_picker/file_picker_controller.dart';
 import 'package:moonswing_core/hover_region.dart';
 import 'package:moonswing_core/shared_scopes.dart';
-import 'package:moonswing_core/system/format.dart';
+import 'package:moonmonitor/system/format.dart';
 import 'package:moonswing_core/theme/tokens.dart';
 import 'package:moonsettings/settings/controls.dart';
 

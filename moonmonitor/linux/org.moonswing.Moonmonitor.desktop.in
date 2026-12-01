@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Moonmonitor
+GenericName=System monitor
+Comment=CPU, memory, network, disks and every running process
+Exec=@BINDIR@/moonmonitor
+Icon=org.moonswing.Moonmonitor
+Categories=System;Monitor;
+Keywords=system;monitor;process;task manager;cpu;memory;kill;
+StartupWMClass=org.moonswing.Moonmonitor
+Terminal=false

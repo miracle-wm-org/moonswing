@@ -22,6 +22,9 @@ dependencies:
   # `[code]`, edited under Shell › Code Dashboard, and `[modules.github]`.
   moonlab:
     path: ../moonlab
+  # `[modules.system_monitor]`'s defaults, and the file picker's byte sizes.
+  moonmonitor:
+    path: ../moonmonitor
   # The CalDAV account's discovery, under Settings › Accounts.
   caldav:
     path: ../packages/caldav

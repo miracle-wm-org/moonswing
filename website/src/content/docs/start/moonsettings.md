@@ -2,7 +2,7 @@
 title: Moonsettings
 description: Every Moonswing setting, as an app of its own — the same pages as the shell's Settings, and live in both.
 sidebar:
-  order: 7
+  order: 8
 ---
 
 Moonsettings is the overview's **Settings** tab in a window of its own: Network, Bluetooth,

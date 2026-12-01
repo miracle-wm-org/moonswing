@@ -1,0 +1,25 @@
+name: moonmonitor
+description: "Moonmonitor: the machine's CPU, memory, network, disks and every running process — a standalone app, and the package the shell's Monitor tab embeds it from."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  # The shell's floor, which this shares a Flutter with.
+  sdk: ^3.11.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # How the monitor reaches whatever it runs in — the shell's theme and
+  # controls when embedded, the standalone host here — and the shell's
+  # config.toml, read for `[modules.system_monitor]`.
+  moonswing_host:
+    path: ../packages/moonswing_host
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: false

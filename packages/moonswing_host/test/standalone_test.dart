@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -153,6 +154,75 @@ void main() {
     expect(tester.binding.transientCallbackCount, 0);
   });
 
+  testWidgets('a tab is lit while selected and answers a tap', (tester) async {
+    final settings = ValueNotifier(MoonswingSettings.defaults);
+    addTearDown(settings.dispose);
+    final tapped = <String>[];
+    await tester.pumpWidget(
+      MoonswingStandaloneApp(
+        title: 'Test',
+        settings: settings,
+        child: Row(
+          children: [
+            for (final label in ['One', 'Two'])
+              MoonswingTab(
+                label: label,
+                icon: MoonswingGlyph.gauge,
+                selected: label == 'One',
+                onTap: () => tapped.add(label),
+              ),
+          ],
+        ),
+      ),
+    );
+    final style = MoonswingSettings.defaults.style;
+    Color colourOf(String label) =>
+        tester.widget<Text>(find.text(label)).style!.color!;
+    expect(colourOf('One'), style.accentText);
+    expect(colourOf('Two'), isNot(style.accentText));
+
+    await tester.tap(find.text('Two'));
+    expect(tapped, ['Two']);
+  });
+
+  testWidgets('a tooltip shows under its target, centred on it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final settings = ValueNotifier(MoonswingSettings.defaults);
+    addTearDown(settings.dispose);
+    await tester.pumpWidget(
+      MoonswingStandaloneApp(
+        title: 'Test',
+        settings: settings,
+        child: Overlay.wrap(
+          child: Align(
+            alignment: const Alignment(0.9, -0.5),
+            child: MoonswingIconButton(
+              icon: MoonswingGlyph.close,
+              tooltip: 'Quit',
+              onTap: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: Offset.zero);
+    addTearDown(gesture.removePointer);
+    final button = find.byType(MoonswingIconButton);
+    await gesture.moveTo(tester.getCenter(button));
+    await tester.pump(kMoonswingTooltipDelay + const Duration(milliseconds: 50));
+
+    final tip = tester.getRect(find.text('Quit'));
+    final target = tester.getRect(button);
+    expect(tip.center.dx, moreOrLessEquals(target.center.dx, epsilon: 1));
+    expect(tip.top, greaterThan(target.bottom));
+    expect(tip.top, lessThan(target.bottom + 20));
+  });
+
   group('the shell\'s settings', () {
     late Directory dir;
     setUp(() => dir = Directory.systemTemp.createTempSync('moonkan_settings'));
@@ -165,7 +235,8 @@ void main() {
       Directory('${dir.path}/themes').createSync();
       File('${dir.path}/themes/mine.toml').writeAsStringSync(
         'accent = "#112233"\npopup_background = "#FAFAFA"\n'
-        'divider = 7\nfont = "Inter"\nfont_size = 15.0\n',
+        'divider = 7\nfont = "Inter"\nfont_size = 15.0\n'
+        'slider_track = "#445566"\n',
       );
       final settings = readMoonswingSettings(dir.path);
       expect(settings.style.accent, const Color(0xFF112233));
@@ -173,6 +244,7 @@ void main() {
       // A wrongly typed key costs that key alone.
       expect(settings.style.divider, MoonswingSettings.defaults.style.divider);
       expect(settings.style.fontFamily, 'Inter');
+      expect(settings.style.sliderTrack, const Color(0xFF445566));
       expect(settings.fontSize, 15);
       expect(settings.weekStart, DateTime.monday);
     });
