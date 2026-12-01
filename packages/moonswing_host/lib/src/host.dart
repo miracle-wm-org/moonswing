@@ -118,6 +118,7 @@ abstract class MoonswingHost {
   Widget hint(BuildContext context, MoonswingHint spec);
   Widget iconButton(BuildContext context, MoonswingIconButton spec);
   Widget optionButton(BuildContext context, MoonswingOptionButton spec);
+  Widget tab(BuildContext context, MoonswingTab spec);
   Widget textField(BuildContext context, MoonswingTextField spec);
   Widget toggle(BuildContext context, MoonswingToggle spec);
   Widget tooltip(BuildContext context, MoonswingTooltip spec);

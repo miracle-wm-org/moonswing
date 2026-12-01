@@ -577,8 +577,9 @@ uppercase = false
 ### System Monitor
 
 CPU, memory and temperature in the bar, with a popup. The same settings drive
-the overview's **System** tab (graphs, swap, load, network, disk usage and a
-process table you can kill from).
+the overview's **Monitor** tab (graphs, swap, load, network, disk usage and a
+process table you can kill from), and the standalone Moonmonitor app
+(`moonmonitor`), which is that same tab and follows this file as it changes.
 
 ```toml
 [modules.system_monitor]
@@ -603,8 +604,9 @@ disk_poll_seconds = 30
 | `kill_grace_seconds`  | int    | `5`         | Wait before offering to force-quit a process that ignored the request (1–60)                      |
 | `disk_poll_seconds`   | int    | `30`        | How often disk usage is read, via `df` (5–600)                                                    |
 
-Nothing is sampled unless the module is in a bar or the System tab is open.
-The shell itself and `init` cannot be killed.
+Nothing is sampled unless the module is in a bar, the Monitor tab is open or
+Moonmonitor is running. The process the monitor runs in (the shell, or
+Moonmonitor) and `init` cannot be killed.
 
 ### Screenshot
 

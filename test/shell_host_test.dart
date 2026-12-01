@@ -1,11 +1,12 @@
-// The seam the todo board (`moonkan`) and the code dashboard (`moonlab`) are
-// embedded through: what the clients copied from the shell must still match
+// The seam the todo board (`moonkan`), the code dashboard (`moonlab`) and the
+// system monitor (`moonmonitor`) are embedded through: what the clients copied from the shell must still match
 // it, and every client glyph must name a shell glyph.
 
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:moonswing_host/moonswing_host.dart';
+import 'package:moonswing_host/standalone.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing/shell_host.dart';
 import 'package:moonswing_core/theme/theme_config.dart';
@@ -45,7 +46,15 @@ void main() {
     expect(style.accentText, theme.accentText);
     expect(style.popupForeground, theme.popupForeground);
     expect(style.fontFamily, 'Inter');
+    expect(style.sliderTrack, theme.sliderTrack);
     // A card over dense text is opaque whatever the theme's popup alpha.
     expect(style.opaqueFill, const Color(0xFF101010));
+  });
+
+  test('the standalone host falls back to the shell\'s default theme', () {
+    final standalone = MoonswingSettings.defaults.style;
+    final shell = moonswingStyleOf(const ThemeConfig());
+    expect(standalone.sliderTrack, shell.sliderTrack);
+    expect(standalone.controlSurface, shell.controlSurface);
   });
 }

@@ -186,6 +186,22 @@ make install-moonlab
 See [the website](https://miracle-wm-org.github.io/moonswing/start/moonlab/) for what it
 shares with the shell.
 
+## Moonmonitor, the system monitor on its own
+
+The overview's Monitor tab — CPU, memory, network and disks at a glance, and every running
+process, sortable, filterable and killable — is also an app of its own,
+[`moonmonitor/`](moonmonitor/), with its own launcher icon. It reads the same
+`[modules.system_monitor]` settings as the shell and follows them as they change. The snap
+includes it (`moonmonitor`, or `moonswing.moonmonitor`); from source, `make install` installs
+it beside the shell, or on its own:
+
+```sh
+make install-moonmonitor
+```
+
+See [the website](https://miracle-wm-org.github.io/moonswing/start/moonmonitor/) for what it
+shares with the shell.
+
 ## Moonsettings, the settings on their own
 
 Every setting — the machine's (network, Bluetooth, displays, audio, keyboard, power,

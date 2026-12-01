@@ -41,7 +41,7 @@ const double kCodeSideColumnWidth = 360;
 
 /// The dashboard.
 ///
-/// **It must be told when it is visible**, as the System tab is: the
+/// **It must be told when it is visible**, as the Monitor tab is: the
 /// overview's `IndexedStack` keeps a visited tab alive, and [active] is what
 /// holds the leases — so neither forge is read while the user is on another
 /// tab. Moonlab's window is always active.

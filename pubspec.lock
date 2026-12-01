@@ -422,6 +422,13 @@ packages:
       relative: true
     source: path
     version: "1.0.0+1"
+  moonmonitor:
+    dependency: "direct main"
+    description:
+      path: moonmonitor
+      relative: true
+    source: path
+    version: "1.0.0+1"
   moonsettings:
     dependency: "direct main"
     description:

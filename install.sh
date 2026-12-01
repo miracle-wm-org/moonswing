@@ -257,6 +257,9 @@ $SUDO snap alias moonswing.moonkan moonkan >/dev/null 2>&1 ||
 # Moonlab, the code dashboard as an app of its own, likewise.
 $SUDO snap alias moonswing.moonlab moonlab >/dev/null 2>&1 ||
     warn "could not alias moonlab; run it as moonswing.moonlab."
+# Moonmonitor, the system monitor as an app of its own, likewise.
+$SUDO snap alias moonswing.moonmonitor moonmonitor >/dev/null 2>&1 ||
+    warn "could not alias moonmonitor; run it as moonswing.moonmonitor."
 # Moonsettings, every setting as an app of its own, likewise.
 $SUDO snap alias moonswing.moonsettings moonsettings >/dev/null 2>&1 ||
     warn "could not alias moonsettings; run it as moonswing.moonsettings."
@@ -296,7 +299,8 @@ cat <<'EOF'
 Screen sharing and the lock screen work out of the box. The todo board is
 also an app of its own, Moonkan — in your launcher, or run `moonkan` — and so
 are the code dashboard, Moonlab (`moonlab`), which shares the shell's GitHub
-and GitLab accounts, and the settings, Moonsettings (`moonsettings`).
+and GitLab accounts, the system monitor, Moonmonitor (`moonmonitor`), and the
+settings, Moonsettings (`moonsettings`).
 
 To remove:
 

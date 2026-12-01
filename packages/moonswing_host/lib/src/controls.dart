@@ -153,6 +153,30 @@ class MoonswingOptionButton extends StatelessWidget {
       MoonswingHost.of(context).optionButton(context, this);
 }
 
+/// One tab in a strip of them under a client's header — a page switch a level
+/// below the environment's own tabs: the label, lit and underlined in the
+/// accent while it is the [selected] one.
+class MoonswingTab extends StatelessWidget {
+  const MoonswingTab({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  /// A glyph before the label.
+  final MoonswingGlyph? icon;
+
+  @override
+  Widget build(BuildContext context) =>
+      MoonswingHost.of(context).tab(context, this);
+}
+
 /// A text field over a [controller] the client owns.
 class MoonswingTextField extends StatelessWidget {
   const MoonswingTextField({

@@ -25,11 +25,15 @@ import 'package:moonswing_host/standalone.dart';
 FaIconData fontAwesomeOf(MoonswingGlyph glyph) => switch (glyph) {
   MoonswingGlyph.add => FontAwesomeIcons.plus,
   MoonswingGlyph.alignLeft => FontAwesomeIcons.alignLeft,
+  MoonswingGlyph.arrowDown => FontAwesomeIcons.arrowDown,
+  MoonswingGlyph.arrowUp => FontAwesomeIcons.arrowUp,
   MoonswingGlyph.ban => FontAwesomeIcons.ban,
   MoonswingGlyph.bell => FontAwesomeIcons.bell,
   MoonswingGlyph.bullhorn => FontAwesomeIcons.bullhorn,
   MoonswingGlyph.calendar => FontAwesomeIcons.calendar,
   MoonswingGlyph.calendarDay => FontAwesomeIcons.calendarDay,
+  MoonswingGlyph.caretDown => FontAwesomeIcons.caretDown,
+  MoonswingGlyph.caretUp => FontAwesomeIcons.caretUp,
   MoonswingGlyph.check => FontAwesomeIcons.check,
   MoonswingGlyph.checkDouble => FontAwesomeIcons.checkDouble,
   MoonswingGlyph.chevronDown => FontAwesomeIcons.chevronDown,
@@ -46,11 +50,13 @@ FaIconData fontAwesomeOf(MoonswingGlyph glyph) => switch (glyph) {
   MoonswingGlyph.edit => FontAwesomeIcons.pen,
   MoonswingGlyph.externalLink => FontAwesomeIcons.arrowUpRightFromSquare,
   MoonswingGlyph.eye => FontAwesomeIcons.solidEye,
+  MoonswingGlyph.gauge => FontAwesomeIcons.gaugeHigh,
   MoonswingGlyph.hourglass => FontAwesomeIcons.hourglassHalf,
   MoonswingGlyph.inbox => FontAwesomeIcons.inbox,
   MoonswingGlyph.info => FontAwesomeIcons.circleInfo,
   MoonswingGlyph.link => FontAwesomeIcons.link,
   MoonswingGlyph.listCheck => FontAwesomeIcons.listCheck,
+  MoonswingGlyph.listUl => FontAwesomeIcons.listUl,
   MoonswingGlyph.merge => FontAwesomeIcons.codeMerge,
   MoonswingGlyph.pullRequest => FontAwesomeIcons.codePullRequest,
   MoonswingGlyph.refresh => FontAwesomeIcons.arrowsRotate,
@@ -58,6 +64,7 @@ FaIconData fontAwesomeOf(MoonswingGlyph glyph) => switch (glyph) {
   MoonswingGlyph.repeat => FontAwesomeIcons.repeat,
   MoonswingGlyph.save => FontAwesomeIcons.floppyDisk,
   MoonswingGlyph.search => FontAwesomeIcons.magnifyingGlass,
+  MoonswingGlyph.skull => FontAwesomeIcons.skull,
   MoonswingGlyph.logOut => FontAwesomeIcons.arrowRightFromBracket,
   MoonswingGlyph.sliders => FontAwesomeIcons.sliders,
   MoonswingGlyph.square => FontAwesomeIcons.square,
@@ -138,6 +145,9 @@ class StandaloneMoonswingHost extends MoonswingHost {
   @override
   Widget optionButton(BuildContext context, MoonswingOptionButton spec) =>
       StandaloneOptionButton(spec);
+
+  @override
+  Widget tab(BuildContext context, MoonswingTab spec) => StandaloneTab(spec);
 
   @override
   Widget textField(BuildContext context, MoonswingTextField spec) =>

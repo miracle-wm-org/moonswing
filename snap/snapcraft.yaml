@@ -22,6 +22,10 @@ description: |
   (with a launcher entry and its own icon). It shares the shell's accounts:
   sign in once, in either, and both are signed in.
 
+  Moonmonitor, the machine's CPU, memory, network, disks and every running
+  process — the shell's Monitor tab as an app of its own — comes with it as
+  `moonswing.moonmonitor` (with a launcher entry and its own icon).
+
   Moonsettings, every setting — the machine's and the shell's — as an app of
   its own, comes with it as `moonswing.moonsettings` (with a launcher entry and
   its own icon). It edits the same files the shell's Settings tab does, and a
@@ -100,6 +104,16 @@ apps:
     environment:
       LD_LIBRARY_PATH: $SNAP/moonlab/lib:$SNAP/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH
 
+  # `moonswing.moonmonitor`: the system monitor as an app of its own
+  # (moonmonitor/), reading the same [modules.system_monitor] as the shell's
+  # Monitor tab. Its bundle is in moonmonitor/ for Moonkan's reason, and its
+  # environment is Moonkan's: it links nothing the shell stages but GTK.
+  moonmonitor:
+    command: bin/moonmonitor
+    desktop: share/applications/moonmonitor.desktop
+    environment:
+      LD_LIBRARY_PATH: $SNAP/moonmonitor/lib:$SNAP/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH
+
   # `moonswing.moonsettings`: the settings as an app of their own
   # (moonsettings/), over the same config.toml, theme files and accounts as the
   # shell's Settings tab — each app follows the other's writes. Its bundle is in
@@ -149,6 +163,10 @@ parts:
              "${CRAFT_PART_SRC}/moonlab/.dart_tool" \
              "${CRAFT_PART_SRC}/moonlab/linux/flutter/ephemeral" \
              "${CRAFT_PART_SRC}/moonlab/.flutter-plugins-dependencies" \
+             "${CRAFT_PART_SRC}/moonmonitor/build" \
+             "${CRAFT_PART_SRC}/moonmonitor/.dart_tool" \
+             "${CRAFT_PART_SRC}/moonmonitor/linux/flutter/ephemeral" \
+             "${CRAFT_PART_SRC}/moonmonitor/.flutter-plugins-dependencies" \
              "${CRAFT_PART_SRC}/moonsettings/build" \
              "${CRAFT_PART_SRC}/moonsettings/.dart_tool" \
              "${CRAFT_PART_SRC}/moonsettings/linux/flutter/ephemeral" \
@@ -174,6 +192,10 @@ parts:
              "${CRAFT_PART_BUILD}/moonlab/.dart_tool" \
              "${CRAFT_PART_BUILD}/moonlab/linux/flutter/ephemeral" \
              "${CRAFT_PART_BUILD}/moonlab/.flutter-plugins-dependencies" \
+             "${CRAFT_PART_BUILD}/moonmonitor/build" \
+             "${CRAFT_PART_BUILD}/moonmonitor/.dart_tool" \
+             "${CRAFT_PART_BUILD}/moonmonitor/linux/flutter/ephemeral" \
+             "${CRAFT_PART_BUILD}/moonmonitor/.flutter-plugins-dependencies" \
              "${CRAFT_PART_BUILD}/moonsettings/build" \
              "${CRAFT_PART_BUILD}/moonsettings/.dart_tool" \
              "${CRAFT_PART_BUILD}/moonsettings/linux/flutter/ephemeral" \
@@ -231,6 +253,16 @@ parts:
       install -D -m 644 \
         "${CRAFT_PART_BUILD}/moonlab/linux/icons/org.moonswing.Moonlab.svg" \
         "${CRAFT_PART_INSTALL}/share/icons/hicolor/scalable/apps/org.moonswing.Moonlab.svg"
+      # Moonmonitor (the `moonmonitor` app below), the same way and into
+      # moonmonitor/, with its icon beside Moonlab's.
+      (cd "${CRAFT_PART_BUILD}/moonmonitor" && flutter pub get && \
+        flutter build linux --release)
+      mkdir -p "${CRAFT_PART_INSTALL}/moonmonitor"
+      cp -r "${CRAFT_PART_BUILD}/moonmonitor/build/linux/x64/release/bundle/." \
+        "${CRAFT_PART_INSTALL}/moonmonitor/"
+      install -D -m 644 \
+        "${CRAFT_PART_BUILD}/moonmonitor/linux/icons/org.moonswing.Moonmonitor.svg" \
+        "${CRAFT_PART_INSTALL}/share/icons/hicolor/scalable/apps/org.moonswing.Moonmonitor.svg"
       # Moonsettings (the `moonsettings` app below), the same way and into
       # moonsettings/, with its icon beside Moonlab's.
       (cd "${CRAFT_PART_BUILD}/moonsettings" && flutter pub get && \
@@ -395,11 +427,13 @@ parts:
       moonswing-wrapper: bin/moonswing
       moonkan-wrapper: bin/moonkan
       moonlab-wrapper: bin/moonlab
+      moonmonitor-wrapper: bin/moonmonitor
       moonsettings-wrapper: bin/moonsettings
       pixbuf-env: bin/moonswing-pixbuf-env
       portal-setup: bin/moonswing-portal-setup
       moonkan.desktop: share/applications/moonkan.desktop
       moonlab.desktop: share/applications/moonlab.desktop
+      moonmonitor.desktop: share/applications/moonmonitor.desktop
       moonsettings.desktop: share/applications/moonsettings.desktop
 
   # Resolved by shippedDataFile() in lib/config.dart, which looks under

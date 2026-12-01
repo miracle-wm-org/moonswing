@@ -27,7 +27,7 @@ import 'package:moonsettings/settings/settings_route.dart';
 import 'package:moonswing/overlay/sticky_notes/floating_timer_layer.dart';
 import 'package:moonswing/overlay/sticky_notes/overview_actions.dart';
 import 'package:moonswing/overlay/sticky_notes/sticky_note_layer.dart';
-import 'package:moonswing/overlay/system/system_tab.dart';
+import 'package:moonmonitor/monitor/monitor_view.dart';
 import 'package:moonswing/overlay/system_info/system_info_tab.dart';
 import 'package:moonswing_core/hover_region.dart';
 import 'package:moonswing/scopes.dart';
@@ -610,7 +610,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             //
             // The flip side is that every tab stays alive once built, so a tab
             // that polls must be told when it is not the visible one and stop.
-            // That is what SystemTab.active and CalendarTab.active are for — the
+            // That is what MonitorView.active and CalendarTab.active are for — the
             // latter drives the world clocks' one-second timer. A tab not yet
             // visited is not built at all; see [_visited].
             Expanded(
@@ -708,9 +708,19 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
       case OverviewTab.calendar:
         return CalendarTab(active: active);
       case OverviewTab.system:
-        return SystemTab(active: active);
+        // Moonmonitor's view, which is also an app of its own: drawn through
+        // the shell's host, as the Code tab's dashboard is.
+        return MoonswingHostScope(
+          host: const ShellMoonswingHost(),
+          child: MonitorView(active: active),
+        );
       case OverviewTab.systemInfo:
-        return const SystemInfoTab();
+        // Its cards are the Monitor tab's (`package:moonmonitor`), drawn
+        // through the shell's host.
+        return const MoonswingHostScope(
+          host: ShellMoonswingHost(),
+          child: SystemInfoTab(),
+        );
       case OverviewTab.settings:
         return _buildSettingsBody(theme);
       case OverviewTab.todo:

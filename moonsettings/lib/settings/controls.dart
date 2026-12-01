@@ -4013,9 +4013,10 @@ class _ThumbPainter extends CustomPainter {
 /// A modal "are you sure?" card for a destructive settings action.
 ///
 /// A scrim plus a [PopupCard] rather than a Material dialog, which the shell
-/// does not use anywhere; this is the same shape as `KillConfirm` in
-/// `overlay/system/kill_confirm.dart`, generalized so the settings panes do not
-/// grow a third hand-rolled copy. The one thing it does not take from the theme
+/// does not use anywhere. It began as the system monitor's kill confirmation,
+/// generalized so the settings panes did not grow a second hand-rolled copy —
+/// and the monitor (`moonmonitor`) now asks through it too, as the shell's
+/// host's `confirm`. The one thing it does not take from the theme
 /// is its rim: the accent border marks a destructive action, so it overrides
 /// `popup_border` rather than following it.
 ///

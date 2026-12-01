@@ -481,6 +481,57 @@ class StandaloneOptionButton extends StatelessWidget {
   }
 }
 
+/// The shell's underline tab: the 2px accent underline on the strip's bottom
+/// edge, and the selected → hovered → rest foreground ladder.
+class StandaloneTab extends StatelessWidget {
+  const StandaloneTab(this.spec, {super.key});
+
+  final MoonswingTab spec;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = MoonswingStyle.of(context);
+    return MoonswingHoverRegion(
+      onTap: spec.onTap,
+      builder: (context, hovered) {
+        final foreground = spec.selected
+            ? theme.accentText
+            : theme.popupForeground.withValues(alpha: hovered ? 1 : 0.6);
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: spec.selected ? theme.accent : _kClear,
+                width: 2,
+              ),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (spec.icon case final glyph?) ...[
+                MoonswingIcon(glyph, size: 13, color: foreground),
+                const SizedBox(width: 8),
+              ],
+              Text(
+                spec.label,
+                style: TextStyle(
+                  fontSize: MoonswingFontSizes.label,
+                  color: foreground,
+                  fontWeight: spec.selected
+                      ? FontWeight.w600
+                      : FontWeight.normal,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// A raw [EditableText] with the mouse half a bare one lacks — click, drag,
 /// double and triple click, Shift+click — from the widgets library's own
 /// selection gestures.
@@ -737,14 +788,18 @@ class _StandaloneTooltipState extends State<StandaloneTooltip> {
     final theme = MoonswingStyle.of(context);
     return OverlayPortal(
       controller: _portal,
-      overlayChildBuilder: (context) => CompositedTransformFollower(
-        link: _anchor,
-        showWhenUnlinked: false,
-        targetAnchor: Alignment.bottomCenter,
-        followerAnchor: Alignment.topCenter,
-        offset: const Offset(0, 6),
-        child: Align(
-          alignment: Alignment.topLeft,
+      // The follower loosely constrained, so it is the tooltip's own size:
+      // under the overlay's tight constraints it filled the window, and its
+      // top centre — the point placed under the target — was the window's,
+      // so every tooltip landed half a window to the left of its target.
+      overlayChildBuilder: (context) => Align(
+        alignment: Alignment.topLeft,
+        child: CompositedTransformFollower(
+          link: _anchor,
+          showWhenUnlinked: false,
+          targetAnchor: Alignment.bottomCenter,
+          followerAnchor: Alignment.topCenter,
+          offset: const Offset(0, 6),
           child: IgnorePointer(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 320),

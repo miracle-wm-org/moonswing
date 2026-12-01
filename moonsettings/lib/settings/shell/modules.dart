@@ -41,7 +41,7 @@ import 'package:moonsettings/settings/settings_route.dart';
 import 'package:moonswing_core/quick_settings.dart';
 import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing_core/stocks/stock_config.dart' show StockConfig;
-import 'package:moonswing_core/system/system_monitor_config.dart'
+import 'package:moonmonitor/system/system_monitor_config.dart'
     show SystemMonitorConfig;
 import 'package:moonswing_core/theme/overlay_effect.dart' show OverlayCurve;
 import 'package:moonswing_core/timers/timer_sound.dart'
