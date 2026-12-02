@@ -12,8 +12,16 @@ import 'package:moonlab/code/code_dashboard.dart';
 import 'package:moonlab/code/code_store.dart';
 import 'package:moonlab/github/github_store.dart';
 
-/// Moonlab's two pages.
-enum MoonlabPage { dashboard, accounts }
+/// Moonlab's two pages, in its sidebar's order.
+enum MoonlabPage {
+  dashboard('Dashboard', MoonswingGlyph.pullRequest),
+  accounts('Accounts', MoonswingGlyph.user);
+
+  const MoonlabPage(this.label, this.glyph);
+
+  final String label;
+  final MoonswingGlyph glyph;
+}
 
 class MoonlabApp extends StatelessWidget {
   const MoonlabApp({
@@ -52,7 +60,8 @@ class MoonlabApp extends StatelessWidget {
   );
 }
 
-/// The header, and the page under it.
+/// The layout every Moonswing app has ([MoonswingAppScaffold]): the header,
+/// and the pages in a sidebar that folds to its icons, beside the page.
 class MoonlabHome extends StatefulWidget {
   const MoonlabHome({
     super.key,
@@ -75,6 +84,15 @@ class _MoonlabHomeState extends State<MoonlabHome> {
   /// Said when the shell was asked for its Settings and nobody answered.
   bool _noShell = false;
 
+  /// Whether the sidebar is folded, for as long as the window is open.
+  final ValueNotifier<bool> _collapsed = ValueNotifier(false);
+
+  @override
+  void dispose() {
+    _collapsed.dispose();
+    super.dispose();
+  }
+
   void _show(MoonlabPage page) => setState(() => _page = page);
 
   /// `[code]` is the shell's configuration, edited in its Settings › Shell ›
@@ -86,80 +104,63 @@ class _MoonlabHomeState extends State<MoonlabHome> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final style = MoonswingStyle.of(context);
-    return MoonswingHost.of(context).wrapSurface(
-      context,
-      Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-              child: Row(
-                children: [
-                  Text(
-                    'Moonlab',
-                    style: TextStyle(
-                      fontSize: MoonswingFontSizes.title,
-                      fontWeight: FontWeight.w600,
-                      color: style.popupForeground,
-                    ),
-                  ),
-                  const Spacer(),
-                  for (final page in MoonlabPage.values) ...[
-                    const SizedBox(width: 6),
-                    MoonswingOptionButton(
-                      label: switch (page) {
-                        MoonlabPage.dashboard => 'Dashboard',
-                        MoonlabPage.accounts => 'Accounts',
-                      },
-                      selected: _page == page,
-                      onTap: () => _show(page),
-                    ),
-                  ],
-                ],
-              ),
+  Widget build(BuildContext context) => MoonswingHost.of(context).wrapSurface(
+    context,
+    MoonswingAppScaffold(
+      header: const MoonswingAppHeader(title: 'Moonlab'),
+      sidebar: MoonswingSidebar<MoonlabPage>(
+        items: [
+          for (final page in MoonlabPage.values)
+            MoonswingSidebarItem(
+              id: page,
+              label: page.label,
+              glyph: page.glyph,
             ),
-            if (_noShell)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-                child: MoonswingBanner(
-                  title: 'Moonswing is not running',
-                  message:
-                      'When things go stale is [code] in '
-                      '~/.config/moonswing/config.toml — review_stale_days, '
-                      'stale_days, issue_stale_days. Moonlab follows the file '
-                      'as it changes.',
-                  action: MoonswingActionButton(
-                    label: 'Dismiss',
-                    compact: true,
-                    onTap: () => setState(() => _noShell = false),
-                  ),
+        ],
+        selected: _page,
+        onSelected: _show,
+        collapsed: _collapsed,
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_noShell)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+              child: MoonswingBanner(
+                title: 'Moonswing is not running',
+                message:
+                    'When things go stale is [code] in '
+                    '~/.config/moonswing/config.toml — review_stale_days, '
+                    'stale_days, issue_stale_days. Moonlab follows the file '
+                    'as it changes.',
+                action: MoonswingActionButton(
+                  label: 'Dismiss',
+                  compact: true,
+                  onTap: () => setState(() => _noShell = false),
                 ),
               ),
-            Expanded(
-              child: IndexedStack(
-                index: _page.index,
-                children: [
-                  CodeDashboard(
-                    active: true,
-                    store: widget.store,
-                    inbox: widget.inbox,
-                    onOpenAccounts: () => _show(MoonlabPage.accounts),
-                    onOpenSettings: _openSettings,
-                  ),
-                  MoonlabAccountsPage(
-                    github: widget.store?.github,
-                    gitlab: widget.store?.gitlab,
-                  ),
-                ],
-              ),
             ),
-          ],
-        ),
+          Expanded(
+            child: IndexedStack(
+              index: _page.index,
+              children: [
+                CodeDashboard(
+                  active: true,
+                  store: widget.store,
+                  inbox: widget.inbox,
+                  onOpenAccounts: () => _show(MoonlabPage.accounts),
+                  onOpenSettings: _openSettings,
+                ),
+                MoonlabAccountsPage(
+                  github: widget.store?.github,
+                  gitlab: widget.store?.gitlab,
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }

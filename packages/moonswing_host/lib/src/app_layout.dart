@@ -3,8 +3,9 @@
 // picked beside it — a page being a header and a content column, centred and
 // capped so a line of prose never runs the width of a wide window.
 //
-// Settings (`moonsettings`) and the todo board (`moonkan`) are both built from
-// these, embedded in the shell's overview and as apps of their own, so the two
+// Settings (`moonsettings`), the todo board (`moonkan`), the code dashboard
+// (`moonlab`) and the system monitor (`moonmonitor`) are all built from
+// these, embedded in the shell's overview and as apps of their own, so they
 // cannot drift apart; a new app is built from them too. Everything is drawn in
 // the host's style and glyphs, like every other control in this package.
 
@@ -52,23 +53,33 @@ const EdgeInsets kMoonswingAppHeaderPadding = EdgeInsets.fromLTRB(
 ///
 /// No rule under the header: the sidebar's divider and the page's own
 /// sections set the chrome apart.
+///
+/// Given [minBodyWidth], a [MoonswingSidebar] in [sidebar] is held folded,
+/// its fold button inert, while opening it would leave the page narrower than
+/// that — for pages that cannot shrink past a point (a table of fixed
+/// columns). It costs a layout builder over the whole window, which relays out
+/// and repaints the page whenever anything in it rebuilds, so a page that
+/// does not need it passes none.
 class MoonswingAppScaffold extends StatelessWidget {
   const MoonswingAppScaffold({
     super.key,
     this.header,
     required this.sidebar,
     required this.body,
+    this.minBodyWidth,
   });
 
   final Widget? header;
   final Widget sidebar;
   final Widget body;
+  final double? minBodyWidth;
 
   @override
   Widget build(BuildContext context) {
     final theme = MoonswingStyle.of(context);
     final header = this.header;
-    final main = Row(
+    final minBodyWidth = this.minBodyWidth;
+    final row = Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         sidebar,
@@ -76,6 +87,18 @@ class MoonswingAppScaffold extends StatelessWidget {
         Expanded(child: body),
       ],
     );
+    // The row is built once, outside the builder, so a change of width
+    // rebuilds only what reads the room: the sidebar.
+    final main = minBodyWidth == null
+        ? row
+        : LayoutBuilder(
+            builder: (context, constraints) => _SidebarRoom(
+              open:
+                  constraints.maxWidth - kMoonswingSidebarWidth - 1 >=
+                  minBodyWidth,
+              child: row,
+            ),
+          );
     if (header == null) return main;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -120,6 +143,20 @@ class MoonswingAppHeader extends StatelessWidget {
   }
 }
 
+/// Whether a [MoonswingSidebar] has room to open; see
+/// [MoonswingAppScaffold.minBodyWidth].
+class _SidebarRoom extends InheritedWidget {
+  const _SidebarRoom({required this.open, required super.child});
+
+  final bool open;
+
+  static bool canOpen(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_SidebarRoom>()?.open ?? true;
+
+  @override
+  bool updateShouldNotify(_SidebarRoom oldWidget) => open != oldWidget.open;
+}
+
 /// One of a [MoonswingSidebar]'s pages.
 @immutable
 class MoonswingSidebarItem<T> {
@@ -145,7 +182,10 @@ class MoonswingSidebarItem<T> {
 ///
 /// Given [collapsed], a button at its foot folds it to its icons, each then
 /// named on hover; the embedder owns the notifier, so it decides how long the
-/// choice lasts. Without it, the sidebar cannot fold.
+/// choice lasts. Without it, the sidebar cannot fold. Where its
+/// [MoonswingAppScaffold] says there is no room to open it, it is folded
+/// whatever the notifier holds, and the notifier is left alone, so it opens
+/// again as the room comes back.
 class MoonswingSidebar<T> extends StatelessWidget {
   const MoonswingSidebar({
     super.key,
@@ -163,14 +203,16 @@ class MoonswingSidebar<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final collapsed = this.collapsed;
-    if (collapsed == null) return _build(folded: false);
+    final room = _SidebarRoom.canOpen(context);
+    if (collapsed == null) return _build(folded: !room, room: room);
     return ValueListenableBuilder<bool>(
       valueListenable: collapsed,
-      builder: (context, folded, _) => _build(folded: folded),
+      builder: (context, folded, _) =>
+          _build(folded: folded || !room, room: room),
     );
   }
 
-  Widget _build({required bool folded}) {
+  Widget _build({required bool folded, required bool room}) {
     final collapsed = this.collapsed;
     return SizedBox(
       width: folded ? kMoonswingSidebarCollapsedWidth : kMoonswingSidebarWidth,
@@ -206,8 +248,10 @@ class MoonswingSidebar<T> extends StatelessWidget {
                     ? MoonswingGlyph.chevronRight
                     : MoonswingGlyph.chevronLeft,
                 label: folded ? 'Expand' : 'Collapse',
+                tooltip: room ? null : 'No room to expand',
                 folded: folded,
                 selected: false,
+                enabled: room,
                 quiet: true,
                 onTap: () => collapsed.value = !folded,
               ),
