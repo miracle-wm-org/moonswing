@@ -15,11 +15,7 @@ import 'package:moonswing_host/moonswing_host.dart';
 import 'package:moonkan/todo/todo_backup.dart';
 import 'package:moonkan/todo/todo_caldav_sync.dart';
 import 'package:moonkan/todo/todo_model.dart';
-import 'package:moonkan/todo/todo_sidebar.dart';
 import 'package:moonkan/todo/todo_store.dart';
-
-/// The widest the backups page's sections are drawn.
-const double kTodoBackupContentWidth = 720;
 
 /// [path] with the home directory written `~`, as the user would type it.
 String displayPath(String path, {String? home}) {
@@ -310,47 +306,38 @@ class _BackupCardState extends State<_BackupCard> {
     return ListenableBuilder(
       listenable: _all,
       builder: (context, _) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const TodoPageHeader(
+            const MoonswingPageHeader(
               title: 'Backups',
               subtitle:
                   'Where the board is kept, a copy somewhere safer, and the '
                   'task list it is synced with.',
             ),
-            if (_message != null) ...[
-              const SizedBox(height: 10),
-              Text(
-                _message!,
-                style: TextStyle(
-                  fontSize: MoonswingFontSizes.secondary,
-                  color: _messageIsError
-                      ? kMoonswingErrorColor
-                      : theme.accentText,
-                ),
-              ),
-            ],
-            const SizedBox(height: 16),
-            // A line of prose across a wide window is hard to read: the
-            // sections keep to a column, from the page's left edge.
-            Align(
-              alignment: Alignment.topLeft,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: kTodoBackupContentWidth,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ..._buildFileSection(theme),
-                    const SizedBox(height: 22),
-                    ..._buildSyncSection(theme),
+            MoonswingPageColumn(
+              padding: kMoonswingPagePadding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_message != null) ...[
+                    Text(
+                      _message!,
+                      style: TextStyle(
+                        fontSize: MoonswingFontSizes.secondary,
+                        color: _messageIsError
+                            ? kMoonswingErrorColor
+                            : theme.accentText,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                   ],
-                ),
+                  ..._buildFileSection(theme),
+                  const SizedBox(height: 22),
+                  ..._buildSyncSection(theme),
+                ],
               ),
             ),
           ],

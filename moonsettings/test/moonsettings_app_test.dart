@@ -8,6 +8,7 @@ import 'package:moonsettings/settings/settings_search_bar.dart';
 import 'package:moonsettings/settings/settings_view.dart';
 import 'package:moonswing_core/theme/theme_config.dart';
 import 'package:moonswing_core/theme/theme_provider.dart';
+import 'package:moonswing_host/moonswing_host.dart';
 
 /// The window's content, opened on a page id no page answers to — so no page reaches a
 /// system service from a test — with its sidebar, header and search.
@@ -53,6 +54,35 @@ void main() {
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
+  });
+
+  testWidgets('the window is the layout every Moonswing app shares', (
+    tester,
+  ) async {
+    await _pump(tester);
+    // The header carries the title and the search; the sidebar is the
+    // shared one and folds to its icons.
+    final header = find.byType(MoonswingAppHeader);
+    expect(header, findsOneWidget);
+    expect(
+      find.descendant(of: header, matching: find.byType(SettingsSearchBar)),
+      findsOneWidget,
+    );
+    expect(find.byType(MoonswingSidebar<String>), findsOneWidget);
+    await tester.tap(find.text('Collapse'));
+    await tester.pump();
+    expect(find.text('Network'), findsNothing);
+    expect(
+      tester.getSize(find.byType(MoonswingSidebar<String>)).width,
+      kMoonswingSidebarCollapsedWidth,
+    );
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is MoonswingTooltip && w.message == 'Expand',
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Network'), findsOneWidget);
   });
 
   testWidgets('Ctrl+F takes the keyboard to the search', (tester) async {

@@ -8,6 +8,7 @@
 /// `standalone.dart`), unchanged.
 library;
 
+export 'src/app_layout.dart';
 export 'src/controls.dart';
 export 'src/glyph.dart';
 export 'src/host.dart';

@@ -20,20 +20,18 @@ import 'package:moonsettings/settings/settings_route.dart';
 import 'package:moonsettings/settings/settings_search.dart';
 import 'package:moonsettings/settings/settings_session.dart';
 import 'package:moonsettings/settings/shell.dart';
-import 'package:moonswing_core/config.dart' show ThemeConfig;
-import 'package:moonswing_core/hover_region.dart';
-import 'package:moonswing_core/icons/shell_glyph.dart';
-import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing_core/miracle_session.dart' show kNotMiracleMessage;
-import 'package:moonswing_core/shared_scopes.dart';
-import 'package:moonswing_core/theme/tokens.dart';
+import 'package:moonswing_host/moonswing_host.dart';
 
 export 'package:moonsettings/settings/settings_session.dart';
 
 /// The sidebar category a settings surface opens on for [route]: the route's,
 /// or Network — except the Window Manager pane on another compositor, which
 /// lands where a route naming nothing would.
-String initialSettingsCategory(SettingsRoute? route, {bool notMiracle = false}) {
+String initialSettingsCategory(
+  SettingsRoute? route, {
+  bool notMiracle = false,
+}) {
   final category = route?.category ?? 'network';
   if (category == 'miracle' && notMiracle) return 'network';
   return category;
@@ -54,58 +52,76 @@ class SettingsPage {
 
   final String id;
   final String label;
-  final ShellGlyph icon;
+  final MoonswingGlyph icon;
 }
 
 /// The sidebar's pages, in its order — the one list of them: the sidebar
 /// draws it, [SettingsView] has a page for each, and Moonsettings' command
 /// line takes its ids.
 const List<SettingsPage> kSettingsPages = [
-  SettingsPage('network', 'Network', ShellGlyph.wifi),
-  SettingsPage('bluetooth', 'Bluetooth', ShellGlyph.bluetooth),
-  SettingsPage('display', 'Display', ShellGlyph.display),
-  SettingsPage('audio', 'Audio', ShellGlyph.volumeHigh),
-  SettingsPage('keyboard', 'Keyboard', ShellGlyph.keyboard),
-  SettingsPage('power', 'Power', ShellGlyph.gauge),
-  SettingsPage('default_apps', 'Default Apps', ShellGlyph.externalLink),
-  SettingsPage('accounts', 'Accounts', ShellGlyph.user),
-  SettingsPage('shell', 'Shell', ShellGlyph.settings),
-  SettingsPage('miracle', 'Window Manager', ShellGlyph.magic),
+  SettingsPage('network', 'Network', MoonswingGlyph.wifi),
+  SettingsPage('bluetooth', 'Bluetooth', MoonswingGlyph.bluetooth),
+  SettingsPage('display', 'Display', MoonswingGlyph.display),
+  SettingsPage('audio', 'Audio', MoonswingGlyph.volumeHigh),
+  SettingsPage('keyboard', 'Keyboard', MoonswingGlyph.keyboard),
+  SettingsPage('power', 'Power', MoonswingGlyph.gauge),
+  SettingsPage('default_apps', 'Default Apps', MoonswingGlyph.externalLink),
+  SettingsPage('accounts', 'Accounts', MoonswingGlyph.user),
+  SettingsPage('shell', 'Shell', MoonswingGlyph.settings),
+  SettingsPage('miracle', 'Window Manager', MoonswingGlyph.magic),
 ];
 
-/// The sidebar and the page it has selected.
+/// The sidebar and the page it has selected, laid out as every Moonswing app
+/// is ([MoonswingAppScaffold]): [header] across the top — Moonsettings' title
+/// and search; none in the overview, whose own header has both — and the
+/// sidebar, which folds to its icons, beside the page.
 ///
 /// [category] is the embedder's state: the sidebar reports a click through
 /// [onCategorySelected], and a search result moves it the same way. [route]
 /// seeds the pages that have places of their own — the Audio tab, the Shell
 /// and Window Manager categories, a module's page, a panel's tab.
-class SettingsView extends StatelessWidget {
+class SettingsView extends StatefulWidget {
   const SettingsView({
     super.key,
     required this.category,
     required this.onCategorySelected,
     this.route,
+    this.header,
   });
 
   final String category;
   final ValueChanged<String> onCategorySelected;
   final SettingsRoute? route;
+  final Widget? header;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = ThemeScope.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SettingsSidebar(
-          selectedCategory: category,
-          onCategorySelected: onCategorySelected,
-        ),
-        Container(width: 1, color: theme.divider),
-        Expanded(child: _buildCategoryContent(context, category)),
-      ],
-    );
+  State<SettingsView> createState() => _SettingsViewState();
+}
+
+class _SettingsViewState extends State<SettingsView> {
+  /// Whether the sidebar was last left folded, for the rest of the session —
+  /// the overview's settings and a reopened one alike.
+  static bool _collapsedLast = false;
+
+  late final ValueNotifier<bool> _collapsed = ValueNotifier(_collapsedLast)
+    ..addListener(() => _collapsedLast = _collapsed.value);
+
+  @override
+  void dispose() {
+    _collapsed.dispose();
+    super.dispose();
   }
+
+  @override
+  Widget build(BuildContext context) => MoonswingAppScaffold(
+    header: widget.header,
+    sidebar: SettingsSidebar(
+      selectedCategory: widget.category,
+      onCategorySelected: widget.onCategorySelected,
+      collapsed: _collapsed,
+    ),
+    body: _buildCategoryContent(context, widget.category),
+  );
 
   Widget _buildCategoryContent(BuildContext context, String category) {
     switch (category) {
@@ -116,7 +132,7 @@ class SettingsView extends StatelessWidget {
       case 'display':
         return const DisplaySettingsPage();
       case 'audio':
-        return AudioSettingsPage(initialTab: route?.audioTab);
+        return AudioSettingsPage(initialTab: widget.route?.audioTab);
       case 'keyboard':
         return const KeyboardSettingsPage();
       case 'power':
@@ -129,13 +145,16 @@ class SettingsView extends StatelessWidget {
           valueListenable: SettingsSession.notMiracleOf(context),
           builder: (context, notMiracle, child) =>
               notMiracle ? const _NotMiraclePane() : child!,
-          child: MiracleSettingsPage(initialCategory: route?.miracleCategory),
+          child: MiracleSettingsPage(
+            initialCategory: widget.route?.miracleCategory,
+          ),
         );
       case 'default_apps':
         return const DefaultAppsSettingsPage();
       case 'accounts':
         return const AccountsSettingsPage();
       case 'shell':
+        final route = widget.route;
         return ShellSettingsPage(
           initialCategory: route?.shellCategory,
           initialModule: route?.module,
@@ -151,16 +170,20 @@ class SettingsView extends StatelessWidget {
 // Sidebar
 // ---------------------------------------------------------------------------
 
-/// The category list down the left of [SettingsView].
+/// The category list down the left of [SettingsView]: [kSettingsPages] in the
+/// shared app sidebar ([MoonswingSidebar]), Window Manager greyed out off
+/// Miracle WM. Given [collapsed], it folds to its icons.
 class SettingsSidebar extends StatelessWidget {
   const SettingsSidebar({
     super.key,
     required this.selectedCategory,
     required this.onCategorySelected,
+    this.collapsed,
   });
 
   final String selectedCategory;
   final ValueChanged<String> onCategorySelected;
+  final ValueNotifier<bool>? collapsed;
 
   @override
   Widget build(BuildContext context) {
@@ -169,30 +192,21 @@ class SettingsSidebar extends StatelessWidget {
     final notMiracle = SettingsSession.notMiracleOf(context);
     return ValueListenableBuilder<bool>(
       valueListenable: notMiracle,
-      builder: (context, notMiracle, _) => _build(notMiracle: notMiracle),
-    );
-  }
-
-  Widget _build({required bool notMiracle}) {
-    return SizedBox(
-      width: 180,
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final page in kSettingsPages)
-              _SidebarItem(
-                icon: page.icon,
-                label: page.label,
-                selected: selectedCategory == page.id,
-                onTap: () => onCategorySelected(page.id),
-                disabledReason: page.id == 'miracle' && notMiracle
-                    ? kWindowManagerUnavailable
-                    : null,
-              ),
-          ],
-        ),
+      builder: (context, notMiracle, _) => MoonswingSidebar<String>(
+        items: [
+          for (final page in kSettingsPages)
+            MoonswingSidebarItem(
+              id: page.id,
+              label: page.label,
+              glyph: page.icon,
+              disabledReason: page.id == 'miracle' && notMiracle
+                  ? kWindowManagerUnavailable
+                  : null,
+            ),
+        ],
+        selected: selectedCategory,
+        onSelected: onCategorySelected,
+        collapsed: collapsed,
       ),
     );
   }
@@ -202,83 +216,6 @@ class SettingsSidebar extends StatelessWidget {
 const String kWindowManagerUnavailable =
     '$kNotMiracleMessage These settings edit Miracle WM\'s own configuration, '
     'so they are only available in a Miracle WM session.';
-
-class _SidebarItem extends StatelessWidget {
-  const _SidebarItem({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.disabledReason,
-  });
-
-  final ShellGlyph icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  /// Non-null greys the row out, makes it inert and shows this as a tooltip.
-  final String? disabledReason;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = ThemeScope.of(context);
-    final enabled = disabledReason == null;
-    final foregroundAlpha = enabled ? 0.8 : 0.35;
-    return SettingsTooltip(
-      message: disabledReason,
-      child: HoverRegion(
-        onTap: onTap,
-        enabled: enabled,
-        builder: (context, hovered) => _buildRow(
-          theme,
-          hovered: enabled && hovered,
-          foregroundAlpha: foregroundAlpha,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRow(
-    ThemeConfig theme, {
-    required bool hovered,
-    required double foregroundAlpha,
-  }) {
-    final Color bg;
-    if (selected) {
-      bg = theme.accent.withValues(alpha: 0.25);
-    } else if (hovered) {
-      bg = theme.surfaceHover;
-    } else {
-      bg = const Color(0x00000000);
-    }
-    final foreground = selected
-        ? theme.accentText
-        : theme.popupForeground.withValues(alpha: foregroundAlpha);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(ShellRadii.control),
-      ),
-      child: Row(
-        children: [
-          ShellIcon(icon, size: ShellFontSizes.body, color: foreground),
-          const SizedBox(width: 10),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: ShellFontSizes.body,
-              fontFamily: theme.fontFamily,
-              color: foreground,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 /// What the Window Manager pane shows if the compositor is not (or is found
 /// not to be, while the pane is open) Miracle WM.

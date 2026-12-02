@@ -12,7 +12,6 @@ import 'package:moonswing_host/moonswing_host.dart';
 import 'package:moonkan/todo/todo_links.dart';
 import 'package:moonkan/todo/todo_search.dart';
 import 'package:moonkan/todo/todo_selectable.dart';
-import 'package:moonkan/todo/todo_sidebar.dart';
 import 'package:moonkan/todo/todo_standup.dart';
 import 'package:moonkan/todo/todo_store.dart';
 
@@ -184,107 +183,125 @@ class _TodoAnnouncementsViewState extends State<TodoAnnouncementsView> {
     final shown = summaries.isEmpty ? null : summaries[selected];
     final editing = _editing;
     final editable = store.editable;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TodoPageHeader(
-            title: 'Announcements',
-            subtitle:
-                'Standup summaries of what was finished, started and still to '
-                'do. Edit one to add anything else worth saying.',
-            actions: editing != null
-                ? [
-                    SizedBox(
-                      width: 90,
-                      child: MoonswingActionButton(
-                        label: 'Cancel',
-                        onTap: _cancelEditing,
-                      ),
-                    ),
-                    SizedBox(
-                      width: 90,
-                      child: MoonswingActionButton(
-                        label: 'Save',
-                        primary: true,
-                        onTap: _save,
-                      ),
-                    ),
-                  ]
-                : [
-                    SizedBox(
-                      width: 90,
-                      child: MoonswingActionButton(
-                        label: 'Edit',
-                        icon: MoonswingGlyph.edit,
-                        enabled: editable && shown != null,
-                        onTap: () {
-                          if (shown != null) _startEditing(shown);
-                        },
-                      ),
-                    ),
-                    SizedBox(
-                      width: 130,
-                      child: MoonswingActionButton(
-                        label: 'New summary',
-                        primary: true,
-                        enabled: editable,
-                        onTap: _generate,
-                      ),
-                    ),
-                  ],
-          ),
-          if (_error case final error?) ...[
-            const SizedBox(height: 10),
-            Text(
-              error,
-              style: TextStyle(
-                fontSize: MoonswingFontSizes.secondary,
-                color: kMoonswingErrorColor,
+    final actions = editing != null
+        ? [
+            SizedBox(
+              width: 90,
+              child: MoonswingActionButton(
+                label: 'Cancel',
+                onTap: _cancelEditing,
               ),
             ),
-          ],
-          const SizedBox(height: 14),
-          Expanded(
-            child: summaries.isEmpty
-                ? _ReportBox(
-                    summary: null,
-                    onOpenLink: widget.onOpenLink,
-                    onCopy: _copy,
-                  )
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        width: kTodoStandupListWidth,
-                        child: _SummaryList(
-                          summaries: summaries,
-                          selected: selected,
-                          locked: editing != null,
-                          now: store.now,
-                          onSelect: (index) => _select(summaries, index),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: editing != null
-                            ? _ReportEditor(
-                                controller: _draft,
-                                focusNode: _draftFocus,
-                                onKey: _onEditorKey,
-                              )
-                            : _ReportBox(
-                                summary: shown,
-                                onOpenLink: widget.onOpenLink,
-                                onCopy: _copy,
-                              ),
-                      ),
-                    ],
-                  ),
+            SizedBox(
+              width: 90,
+              child: MoonswingActionButton(
+                label: 'Save',
+                primary: true,
+                onTap: _save,
+              ),
+            ),
+          ]
+        : [
+            SizedBox(
+              width: 90,
+              child: MoonswingActionButton(
+                label: 'Edit',
+                icon: MoonswingGlyph.edit,
+                enabled: editable && shown != null,
+                onTap: () {
+                  if (shown != null) _startEditing(shown);
+                },
+              ),
+            ),
+            SizedBox(
+              width: 130,
+              child: MoonswingActionButton(
+                label: 'New summary',
+                primary: true,
+                enabled: editable,
+                onTap: _generate,
+              ),
+            ),
+          ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MoonswingPageHeader(
+          title: 'Announcements',
+          subtitle:
+              'Standup summaries of what was finished, started and still to '
+              'do. Edit one to add anything else worth saying.',
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (i, action) in actions.indexed) ...[
+                if (i > 0) const SizedBox(width: 8),
+                action,
+              ],
+            ],
           ),
-        ],
-      ),
+        ),
+        Expanded(
+          child: MoonswingPageColumn(
+            padding: kMoonswingPagePadding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_error case final error?) ...[
+                  Text(
+                    error,
+                    style: TextStyle(
+                      fontSize: MoonswingFontSizes.secondary,
+                      color: kMoonswingErrorColor,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                Expanded(
+                  child: summaries.isEmpty
+                      ? Align(
+                          alignment: Alignment.topCenter,
+                          child: _ReportBox(
+                            summary: null,
+                            onOpenLink: widget.onOpenLink,
+                            onCopy: _copy,
+                          ),
+                        )
+                      : Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(
+                              width: kTodoStandupListWidth,
+                              child: _SummaryList(
+                                summaries: summaries,
+                                selected: selected,
+                                locked: editing != null,
+                                now: store.now,
+                                onSelect: (index) => _select(summaries, index),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: editing != null
+                                  ? _ReportEditor(
+                                      controller: _draft,
+                                      focusNode: _draftFocus,
+                                      onKey: _onEditorKey,
+                                    )
+                                  : _ReportBox(
+                                      summary: shown,
+                                      onOpenLink: widget.onOpenLink,
+                                      onCopy: _copy,
+                                    ),
+                            ),
+                          ],
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

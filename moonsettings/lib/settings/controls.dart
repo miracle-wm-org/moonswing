@@ -25,6 +25,12 @@ import 'package:moonswing_core/search_list.dart';
 import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing_core/theme/font_face_warmer.dart';
 import 'package:moonswing_core/theme/tokens.dart';
+import 'package:moonswing_host/moonswing_host.dart'
+    show
+        MoonswingPageColumn,
+        MoonswingPageHeader,
+        kMoonswingPageMaxWidth,
+        kMoonswingPagePadding;
 
 export 'package:moonsettings/settings/settings_list.dart';
 
@@ -155,12 +161,14 @@ class ConfigValue<T> extends StatelessWidget {
 /// a corner. Content is a column of at most this width, centred in the pane,
 /// and the header over it is centred to the same column — so a page's title,
 /// its sections and their cards all start on one edge.
-const double kSettingsContentMaxWidth = 760;
+///
+/// The page column every Moonswing app shares ([kMoonswingPageMaxWidth]).
+const double kSettingsContentMaxWidth = kMoonswingPageMaxWidth;
 
 /// The pane's own inset around that column: the gutter it keeps from the
 /// sidebar and the panel's edge however narrow the pane is, and the air under
 /// the last section.
-const EdgeInsets kSettingsPagePadding = EdgeInsets.fromLTRB(32, 8, 32, 48);
+const EdgeInsets kSettingsPagePadding = kMoonswingPagePadding;
 
 /// The space between one section and the next on a page.
 ///
@@ -293,20 +301,10 @@ class SettingsPageColumn extends StatelessWidget {
   final double maxWidth;
   final Widget child;
 
+  /// The column every Moonswing app's pages share.
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: padding,
-    child: Align(
-      alignment: Alignment.topCenter,
-      // Tight to the column's width (or the pane's, if that is less), so a
-      // child sized by its content still starts on the column's left edge
-      // rather than being centred on its own.
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minWidth: maxWidth, maxWidth: maxWidth),
-        child: child,
-      ),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      MoonswingPageColumn(padding: padding, maxWidth: maxWidth, child: child);
 }
 
 /// A page body that is one scrolling list of box children, in the content
@@ -380,57 +378,24 @@ class SettingsPageHeader extends StatelessWidget {
   /// Null wraps freely; a path passes 1 so it ellipsises.
   final int? subtitleMaxLines;
 
+  /// The page header every Moonswing app's pages share, with the settings'
+  /// own back button.
   @override
   Widget build(BuildContext context) {
-    final theme = ThemeScope.of(context);
-    final subtitle = this.subtitle;
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: ShellFontSizes.heading,
-            fontFamily: theme.fontFamily,
-            color: theme.popupForeground,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        if (subtitle != null && subtitle.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            maxLines: subtitleMaxLines,
-            overflow: subtitleMaxLines == null ? null : TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: ShellFontSizes.body,
-              fontFamily: theme.fontFamily,
-              color: theme.popupForeground.withValues(alpha: 0.55),
-            ),
-          ),
-        ],
-      ],
-    );
     final onBack = this.onBack;
-    final trailing = this.trailing;
-    return SettingsPageColumn(
-      padding: const EdgeInsets.fromLTRB(32, 28, 32, 20),
-      child: Row(
-        children: [
-          if (onBack != null) ...[
-            SettingsIconButton(
+    return MoonswingPageHeader(
+      title: title,
+      subtitle: subtitle,
+      subtitleMaxLines: subtitleMaxLines,
+      trailing: trailing,
+      leading: onBack == null
+          ? null
+          : SettingsIconButton(
               icon: ShellGlyph.arrowLeft,
               size: 14,
               tooltip: 'Back',
               onTap: onBack,
             ),
-            const SizedBox(width: 10),
-          ],
-          Expanded(child: text),
-          if (trailing != null) ...[const SizedBox(width: 12), trailing],
-        ],
-      ),
     );
   }
 }

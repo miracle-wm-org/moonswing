@@ -17,6 +17,7 @@ import 'package:moonswing_accounts/testing.dart';
 import 'package:moonswing_host/moonswing_host.dart';
 import 'package:moonswing_host/standalone.dart';
 import 'package:moonkan/todo/todo_model.dart';
+import 'package:moonkan/todo/todo_sidebar.dart';
 import 'package:moonkan/todo/todo_store.dart';
 
 void main() {
@@ -193,6 +194,18 @@ void main() {
       'and the backups, and folds to its icons', (tester) async {
     await pump(tester, [item('a', TodoColumn.inbox)]);
     expect(find.text('Kanban'), findsOneWidget);
+    // The layout every Moonswing app shares, Settings' too: a titled header
+    // with the search at its far end, and the shared sidebar.
+    final header = find.byType(MoonswingAppHeader);
+    expect(
+      find.descendant(of: header, matching: find.text('Moonkan')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: header, matching: find.byType(StandaloneSearchField)),
+      findsOneWidget,
+    );
+    expect(find.byType(MoonswingSidebar<TodoView>), findsOneWidget);
 
     await tester.tap(find.text('Announcements'));
     await tester.pumpAndSettle();
