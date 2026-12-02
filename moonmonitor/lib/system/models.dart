@@ -246,12 +246,16 @@ class ProcessRow {
 @immutable
 class HistorySample {
   const HistorySample({
+    required this.at,
     required this.cpuPercent,
     required this.memoryFraction,
     required this.swapFraction,
     required this.netRate,
   });
 
+  /// When the sample was taken — what a graph's hover readout names the
+  /// moment by.
+  final DateTime at;
   final double cpuPercent;
   final double memoryFraction;
   final double swapFraction;

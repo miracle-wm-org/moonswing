@@ -1,8 +1,10 @@
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moonmonitor/monitor/overview_page.dart';
+import 'package:moonmonitor/monitor/time_series_chart.dart';
 import 'package:moonmonitor/system/disk_reader.dart';
 import 'package:moonmonitor/system/models.dart';
 import 'package:moonmonitor/system/proc_reader.dart';
@@ -129,6 +131,39 @@ void main() {
       expect(tester.takeException(), isNull,
           reason: 'overview overflowed at $panel once scrolled');
       expect(find.text('Disks'), findsOneWidget);
+    }
+  });
+
+  testWidgets('each graph reads out the moment under the pointer',
+      (tester) async {
+    final store = await seededStore();
+    await pumpOverview(tester, store);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+
+    // The newest sample sits at each graph's right edge; the Memory and
+    // Network graphs are inside the IntrinsicHeight rows.
+    final charts = find.byType(TimeSeriesChart);
+    expect(charts, findsNWidgets(3));
+    for (final (index, label) in [(0, 'CPU'), (1, 'Used'), (2, 'Down')]) {
+      final chart = charts.at(index);
+      await tester.ensureVisible(chart);
+      await tester.pump();
+      final rect = tester.getRect(chart);
+      await mouse.moveTo(Offset(rect.right - 1, rect.center.dy));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.descendant(of: chart, matching: find.text(label)),
+        findsOneWidget,
+        reason: 'no readout on the $label graph',
+      );
+      expect(
+        find.descendant(of: chart, matching: find.textContaining('now')),
+        findsOneWidget,
+      );
     }
   });
 

@@ -279,6 +279,7 @@ class SystemStatsStore extends ChangeNotifier {
     // poll after a lease has no baseline and would plant a 0% spike.
     if (prevCpu != null) {
       _history.add(HistorySample(
+        at: now,
         cpuPercent: _cpuPercent,
         memoryFraction: _memory.usedFraction,
         swapFraction: _memory.swapUsedFraction,
