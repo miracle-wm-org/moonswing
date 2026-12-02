@@ -8,8 +8,9 @@
 // panel, the search field, the columns, the cards, drag and drop between them,
 // a card's right-click menu, a card opened in place by a click (where a
 // checklist is ticked off and the text can be selected), and the editor that
-// creates and changes one. The backups card over it is
-// `todo_backup_panel.dart`.
+// creates and changes one — and the sidebar beside them that switches the
+// area to the announcements (`todo_announcements_view.dart`) or the backups
+// (`todo_backup_panel.dart`) and back (`todo_sidebar.dart`).
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -18,6 +19,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:moonswing_host/moonswing_host.dart';
+import 'package:moonkan/todo/todo_announcements_view.dart';
 import 'package:moonkan/todo/todo_backup_panel.dart';
 import 'package:moonkan/todo/todo_caldav_sync.dart';
 import 'package:moonkan/todo/todo_checklist.dart';
@@ -26,7 +28,7 @@ import 'package:moonkan/todo/todo_links.dart';
 import 'package:moonkan/todo/todo_model.dart';
 import 'package:moonkan/todo/todo_search.dart';
 import 'package:moonkan/todo/todo_selectable.dart';
-import 'package:moonkan/todo/todo_standup_panel.dart';
+import 'package:moonkan/todo/todo_sidebar.dart';
 import 'package:moonkan/todo/todo_store.dart';
 
 /// The gap between two cards, which is also where a drop indicator is drawn.
@@ -191,6 +193,8 @@ class _TodoBoardState extends State<TodoBoard> {
     // changed on the phone since the last poll is fetched now.
     _sync?.syncIfStale();
     widget.closingNotifier.addListener(_onClosing);
+    _view.addListener(_onView);
+    _sidebarCollapsed.addListener(_onSidebarCollapsed);
     if (widget.active) _focusSearchSoon();
   }
 
@@ -205,7 +209,12 @@ class _TodoBoardState extends State<TodoBoard> {
   /// request would be refused.
   void _focusSearchSoon() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && widget.active) _searchFocus.requestFocus();
+      if (!mounted || !widget.active) return;
+      if (_view.value == TodoView.board) {
+        _searchFocus.requestFocus();
+      } else {
+        _focusNode.requestFocus();
+      }
     });
   }
 
@@ -222,11 +231,33 @@ class _TodoBoardState extends State<TodoBoard> {
   late final VoidCallback? _openAccounts =
       widget.onOpenAccounts ?? _host.openAccountSettings;
 
-  /// Whether the backups card is open. A notifier for [_editing]'s reason.
-  final ValueNotifier<bool> _backups = ValueNotifier(false);
+  /// What the sidebar has picked to fill the area beside it. A notifier for
+  /// [_editing]'s reason.
+  final ValueNotifier<TodoView> _view = ValueNotifier(TodoView.board);
 
-  /// Whether the standup card is open. A notifier for [_editing]'s reason.
-  final ValueNotifier<bool> _standup = ValueNotifier(false);
+  /// Whether the sidebar is folded to its icons — as it was last left, for
+  /// the rest of the session.
+  late final ValueNotifier<bool> _sidebarCollapsed = ValueNotifier(
+    _sidebarCollapsedLast,
+  );
+
+  static bool _sidebarCollapsedLast = false;
+
+  void _onSidebarCollapsed() => _sidebarCollapsedLast = _sidebarCollapsed.value;
+
+  /// Switching away from the board leaves nothing of it floating over the
+  /// page; switching back to it hands the search the keyboard, as opening
+  /// the board does. Any other page gives it to the board's own node, which
+  /// hears Escape: the search field is offstage with the board.
+  void _onView() {
+    _menu.value = null;
+    _host.dismissFloats(context);
+    if (_view.value == TodoView.board) {
+      _searchFocus.requestFocus();
+    } else {
+      _focusNode.requestFocus();
+    }
+  }
 
   /// The board's key handler. Skipped by Tab, or it would be a stop of its
   /// own with nothing drawn as focused.
@@ -290,8 +321,9 @@ class _TodoBoardState extends State<TodoBoard> {
       layersKey: _layersKey,
       copyError: _copyError,
       onCopy: _copy,
-      backups: _backups,
-      standup: _standup,
+      view: _view,
+      sidebarCollapsed: _sidebarCollapsed,
+      copyText: widget.copy,
       sync: _sync,
       onOpenAccounts: _openAccounts,
       onOpenLink: _openLink,
@@ -400,8 +432,7 @@ class _TodoBoardState extends State<TodoBoard> {
         HardwareKeyboard.instance.isControlPressed &&
         _menu.value == null &&
         _editing.value == null &&
-        !_backups.value &&
-        !_standup.value) {
+        _view.value == TodoView.board) {
       _focusSearch();
       return KeyEventResult.handled;
     }
@@ -412,7 +443,8 @@ class _TodoBoardState extends State<TodoBoard> {
       _opened.value = null;
     }
     // Escape backs out one layer at a time: a date picker, a card menu, the
-    // editor, the open card, then the search, then the board. In the shell
+    // editor, a page beside the board (back to the board), the open card,
+    // then the search, then the board. In the shell
     // the picker floats in the window's root overlay, out of the board's
     // reach, so it is the host that knows it is open.
     if (_host.dismissFloats(context)) {
@@ -422,14 +454,10 @@ class _TodoBoardState extends State<TodoBoard> {
       _menu.value = null;
     } else if (_editing.value != null) {
       _closeEditor();
+    } else if (_view.value != TodoView.board) {
+      _view.value = TodoView.board;
     } else if (_opened.value != null) {
       _closeCard();
-    } else if (_backups.value) {
-      _backups.value = false;
-      _searchFocus.requestFocus();
-    } else if (_standup.value) {
-      _standup.value = false;
-      _searchFocus.requestFocus();
     } else if (_searchText.text.isNotEmpty) {
       _clearSearch();
     } else {
@@ -451,8 +479,8 @@ class _TodoBoardState extends State<TodoBoard> {
     _arrivals.dispose();
     _menu.dispose();
     _copyError.dispose();
-    _backups.dispose();
-    _standup.dispose();
+    _view.dispose();
+    _sidebarCollapsed.dispose();
     super.dispose();
   }
 
@@ -505,16 +533,20 @@ class _TodoPanel extends StatelessWidget {
     required this.layersKey,
     required this.copyError,
     required this.onCopy,
-    required this.backups,
-    required this.standup,
+    required this.view,
+    required this.sidebarCollapsed,
+    required this.copyText,
     required this.sync,
     required this.onOpenAccounts,
     required this.onOpenLink,
   });
 
   final TodoStore store;
-  final ValueNotifier<bool> backups;
-  final ValueNotifier<bool> standup;
+  final ValueNotifier<TodoView> view;
+  final ValueNotifier<bool> sidebarCollapsed;
+
+  /// The board's [TodoBoard.copy], for the pages beside it to copy with.
+  final Future<MoonswingCopyResult> Function(String text)? copyText;
   final TodoCalDavSync? sync;
   final VoidCallback? onOpenAccounts;
 
@@ -548,9 +580,57 @@ class _TodoPanel extends StatelessWidget {
       key: layersKey,
       children: [
         Positioned.fill(
-          child: ListenableBuilder(
-            listenable: board,
-            builder: (context, _) => _buildBoard(context, theme),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ListenableBuilder(
+                listenable: store,
+                builder: (context, _) => TodoSidebar(
+                  view: view,
+                  collapsed: sidebarCollapsed,
+                  // A board that did not read has nothing true to announce.
+                  disabled: store.editable
+                      ? const {}
+                      : const {TodoView.announcements},
+                ),
+              ),
+              Container(width: 1, color: theme.divider),
+              Expanded(
+                child: ValueListenableBuilder<TodoView>(
+                  valueListenable: view,
+                  // Built once and handed in, so switching pages rebuilds
+                  // no column; kept while another page shows, so the board
+                  // comes back scrolled and folded as it was left.
+                  child: ListenableBuilder(
+                    listenable: board,
+                    builder: (context, _) => _buildBoard(context, theme),
+                  ),
+                  builder: (context, shown, board) => Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Visibility(
+                        visible: shown == TodoView.board,
+                        maintainState: true,
+                        child: board!,
+                      ),
+                      if (shown == TodoView.announcements)
+                        TodoAnnouncementsView(
+                          store: store,
+                          onOpenLink: onOpenLink,
+                          copy: copyText,
+                        ),
+                      if (shown == TodoView.backups)
+                        TodoBackupView(
+                          store: store,
+                          sync: sync,
+                          onOpenAccounts: onOpenAccounts,
+                          copy: copyText,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         Positioned.fill(
@@ -565,31 +645,6 @@ class _TodoPanel extends StatelessWidget {
                     store: store,
                     request: request,
                     onDone: onEditorDone,
-                  ),
-          ),
-        ),
-        Positioned.fill(
-          child: ValueListenableBuilder<bool>(
-            valueListenable: backups,
-            builder: (context, open, _) => !open
-                ? const SizedBox.shrink()
-                : TodoBackupLayer(
-                    store: store,
-                    sync: sync,
-                    onDone: () => backups.value = false,
-                    onOpenAccounts: onOpenAccounts,
-                  ),
-          ),
-        ),
-        Positioned.fill(
-          child: ValueListenableBuilder<bool>(
-            valueListenable: standup,
-            builder: (context, open, _) => !open
-                ? const SizedBox.shrink()
-                : TodoStandupLayer(
-                    store: store,
-                    onDone: () => standup.value = false,
-                    onOpenLink: onOpenLink,
                   ),
           ),
         ),
@@ -631,13 +686,7 @@ class _TodoPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Header(
-          onBackups: () => backups.value = true,
-          // Disabled while the board did not read: it has nothing true to say.
-          onStandup: store.editable ? () => standup.value = true : null,
-          search: search,
-          searchField: searchField,
-        ),
+        _Header(search: search, searchField: searchField),
         Container(height: 1, color: theme.divider),
         ValueListenableBuilder<String?>(
           valueListenable: copyError,
@@ -672,7 +721,7 @@ class _TodoPanel extends StatelessWidget {
                   MoonswingActionButton(
                     label: 'Backups…',
                     compact: true,
-                    onTap: () => backups.value = true,
+                    onTap: () => view.value = TodoView.backups,
                   ),
                   const SizedBox(width: 8),
                   MoonswingActionButton(
@@ -769,7 +818,7 @@ class _TodoPanel extends StatelessWidget {
         TodoBackupFooter(
           store: store,
           sync: sync,
-          onOpen: () => backups.value = true,
+          onOpen: () => view.value = TodoView.backups,
         ),
       ],
     );
@@ -777,15 +826,8 @@ class _TodoPanel extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({
-    required this.onBackups,
-    required this.onStandup,
-    required this.search,
-    required this.searchField,
-  });
+  const _Header({required this.search, required this.searchField});
 
-  final VoidCallback onBackups;
-  final VoidCallback? onStandup;
   final TodoBoardSearch search;
   final Widget searchField;
 
@@ -793,9 +835,9 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = MoonswingStyle.of(context);
     return Padding(
-      // No title, icon or close button: the overview's tab strip above says
-      // where this is and carries the one ✕, so the row is the search and the
-      // board's own tools.
+      // No title, icon or close button: the sidebar says where this is, the
+      // overview's tab strip above carries the one ✕, and the board's other
+      // pages are the sidebar's — so the row is the search.
       padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
       child: Row(
         children: [
@@ -809,70 +851,7 @@ class _Header extends StatelessWidget {
                 color: theme.popupForeground.withValues(alpha: 0.6),
               ),
             ),
-          const Spacer(),
-          if (onStandup case final onStandup?) ...[
-            _HeaderButton(
-              tooltip:
-                  'Standup summaries: what was finished, started and still to '
-                  'do since the last one',
-              onTap: onStandup,
-              builder: (color) => MoonswingIcon(
-                MoonswingGlyph.bullhorn,
-                size: MoonswingFontSizes.body,
-                color: color,
-              ),
-            ),
-            const SizedBox(width: 4),
-          ],
-          _HeaderButton(
-            tooltip: 'Backups',
-            onTap: onBackups,
-            builder: (color) => MoonswingIcon(
-              MoonswingGlyph.upload,
-              size: MoonswingFontSizes.body,
-              color: color,
-            ),
-          ),
         ],
-      ),
-    );
-  }
-}
-
-/// One of the header's icon-only buttons, named on hover.
-class _HeaderButton extends StatelessWidget {
-  const _HeaderButton({
-    required this.tooltip,
-    required this.onTap,
-    required this.builder,
-  });
-
-  final String tooltip;
-  final VoidCallback onTap;
-
-  /// The glyph, in the colour the hover state gives it.
-  final Widget Function(Color color) builder;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = MoonswingStyle.of(context);
-    return MoonswingTooltip(
-      message: tooltip,
-      child: MoonswingHoverRegion(
-        onTap: onTap,
-        builder: (context, hovered) => Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(MoonswingRadii.control),
-            color: hovered ? theme.surfaceHover : const Color(0x00000000),
-          ),
-          child: Center(
-            child: builder(
-              theme.popupForeground.withValues(alpha: hovered ? 0.9 : 0.6),
-            ),
-          ),
-        ),
       ),
     );
   }

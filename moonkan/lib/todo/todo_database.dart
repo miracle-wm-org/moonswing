@@ -497,12 +497,13 @@ class TodoDatabase {
   /// parse costs that row.
   List<StandupSummary> get standups => [
     for (final row in _db.select(
-      'SELECT taken_at, since, report FROM standups ORDER BY seq DESC',
+      'SELECT seq, taken_at, since, report FROM standups ORDER BY seq DESC',
     ))
       ?_standupFromRow(row),
   ];
 
   static StandupSummary? _standupFromRow(Row row) {
+    final seq = row['seq'];
     final takenAt = row['taken_at'];
     final since = row['since'];
     final report = row['report'];
@@ -513,12 +514,14 @@ class TodoDatabase {
       takenAt: taken,
       since: since is String ? DateTime.tryParse(since)?.toLocal() : null,
       report: report,
+      seq: seq is int ? seq : null,
     );
   }
 
   /// Keeps [summary] and records its [StandupSummary.takenAt] as when the last
-  /// standup summary was taken, together.
-  void recordStandup(StandupSummary summary) {
+  /// standup summary was taken, together. Answers the row it was kept in.
+  int recordStandup(StandupSummary summary) {
+    late final int seq;
     _transaction(() {
       _db.execute(
         'INSERT INTO standups(taken_at, since, report) VALUES (?, ?, ?)',
@@ -528,8 +531,17 @@ class TodoDatabase {
           summary.report,
         ],
       );
+      seq = _db.lastInsertRowId;
       _setStandupAt(summary.takenAt);
     });
+    return seq;
+  }
+
+  /// Replaces the text of the summary kept in row [seq] with [report]. Its
+  /// times stay as they were taken: an edit adds to what the summary says,
+  /// not to what it covered.
+  void updateStandup(int seq, String report) {
+    _db.execute('UPDATE standups SET report = ? WHERE seq = ?', [report, seq]);
   }
 
   void _setStandupAt(DateTime? at) {

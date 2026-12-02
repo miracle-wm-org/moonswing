@@ -14,15 +14,23 @@ import 'package:moonkan/todo/todo_model.dart';
 const Duration kStandupFirstWindow = Duration(days: 1);
 
 /// One standup summary as it was taken: the text, when, and the instant it
-/// counted from.
+/// counted from. The text is the user's to edit after it is taken
+/// ([TodoStore.editStandup]); the times never move.
 class StandupSummary {
   const StandupSummary({
     required this.takenAt,
     required this.since,
     required this.report,
+    this.seq,
   });
 
   final DateTime takenAt;
+
+  /// Its row in the database, which an edit is written back to; null for a
+  /// summary whose write did not land, which can then be edited only in
+  /// memory. Not part of equality: it says where the summary is kept, not what
+  /// it is.
+  final int? seq;
 
   /// The previous summary's [takenAt], or null for a first summary (which
   /// looked back [kStandupFirstWindow]).
@@ -39,6 +47,10 @@ class StandupSummary {
 
   @override
   int get hashCode => Object.hash(takenAt, since, report);
+
+  /// This summary saying [report] instead.
+  StandupSummary withReport(String report) =>
+      StandupSummary(takenAt: takenAt, since: since, report: report, seq: seq);
 }
 
 /// The standup summary for [items] at [now], counting activity after [since]

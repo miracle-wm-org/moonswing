@@ -745,6 +745,10 @@ The checklist icon opens the overview's **Kanban** tab (see
 [the overview](#the-overview)). The number beside it counts open cards due today
 or overdue. No settings in `config.toml`.
 
+**The sidebar** on the left switches between **Kanban** (the board),
+**Announcements** and **Backups**. The arrow at its foot collapses it to icons;
+Escape on another page goes back to the board.
+
 **The board** has five columns: **Inbox**, **Todo**, **In Progress**,
 **Finished**, **Abandoned**.
 
@@ -768,12 +772,14 @@ or overdue. No settings in `config.toml`.
   state, refreshed when the board is opened more than ten minutes later. Links
   into private repositories need the `repo` scope (see [GitHub](#github)).
 
-**Standup.** The megaphone lists your summaries; **New summary** writes one:
+**Announcements** lists your standup summaries; **New summary** writes one:
 cards moved to Finished since the last summary, everything In Progress (marked
 *started* if new), everything in Todo with due dates, and cards moved to
 Abandoned. The first covers the last 24 hours. Inbox and Google calendar
-meetings are left out. Select and copy with Ctrl+C (needs `wl-clipboard`).
-Nothing is sent anywhere.
+meetings are left out. **Edit** changes the one shown, to add anything else
+worth saying (Ctrl+S saves, Escape cancels). Links show as on a card, GitHub
+chips included. Select and copy with Ctrl+C (needs `wl-clipboard`). Nothing is
+sent anywhere.
 
 **Storage.** The board is saved as you go to
 `~/.local/share/moonkan/notes.db` (SQLite, bundled; or under
@@ -805,7 +811,7 @@ board.
   git commit -m "Todo backup"
   ```
 
-- **Backups…** (or the cloud icon by the search field) shows the file, and
+- **Backups** in the sidebar (or **Backups…** under the board) shows the file, and
   **Restore from this file…** replaces the board with it after saving the
   current board beside it.
 
@@ -832,7 +838,7 @@ Only that exact certificate is pinned; a renewed one must be trusted again.
 Alternatively serve the full chain or add your CA to the system store
 (`update-ca-certificates` on Debian/Ubuntu, `trust anchor` on Fedora/Arch).
 
-**Link** a list from **Backups…** on the board. With several accounts, every
+**Link** a list from **Backups** in the board's sidebar. With several accounts, every
 account's lists are offered. Linking merges both sides; with the switch on it
 replaces the board with the list instead (saving the board beside the backup
 first). **Unlink** stops syncing and changes nothing.
