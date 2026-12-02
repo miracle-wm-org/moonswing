@@ -9,7 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:moonswing_core/accounts/accounts_scope.dart';
 import 'package:moonswing_core/caldav/caldav_account_store.dart';
 import 'package:moonswing_core/config.dart';
-import 'package:moonswing_core/emoji/emoji_clipboard.dart' show kClipboardPackage;
+import 'package:moonswing_core/emoji/emoji_clipboard.dart'
+    show kClipboardPackage;
 import 'package:moonswing_accounts/github_account_store.dart';
 import 'package:moonswing_accounts/github_api.dart';
 import 'package:moonswing_core/github/github_link_store.dart';
@@ -85,19 +86,34 @@ Future<void> sendCtrl(WidgetTester tester, LogicalKeyboardKey key) async {
   await tester.pumpAndSettle();
 }
 
+/// The edit button in an open card's corner.
+final Finder editButton = find.byWidgetPredicate(
+  (w) => w is SettingsIconButton && w.tooltip == 'Edit',
+);
+
 /// Opens the card titled [title] and then its editor: a click opens the
-/// card's details, whose Edit opens the editor.
+/// card in place, whose edit button opens the editor.
 Future<void> openEditor(WidgetTester tester, String title) async {
   await tester.tap(find.text(title));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Edit'));
+  await tester.tap(editButton);
   await tester.pumpAndSettle();
 }
 
-/// The details card a click on a card opens.
-final Finder detailsCard = find.byWidgetPredicate(
-  (w) => w.runtimeType.toString() == '_TodoDetails',
+/// A card opened in place by a click.
+final Finder openCard = find.byWidgetPredicate(
+  (w) => w.runtimeType.toString() == '_OpenCard',
 );
+
+/// Sets the editor's due date as its date picker would.
+Future<void> pickDue(WidgetTester tester, DateTime day) async {
+  tester
+      .widget<SettingsDatePickerButton>(
+        find.byType(SettingsDatePickerButton).first,
+      )
+      .onPicked(day);
+  await tester.pump();
+}
 
 /// [child] under the board's [TransientScope], as the shell builds it.
 Widget _maybeScoped(TransientHandle? board, Widget child) =>
@@ -270,8 +286,7 @@ void main() {
     // The editor's title field; the first EditableText is the board's search.
     await tester.enterText(find.byType(EditableText).at(1), 'Write report');
     await tester.pump();
-    await tester.tap(find.text('Tomorrow'));
-    await tester.pump();
+    await pickDue(tester, DateTime(2026, 9, 25));
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
@@ -377,7 +392,7 @@ void main() {
     expect(find.text(title), findsOneWidget);
   });
 
-  testWidgets('a click opens a card\'s details, where its checklist ticks', (
+  testWidgets('a click opens a card in place, where its checklist ticks', (
     tester,
   ) async {
     // A step among the text, as another client might have put it.
@@ -398,24 +413,24 @@ void main() {
 
     await tester.tap(find.text('Card a'));
     await tester.pumpAndSettle();
-    expect(detailsCard, findsOneWidget);
-    Finder inDetails(String text) =>
-        find.descendant(of: detailsCard, matching: find.text(text));
-    expect(inDetails('Card a'), findsOneWidget);
-    expect(inDetails('Body of a'), findsOneWidget);
-    expect(inDetails('In Progress'), findsOneWidget);
-    expect(inDetails('1 of 3 done'), findsOneWidget);
-    expect(inDetails('33%'), findsOneWidget);
+    expect(openCard, findsOneWidget);
+    Finder inCard(String text) =>
+        find.descendant(of: openCard, matching: find.text(text));
+    expect(inCard('Card a'), findsOneWidget);
+    expect(inCard('Body of a'), findsOneWidget);
+    expect(inCard('1 of 3 done'), findsOneWidget);
+    expect(inCard('33%'), findsOneWidget);
+    // The face is gone once it has opened: its bar's count with it.
+    expect(find.text('1/3'), findsNothing);
     // Opening it is not editing it.
     expect(find.text('Edit item'), findsNothing);
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'todo board');
 
-    // A tick is written as it is made, and the card behind follows.
+    // A tick is written as it is made.
     await tester.tap(find.text('Review'));
     await tester.pumpAndSettle();
     expect(ticks(), [true, true, false]);
-    expect(inDetails('67%'), findsOneWidget);
-    expect(find.text('2/3'), findsOneWidget);
+    expect(inCard('67%'), findsOneWidget);
     await tester.tap(find.text('Draft'));
     await tester.pumpAndSettle();
     expect(ticks(), [false, true, false]);
@@ -427,92 +442,200 @@ void main() {
     // The card is still where it was: a checklist is not its column.
     expect(store.item('a')!.column, TodoColumn.inProgress);
 
-    // A click off the card closes it; there is no draft to lose.
+    // A click elsewhere leaves it open: it is part of the board, not a popup.
     await tester.tapAt(const Offset(4, 4));
     await tester.pumpAndSettle();
-    expect(detailsCard, findsNothing);
+    expect(openCard, findsOneWidget);
+
+    // Its chevron closes it, back to the face.
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is SettingsIconButton && w.tooltip == 'Close',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(openCard, findsNothing);
+    expect(find.text('1/3'), findsOneWidget);
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'todo search');
+    // No ticker is left behind once it has closed.
+    expect(tester.binding.transientCallbackCount, 0);
   });
 
-  testWidgets('a card opens as a popup beside it, not a dialog', (
-    tester,
-  ) async {
+  testWidgets('a card opens downwards in its column, animated', (tester) async {
     await pump(tester, [
-      _item('a', TodoColumn.inbox),
-      _item(
-        'z',
-        TodoColumn.abandoned,
-        history: [
-          TodoMove(
-            from: null,
-            to: TodoColumn.abandoned,
-            at: DateTime(2026, 9, 24, 9),
-          ),
-        ],
+      _item('a', TodoColumn.inbox).copyWith(
+        body:
+            'A description long enough to need more lines than the face '
+            'shows of it, so that the open card is taller than the face. '
+            'It goes on, and on, and on, well past three lines of a column.',
       ),
+      _item('b', TodoColumn.inbox),
     ]);
     Rect cardRect(String title) => tester.getRect(
-      find.ancestor(
-        of: find.text(title),
-        matching: find.byWidgetPredicate(
-          (w) => w.runtimeType.toString() == '_DraggableCard',
-        ),
-      ),
+      find
+          .ancestor(
+            of: find.text(title).first,
+            matching: find.byWidgetPredicate(
+              (w) => w.runtimeType.toString() == '_DraggableCard',
+            ),
+          )
+          .first,
     );
     final scrims = find.byWidgetPredicate(
       (w) => w is ColoredBox && w.color == const ThemeConfig().scrim,
     );
     final scrimsBefore = scrims.evaluate().length;
+    final closed = cardRect('Card a');
+    final belowBefore = cardRect('Card b').top;
 
-    // The first column has room to its right: the popup hangs there, its
-    // top level with the card's.
-    final a = cardRect('Card a');
     await tester.tap(find.text('Card a'));
+    await tester.pump();
+    await tester.pump(kTodoCardOpenDuration ~/ 2);
+    // Part of the way: the card has started growing, and the face and the
+    // open card are both there, one fading into the other.
+    final midway = cardRect('Card a');
+    expect(midway.top, closed.top);
+    expect(midway.height, greaterThan(closed.height));
+    expect(openCard, findsOneWidget);
+    expect(tester.binding.transientCallbackCount, greaterThan(0));
+
     await tester.pumpAndSettle();
-    var popup = tester.getRect(detailsCard);
-    expect(popup.left, greaterThanOrEqualTo(a.right));
-    expect(popup.top, a.top);
-    expect(popup.width, lessThanOrEqualTo(kTodoDetailsWidth));
-    // Over a clear barrier, not a scrim: the board stays as it was.
+    final open = cardRect('Card a');
+    // Downwards from where it was, the card under it pushed down with it.
+    expect(open.top, closed.top);
+    expect(open.width, closed.width);
+    expect(open.height, greaterThan(midway.height));
+    expect(cardRect('Card b').top, greaterThan(belowBefore));
+    // In the board, not over it.
     expect(scrims.evaluate().length, scrimsBefore);
-    // A popup is dismissed, not closed: it has no Close button.
+    expect(tester.binding.transientCallbackCount, 0);
+
+    // Opening another closes the first.
+    await tester.tap(find.text('Card b'));
+    await tester.pumpAndSettle();
+    expect(openCard, findsOneWidget);
     expect(
-      find.descendant(of: detailsCard, matching: find.text('Close')),
-      findsNothing,
+      find.descendant(of: openCard, matching: find.text('Card b')),
+      findsOneWidget,
     );
-    await tester.tapAt(const Offset(4, 4));
-    await tester.pumpAndSettle();
-    expect(detailsCard, findsNothing);
+    expect(cardRect('Card a').height, closed.height);
 
-    // The last column has none: it hangs to the left instead. Abandoned
-    // folds every day, so the card is unfolded first.
-    await tester.tap(find.text('Today'));
-    await tester.pumpAndSettle();
-    final z = cardRect('Card z');
-    await tester.tap(find.text('Card z'));
-    await tester.pumpAndSettle();
-    popup = tester.getRect(detailsCard);
-    expect(popup.right, lessThanOrEqualTo(z.left));
-    expect(popup.top, z.top);
-
-    // Only Edit is a dialog: the editor, over a scrim.
-    await tester.tap(find.text('Edit'));
+    // Only the edit button is a dialog: the editor, over a scrim.
+    await tester.tap(editButton);
     await tester.pumpAndSettle();
     expect(find.text('Edit item'), findsOneWidget);
-    expect(detailsCard, findsNothing);
     expect(scrims.evaluate().length, scrimsBefore + 1);
   });
 
-  testWidgets('a card\'s details delete it, once asked', (tester) async {
+  testWidgets(
+    'an open card\'s text can be selected and copied',
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    (tester) async {
+      final copied = <String>[];
+      await pump(
+        tester,
+        [_item('a', TodoColumn.inbox)],
+        copy: (text) async {
+          copied.add(text);
+          return MoonswingCopyResult.copied;
+        },
+      );
+      await tester.tap(find.text('Card a'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: openCard, matching: find.byType(SelectableRegion)),
+        findsOneWidget,
+      );
+
+      // A double click selects a word, and Ctrl+C copies it the host's way.
+      final body = find.descendant(
+        of: openCard,
+        matching: find.text('Body of a'),
+      );
+      final start = tester.getTopLeft(body) + const Offset(4, 6);
+      final gesture = await tester.startGesture(
+        start,
+        kind: PointerDeviceKind.mouse,
+      );
+      addTearDown(gesture.removePointer);
+      await gesture.moveTo(tester.getTopRight(body) + const Offset(-2, 6));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      await sendCtrl(tester, LogicalKeyboardKey.keyC);
+      expect(copied, hasLength(1));
+      expect(copied.single, contains('Body of'));
+    },
+  );
+
+  testWidgets('an open card is not picked up: its text is dragged over', (
+    tester,
+  ) async {
+    final store = await pump(tester, [
+      _item('a', TodoColumn.inbox),
+      _item('b', TodoColumn.todo),
+    ]);
+    await tester.tap(find.text('Card a'));
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.descendant(of: openCard, matching: find.text('Card a')),
+      const Offset(300, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(store.item('a')!.column, TodoColumn.inbox);
+  });
+
+  testWidgets('a card that arrives in a column unfolds into it', (
+    tester,
+  ) async {
+    final store = await pump(tester, [_item('a', TodoColumn.inbox)]);
+    // The board as first read plays nothing.
+    expect(tester.binding.transientCallbackCount, 0);
+
+    store.add(TodoColumn.inbox, title: 'Fresh');
+    await tester.pump();
+    await tester.pump(kTodoCardArrivalDuration ~/ 4);
+    final card = find.ancestor(
+      of: find.text('Fresh'),
+      matching: find.byWidgetPredicate(
+        (w) => w.runtimeType.toString() == '_DraggableCard',
+      ),
+    );
+    final early = tester.getSize(card).height;
+    expect(tester.binding.transientCallbackCount, greaterThan(0));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(card).height, greaterThan(early));
+    expect(tester.binding.transientCallbackCount, 0);
+
+    // A move into another column is an arrival there too.
+    store.move('a', TodoColumn.todo);
+    await tester.pump();
+    await tester.pump(kTodoCardArrivalDuration ~/ 4);
+    expect(tester.binding.transientCallbackCount, greaterThan(0));
+    await tester.pumpAndSettle();
+    expect(tester.binding.transientCallbackCount, 0);
+  });
+
+  testWidgets('a card\'s editor deletes it, once asked, in the error red', (
+    tester,
+  ) async {
     final store = await pump(tester, [
       _item('a', TodoColumn.inbox),
       _item('b', TodoColumn.inbox),
     ]);
+    // Not on the open card: deleting is the editor's and the menu's.
     await tester.tap(find.text('Card a'));
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(of: detailsCard, matching: find.text('Delete')),
+    expect(
+      find.descendant(of: openCard, matching: find.text('Delete')),
+      findsNothing,
     );
+    await tester.tap(editButton);
+    await tester.pumpAndSettle();
+    final delete = find.byWidgetPredicate(
+      (w) => w is SettingsActionButton && w.label == 'Delete',
+    );
+    expect(tester.widget<SettingsActionButton>(delete).destructive, isTrue);
+    await tester.tap(delete);
     await tester.pumpAndSettle();
     final confirm = find.byType(SettingsConfirmCard);
     expect(confirm, findsOneWidget);
@@ -524,7 +647,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.item('a'), isNull);
     expect(store.item('b'), isNotNull);
-    expect(detailsCard, findsNothing);
+    expect(openCard, findsNothing);
+    expect(find.text('Edit item'), findsNothing);
+  });
+
+  testWidgets('the due date is cleared by its own button, with no quick '
+      'picks', (tester) async {
+    final store = await pump(tester, [
+      _item('a', TodoColumn.inbox, due: DateTime(2026, 9, 30)),
+    ]);
+    await openEditor(tester, 'Card a');
+    for (final quick in ['Today', 'Tomorrow', 'Next week', 'None']) {
+      expect(find.text(quick), findsNothing);
+    }
+    final clear = find.byWidgetPredicate(
+      (w) => w is SettingsIconButton && w.tooltip == 'Clear the due date',
+    );
+    expect(tester.widget<SettingsIconButton>(clear).enabled, isTrue);
+    await tester.tap(clear);
+    await tester.pump();
+    expect(find.text('2026-09-30'), findsNothing);
+    expect(tester.widget<SettingsIconButton>(clear).enabled, isFalse);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(store.item('a')!.due, isNull);
   });
 
   testWidgets('the editor writes a checklist, blank lines left out', (
@@ -538,7 +684,13 @@ void main() {
     ]);
     await openEditor(tester, 'Card a');
     expect(find.text('Edit item'), findsOneWidget);
-    expect(find.text('1 of 2 done'), findsOneWidget);
+    // The open card stays behind the editor; these are the editor's own.
+    final editor = find.byWidgetPredicate(
+      (w) => w.runtimeType.toString() == '_TodoEditor',
+    );
+    Finder inEditor(String text) =>
+        find.descendant(of: editor, matching: find.text(text));
+    expect(inEditor('1 of 2 done'), findsOneWidget);
     // The description field holds the text alone.
     expect(
       tester
@@ -559,7 +711,7 @@ void main() {
     );
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    expect(find.text('1 of 3 done'), findsOneWidget);
+    expect(inEditor('1 of 3 done'), findsOneWidget);
 
     // The first line removed, and the second emptied: neither is written.
     await tester.tap(
@@ -585,8 +737,8 @@ void main() {
     await tester.pumpAndSettle();
     // Written into the body as a task list, which is what a task list syncs.
     expect(store.item('a')!.body, 'Body of a\n\n- [ ] Third');
-    // Back on the details, which draw the new list.
-    expect(detailsCard, findsOneWidget);
+    // Back on the open card, which draws the new list.
+    expect(openCard, findsOneWidget);
     expect(find.text('0 of 1 done'), findsOneWidget);
   });
 
@@ -598,8 +750,7 @@ void main() {
       _item('a', TodoColumn.todo).copyWith(body: body),
     ]);
     await openEditor(tester, 'Card a');
-    await tester.tap(find.text('Tomorrow'));
-    await tester.pump();
+    await pickDue(tester, DateTime(2026, 9, 25));
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(store.item('a')!.due, DateTime(2026, 9, 25));
@@ -640,11 +791,11 @@ void main() {
       'https://example.com/title',
       'https://www.example.org/notes',
     ]);
-    expect(detailsCard, findsNothing);
+    expect(openCard, findsNothing);
 
     // The words before the link still open the card.
     await tapCharacter('Read https://example.com/title', 1);
-    expect(detailsCard, findsOneWidget);
+    expect(openCard, findsOneWidget);
     expect(opened, hasLength(2));
   });
 
@@ -692,7 +843,7 @@ void main() {
     await tester.tap(find.text('Fix the thing #12', findRichText: true));
     await tester.pumpAndSettle();
     expect(opened, [url]);
-    expect(detailsCard, findsNothing);
+    expect(openCard, findsNothing);
 
     // Signed out, the address is the address again.
     account.seed(stage: GithubAuthStage.signedOut);
@@ -701,26 +852,25 @@ void main() {
     expect(find.text('Review $url', findRichText: true), findsOneWidget);
   });
 
-  testWidgets('Escape closes the editor, then the details, then the board', (
+  testWidgets('Escape closes the editor, then the open card, then the board', (
     tester,
   ) async {
     await pump(tester, [_item('a', TodoColumn.inbox)]);
     await openEditor(tester, 'Card a');
     expect(find.text('Edit item'), findsOneWidget);
-    expect(detailsCard, findsNothing);
 
-    // Back to the details it was opened from.
+    // Back to the card it was opened from, still open.
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.text('Edit item'), findsNothing);
-    expect(detailsCard, findsOneWidget);
+    expect(openCard, findsOneWidget);
     expect(closing.value, isFalse);
     // Answered here: the overview's own Escape would close everything.
     expect(escapesPast, 0);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    expect(detailsCard, findsNothing);
+    expect(openCard, findsNothing);
     expect(closing.value, isFalse);
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'todo search');
 
@@ -944,16 +1094,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    // Back on the details, renamed there and on the card behind them.
-    expect(detailsCard, findsOneWidget);
-    expect(find.text('Renamed'), findsNWidgets(2));
+    // Back on the open card, renamed.
+    expect(openCard, findsOneWidget);
+    expect(find.text('Renamed'), findsOneWidget);
 
     // The keyboard is the board's, not left in the editor that went away, so
-    // Escape closes the details and then the board.
+    // Escape closes the card and then the board.
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'todo board');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    expect(detailsCard, findsNothing);
+    expect(openCard, findsNothing);
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'todo search');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
@@ -1043,14 +1193,14 @@ void main() {
     expect(find.text('Copy title'), findsOneWidget);
     expect(find.text('Copy description'), findsOneWidget);
     // A right click opens the menu, never the card, and does not pick it up.
-    expect(detailsCard, findsNothing);
+    expect(openCard, findsNothing);
     expect(store.item('a')!.column, TodoColumn.inbox);
 
     await tester.tap(find.text('Copy title'));
     await tester.pumpAndSettle();
     expect(copied, ['Ship it']);
     expect(find.text('Copy title'), findsNothing);
-    expect(detailsCard, findsNothing);
+    expect(openCard, findsNothing);
 
     await rightClick(tester, find.text('Ship it'));
     await tester.tap(find.text('Copy description'));
@@ -1058,6 +1208,55 @@ void main() {
     expect(copied, ['Ship it', 'Line one\nLine two']);
     expect(find.text('Nothing was copied'), findsNothing);
   });
+
+  testWidgets(
+    'a card\'s right-click menu deletes it, once asked',
+    // A right click in an open card's text is Linux's: it shows no
+    // selection toolbar there, as it does on a phone.
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    (tester) async {
+      final store = await pump(tester, [
+        _item('a', TodoColumn.inbox),
+        _item('b', TodoColumn.inbox),
+      ]);
+      await rightClick(tester, find.text('Card a'));
+      expect(findGlyph(ShellGlyph.trash), findsOneWidget);
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      // The menu goes, and the question is asked first.
+      expect(find.text('Copy title'), findsNothing);
+      final confirm = find.byType(SettingsConfirmCard);
+      expect(confirm, findsOneWidget);
+      expect(store.item('a'), isNotNull);
+
+      await tester.tap(
+        find.descendant(of: confirm, matching: find.text('Delete')),
+      );
+      await tester.pumpAndSettle();
+      expect(store.item('a'), isNull);
+      expect(store.item('b'), isNotNull);
+
+      // An open card has the same menu, its text's selection notwithstanding.
+      await tester.tap(find.text('Card b'));
+      await tester.pumpAndSettle();
+      await rightClick(
+        tester,
+        find.descendant(of: openCard, matching: find.text('Body of b')),
+      );
+      expect(find.text('Delete'), findsOneWidget);
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(SettingsConfirmCard),
+          matching: find.text('Delete'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(store.item('b'), isNull);
+      expect(openCard, findsNothing);
+    },
+  );
 
   testWidgets('a card menu closes on a click elsewhere or Escape', (
     tester,
@@ -1079,7 +1278,7 @@ void main() {
     await tester.tap(find.text('Card b'));
     await tester.pumpAndSettle();
     expect(find.text('Copy title'), findsNothing);
-    expect(detailsCard, findsNothing);
+    expect(openCard, findsNothing);
 
     await rightClick(tester, find.text('Card a'));
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);

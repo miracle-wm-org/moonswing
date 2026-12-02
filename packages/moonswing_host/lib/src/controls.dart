@@ -28,13 +28,15 @@ class MoonswingIcon extends StatelessWidget {
 }
 
 /// A labelled button. [primary] is the one filled in the accent; [compact]
-/// is the shorter one that sits in a banner or a row of actions.
+/// is the shorter one that sits in a banner or a row of actions;
+/// [destructive] is drawn in the error red, for an act that cannot be undone.
 class MoonswingActionButton extends StatelessWidget {
   const MoonswingActionButton({
     super.key,
     required this.label,
     required this.onTap,
     this.primary = false,
+    this.destructive = false,
     this.loading = false,
     this.enabled = true,
     this.compact = false,
@@ -44,6 +46,10 @@ class MoonswingActionButton extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
   final bool primary;
+
+  /// Tinted in [kMoonswingErrorColor]: a delete, beside the buttons that are
+  /// not. Not combined with [primary].
+  final bool destructive;
 
   /// A glyph before the label.
   final MoonswingGlyph? icon;

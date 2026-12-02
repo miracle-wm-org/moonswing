@@ -149,6 +149,11 @@ class StandaloneActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = MoonswingStyle.of(context);
     final live = spec.enabled && !spec.loading;
+    final foreground = spec.primary
+        ? _kOnAccent
+        : spec.destructive
+        ? kMoonswingErrorColor
+        : theme.popupForeground;
     return Opacity(
       opacity: spec.enabled ? 1 : 0.45,
       child: MoonswingHoverRegion(
@@ -163,17 +168,22 @@ class StandaloneActionButton extends StatelessWidget {
                 ? (hovered && live
                       ? Color.alphaBlend(const Color(0x22FFFFFF), theme.accent)
                       : theme.accent)
+                : spec.destructive
+                ? kMoonswingErrorColor.withValues(
+                    alpha: hovered && live ? 0.26 : 0.14,
+                  )
                 : (hovered && live ? theme.surfaceHover : theme.controlSurface),
             borderRadius: BorderRadius.circular(MoonswingRadii.control),
             border: Border.all(
-              color: spec.primary ? theme.accent : theme.divider,
+              color: spec.primary
+                  ? theme.accent
+                  : spec.destructive
+                  ? kMoonswingErrorColor.withValues(alpha: 0.6)
+                  : theme.divider,
             ),
           ),
           child: spec.loading
-              ? StandaloneSpinner(
-                  size: 14,
-                  color: spec.primary ? _kOnAccent : theme.popupForeground,
-                )
+              ? StandaloneSpinner(size: 14, color: foreground)
               : _labelled(
                   Text(
                     spec.label,
@@ -184,10 +194,10 @@ class StandaloneActionButton extends StatelessWidget {
                           ? MoonswingFontSizes.secondary
                           : MoonswingFontSizes.body,
                       fontWeight: spec.primary ? FontWeight.w600 : null,
-                      color: spec.primary ? _kOnAccent : theme.popupForeground,
+                      color: foreground,
                     ),
                   ),
-                  spec.primary ? _kOnAccent : theme.popupForeground,
+                  foreground,
                 ),
         ),
       ),

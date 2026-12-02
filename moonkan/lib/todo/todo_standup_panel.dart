@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:moonswing_host/moonswing_host.dart';
 import 'package:moonkan/todo/todo_links.dart';
 import 'package:moonkan/todo/todo_search.dart';
+import 'package:moonkan/todo/todo_selectable.dart';
 import 'package:moonkan/todo/todo_standup.dart';
 import 'package:moonkan/todo/todo_store.dart';
 
@@ -399,13 +400,7 @@ class _ReportBox extends StatelessWidget {
   }
 }
 
-/// [text] in a [SelectableRegion], with its links underlined and live.
-///
-/// The region's own copy goes through Flutter's `Clipboard`, which is a silent
-/// no-op on a layer-shell surface (see the shell's `emoji/emoji_clipboard.dart`), so its
-/// [CopySelectionTextIntent] is overridden to hand the selection to [onCopy]
-/// instead. No `WidgetsApp` is mounted, so the editing keys that reach that
-/// intent and select-all are supplied here too.
+/// [text] in a [TodoSelectable], with its links underlined and live.
 class _SelectableReport extends StatefulWidget {
   const _SelectableReport({
     required this.text,
@@ -422,11 +417,6 @@ class _SelectableReport extends StatefulWidget {
 }
 
 class _SelectableReportState extends State<_SelectableReport> {
-  final FocusNode _focus = FocusNode(debugLabel: 'standup summary');
-
-  /// What is selected, as plain text; null or empty while nothing is.
-  String? _selection;
-
   /// One recognizer per address, kept across builds and disposed once the
   /// address is gone, since a [TextSpan] does not own its recognizer.
   final Map<String, TapGestureRecognizer> _recognizers = {};
@@ -446,15 +436,8 @@ class _SelectableReportState extends State<_SelectableReport> {
     });
   }
 
-  void _copy() {
-    final selection = _selection;
-    if (selection == null || selection.isEmpty) return;
-    widget.onCopy(selection);
-  }
-
   @override
   void dispose() {
-    _focus.dispose();
     for (final recognizer in _recognizers.values) {
       recognizer.dispose();
     }
@@ -467,45 +450,28 @@ class _SelectableReportState extends State<_SelectableReport> {
     final text = widget.text;
     final links = findLinks(text);
     _forgetAllBut(links);
-    return DefaultSelectionStyle(
-      selectionColor: theme.accent.withValues(alpha: 0.4),
-      mouseCursor: SystemMouseCursors.text,
-      child: DefaultTextEditingShortcuts(
-        child: Actions(
-          actions: {
-            CopySelectionTextIntent: CallbackAction<CopySelectionTextIntent>(
-              onInvoke: (_) {
-                _copy();
-                return null;
-              },
+    return TodoSelectable(
+      debugLabel: 'standup summary',
+      onCopy: widget.onCopy,
+      child: Text.rich(
+        TextSpan(
+          children: highlightMatches(
+            text,
+            const [],
+            hit: const TextStyle(),
+            links: links,
+            link: TextStyle(
+              color: theme.accent,
+              decoration: TextDecoration.underline,
+              decorationColor: theme.accent,
             ),
-          },
-          child: SelectableRegion(
-            focusNode: _focus,
-            selectionControls: emptyTextSelectionControls,
-            onSelectionChanged: (content) => _selection = content?.plainText,
-            child: Text.rich(
-              TextSpan(
-                children: highlightMatches(
-                  text,
-                  const [],
-                  hit: const TextStyle(),
-                  links: links,
-                  link: TextStyle(
-                    color: theme.accent,
-                    decoration: TextDecoration.underline,
-                    decorationColor: theme.accent,
-                  ),
-                  recognizerFor: _recognizerFor,
-                ),
-              ),
-              style: TextStyle(
-                fontSize: MoonswingFontSizes.body,
-                height: 1.4,
-                color: theme.popupForeground,
-              ),
-            ),
+            recognizerFor: _recognizerFor,
           ),
+        ),
+        style: TextStyle(
+          fontSize: MoonswingFontSizes.body,
+          height: 1.4,
+          color: theme.popupForeground,
         ),
       ),
     );

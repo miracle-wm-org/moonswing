@@ -1774,6 +1774,7 @@ class SettingsActionButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.primary = false,
+    this.destructive = false,
     this.loading = false,
     this.enabled = true,
     this.compact = false,
@@ -1783,6 +1784,10 @@ class SettingsActionButton extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
   final bool primary;
+
+  /// Tinted in [kErrorColor], for an act that cannot be undone — a delete
+  /// beside the buttons that are not. Not combined with [primary].
+  final bool destructive;
   final bool loading;
   final bool enabled;
 
@@ -1824,9 +1829,16 @@ class SettingsActionButton extends StatelessWidget {
               : canTap
               ? theme.accent
               : theme.accent.withValues(alpha: 0.4);
+        } else if (destructive) {
+          bg = kErrorColor.withValues(alpha: hovered && canTap ? 0.28 : 0.16);
         } else {
           bg = hovered && canTap ? theme.surfaceHover : theme.divider;
         }
+        final fg = primary
+            ? kOnAccent
+            : destructive
+            ? kErrorColor
+            : theme.popupForeground;
         return Container(
           padding: compact
               ? const EdgeInsets.symmetric(horizontal: 12, vertical: 6)
@@ -1846,10 +1858,10 @@ class SettingsActionButton extends StatelessWidget {
                             ? ShellFontSizes.secondary
                             : ShellFontSizes.body,
                         fontFamily: theme.fontFamily,
-                        color: primary ? kOnAccent : theme.popupForeground,
+                        color: fg,
                       ),
                     ),
-                    primary ? kOnAccent : theme.popupForeground,
+                    fg,
                   ),
           ),
         );
@@ -2301,9 +2313,7 @@ class _DropdownTrigger extends StatelessWidget {
                   if (bounded) Expanded(child: text) else Flexible(child: text),
                   const SizedBox(width: 8),
                   ShellIcon(
-                    open
-                        ? ShellGlyph.chevronUp
-                        : ShellGlyph.chevronDown,
+                    open ? ShellGlyph.chevronUp : ShellGlyph.chevronDown,
                     size: 10,
                     color: theme.popupForeground.withValues(alpha: 0.5),
                   ),
@@ -3216,9 +3226,7 @@ class SettingsFontField extends StatelessWidget {
                     ),
                   ),
                   ShellIcon(
-                    open
-                        ? ShellGlyph.chevronUp
-                        : ShellGlyph.chevronDown,
+                    open ? ShellGlyph.chevronUp : ShellGlyph.chevronDown,
                     size: 10,
                     color: theme.popupForeground.withValues(alpha: 0.5),
                   ),
@@ -4478,11 +4486,7 @@ class SettingsBanner extends StatelessWidget {
         children: [
           const Padding(
             padding: EdgeInsets.only(top: 2),
-            child: ShellIcon(
-              ShellGlyph.warning,
-              size: 14,
-              color: kErrorColor,
-            ),
+            child: ShellIcon(ShellGlyph.warning, size: 14, color: kErrorColor),
           ),
           const SizedBox(width: 10),
           Expanded(

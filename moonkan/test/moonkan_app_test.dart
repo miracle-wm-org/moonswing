@@ -56,7 +56,12 @@ void main() {
 
     // The first field is the board's search; the editor's title is next.
     await tester.enterText(find.byType(EditableText).at(1), 'Write report');
-    await tester.tap(find.text('Tomorrow'));
+    tester
+        .widget<StandaloneDatePickerButton>(
+          find.byType(StandaloneDatePickerButton).first,
+        )
+        .spec
+        .onPicked(DateTime(2026, 9, 25));
     await tester.pump();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
@@ -105,7 +110,14 @@ void main() {
 
   testWidgets('a delete is confirmed on the app\'s own card', (tester) async {
     final store = await pump(tester, [item('a', TodoColumn.inbox)]);
+    // Opened in place, then its editor, which holds the delete.
     await tester.tap(find.text('Card a'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is StandaloneIconButton && w.spec.tooltip == 'Edit',
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
