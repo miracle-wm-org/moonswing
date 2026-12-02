@@ -6,12 +6,14 @@
 // and the day turning over; `todo_model.dart` owns every date rule, and
 // [TodoBoardSearch] what the search field leaves showing. This file is the
 // panel, the search field, the columns, the cards, drag and drop between them,
-// a card's right-click menu, the details a click opens (where a checklist is
-// ticked off), and the editor that creates and changes one. The backups card
-// over it is `todo_backup_panel.dart`.
+// a card's right-click menu, a card opened in place by a click (where a
+// checklist is ticked off and the text can be selected), and the editor that
+// creates and changes one. The backups card over it is
+// `todo_backup_panel.dart`.
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -23,6 +25,7 @@ import 'package:moonkan/todo/todo_layout.dart';
 import 'package:moonkan/todo/todo_links.dart';
 import 'package:moonkan/todo/todo_model.dart';
 import 'package:moonkan/todo/todo_search.dart';
+import 'package:moonkan/todo/todo_selectable.dart';
 import 'package:moonkan/todo/todo_standup_panel.dart';
 import 'package:moonkan/todo/todo_store.dart';
 
@@ -32,12 +35,16 @@ const double kTodoCardGap = 8;
 /// The editor card's width.
 const double kTodoEditorWidth = 540;
 
-/// The width of the popup a click on a card opens.
-const double kTodoDetailsWidth = 400;
+/// How long a card takes to open downwards, or to close again.
+const Duration kTodoCardOpenDuration = Duration(milliseconds: 220);
 
-/// The room the card popup keeps from the card it hangs beside, and from the
-/// board's edges.
-const double kTodoDetailsGap = 8;
+/// How long a card that has just arrived in a column takes to unfold into it.
+const Duration kTodoCardArrivalDuration = Duration(milliseconds: 260);
+
+/// How long after a card lands in a column its arrival is still played, should
+/// it be built that late: long enough for the frame that builds it, short
+/// enough that scrolling to it later finds it already there.
+const Duration _kArrivalWindow = Duration(milliseconds: 600);
 
 /// The search field's width in the header.
 const double kTodoSearchWidth = 320;
@@ -52,26 +59,60 @@ const Duration kTodoCardTooltipDelay = Duration(milliseconds: 1000);
 /// What the editor was opened for: an existing item, or a new one in a column.
 @immutable
 class _EditRequest {
-  const _EditRequest.edit(String this.id, {this.details}) : column = null;
-  const _EditRequest.create(TodoColumn this.column) : id = null, details = null;
+  const _EditRequest.edit(String this.id) : column = null;
+  const _EditRequest.create(TodoColumn this.column) : id = null;
 
   final String? id;
   final TodoColumn? column;
-
-  /// The card popup the editor was opened from, which closing it goes back
-  /// to, or null.
-  final _DetailsRequest? details;
 }
 
-/// A card's popup: which card, and where the card was when it was clicked.
-@immutable
-class _DetailsRequest {
-  const _DetailsRequest(this.id, this.anchor);
+/// Which cards have just landed in a column — made, moved there, or brought
+/// by a sync — so the card built for one unfolds into its place rather than
+/// appearing.
+///
+/// Read from the store's own notifications, before the frame that builds the
+/// cards. The board as first read arrives all at once and plays nothing, and
+/// so does a search: a card it brings back was in its column all along.
+class _Arrivals {
+  _Arrivals(this._store) {
+    _store.addListener(_onStore);
+    _onStore();
+  }
 
-  final String id;
+  final TodoStore _store;
 
-  /// The card, in the coordinates of the layer the popup is drawn in.
-  final Rect anchor;
+  /// Where each card was at the last notification; null until the board has
+  /// read, so its first read is not one arrival per card.
+  Map<String, TodoColumn>? _columns;
+
+  /// Cards that arrived, and when, until a card claims its arrival or it is
+  /// too old to play.
+  final Map<String, DateTime> _pending = {};
+
+  void _onStore() {
+    if (!_store.loaded) return;
+    final now = DateTime.now();
+    final previous = _columns;
+    final next = {for (final item in _store.items) item.id: item.column};
+    if (previous != null) {
+      for (final MapEntry(key: id, value: column) in next.entries) {
+        if (previous[id] != column) _pending[id] = now;
+      }
+    }
+    _pending.removeWhere(
+      (id, at) => !next.containsKey(id) || now.difference(at) > _kArrivalWindow,
+    );
+    _columns = next;
+  }
+
+  /// Whether the card [id] has just arrived and has not played it yet. True
+  /// once per arrival.
+  bool take(String id) {
+    final at = _pending.remove(id);
+    return at != null && DateTime.now().difference(at) <= _kArrivalWindow;
+  }
+
+  void dispose() => _store.removeListener(_onStore);
 }
 
 /// The todo board and its backdrop.
@@ -214,9 +255,13 @@ class _TodoBoardState extends State<TodoBoard> {
   /// The open card menu, or null. A notifier for [_editing]'s reason.
   final ValueNotifier<_CardMenuRequest?> _menu = ValueNotifier(null);
 
-  /// The card whose popup is open, or null. A notifier for [_editing]'s
-  /// reason.
-  final ValueNotifier<_DetailsRequest?> _viewing = ValueNotifier(null);
+  /// The card opened in place, or null. A notifier, and each card listens
+  /// for its own id alone, so opening one rebuilds the two cards that change
+  /// and not five columns.
+  final ValueNotifier<String?> _opened = ValueNotifier(null);
+
+  /// Which cards have just landed in a column, to unfold as they are built.
+  late final _Arrivals _arrivals = _Arrivals(_store);
 
   /// The panel's layer stack, which a card menu's position is measured in.
   final GlobalKey _layersKey = GlobalKey(debugLabel: 'todo layers');
@@ -236,11 +281,12 @@ class _TodoBoardState extends State<TodoBoard> {
       searchField: _buildSearchField(context),
       editing: _editing,
       onEditorDone: _closeEditor,
-      viewing: _viewing,
-      onOpenCard: _openDetails,
-      onDetailsDone: _closeDetails,
-      onEditFromDetails: _editFromDetails,
+      opened: _opened,
+      arrivals: _arrivals,
+      onToggleCard: _toggleCard,
+      onEditCard: _editCard,
       menu: _menu,
+      onDeleteCard: _deleteCard,
       layersKey: _layersKey,
       copyError: _copyError,
       onCopy: _copy,
@@ -254,53 +300,58 @@ class _TodoBoardState extends State<TodoBoard> {
 
   void _requestClose() => widget.closingNotifier.value = true;
 
-  /// Closes the editor and gives the keyboard back to the search field: the
-  /// editor's title had it, and a focus left on nothing would leave Escape and
-  /// Ctrl+F with no one to hear them. An editor opened from a card's popup
-  /// goes back to it, unless it deleted the card.
+  /// Closes the editor and gives the keyboard back: the editor's title had
+  /// it, and a focus left on nothing would leave Escape and Ctrl+F with no one
+  /// to hear them. Back to the open card, if the editor was opened from one
+  /// that is still there, else to the search field.
   void _closeEditor() {
-    final details = _editing.value?.details;
     _editing.value = null;
-    if (details != null && _store.item(details.id) != null) {
-      _showDetails(details);
+    if (_openedCard() != null) {
+      _focusNode.requestFocus();
     } else {
+      _opened.value = null;
       _searchFocus.requestFocus();
     }
   }
 
-  /// Opens [id]'s popup beside [card], the clicked card's global rectangle,
-  /// measured into the layer the popup is drawn in.
-  void _openDetails(String id, Rect card) {
-    final layers = _layersKey.currentContext?.findRenderObject();
-    _showDetails(
-      _DetailsRequest(
-        id,
-        layers is RenderBox
-            ? Rect.fromPoints(
-                layers.globalToLocal(card.topLeft),
-                layers.globalToLocal(card.bottomRight),
-              )
-            : card,
-      ),
-    );
+  /// The id of the open card, while it is still on the board.
+  String? _openedCard() {
+    final id = _opened.value;
+    return id != null && _store.item(id) != null ? id : null;
   }
 
+  /// Opens the card [id] in place, closing whichever was open; or closes it,
+  /// if it is the one open.
+  ///
   /// The keyboard goes to the board's own node rather than staying in the
-  /// search field, where a key typed at the popup would quietly filter the
-  /// board under it; the board's handler is what hears Escape either way.
-  void _showDetails(_DetailsRequest request) {
-    _viewing.value = request;
+  /// search field, where a key typed at the open card would quietly filter
+  /// the board under it; the board's handler is what hears Escape either way.
+  void _toggleCard(String id) {
+    if (_opened.value == id) {
+      _closeCard();
+      return;
+    }
+    _opened.value = id;
     _focusNode.requestFocus();
   }
 
-  void _closeDetails() {
-    _viewing.value = null;
+  void _closeCard() {
+    _opened.value = null;
     _searchFocus.requestFocus();
   }
 
-  void _editFromDetails(_DetailsRequest details) {
-    _viewing.value = null;
-    _editing.value = _EditRequest.edit(details.id, details: details);
+  void _editCard(String id) => _editing.value = _EditRequest.edit(id);
+
+  /// Deletes [item], from its right-click menu, once asked — in the panel's
+  /// context, which is under the board's own [Overlay] as the editor's is,
+  /// and outlives the menu.
+  Future<void> _deleteCard(TodoItem item) async {
+    _menu.value = null;
+    final panel = _layersKey.currentContext;
+    if (panel == null) return;
+    if (!await _confirmDelete(panel, item) || !mounted) return;
+    _store.delete(item.id);
+    if (_opened.value == item.id) _closeCard();
   }
 
   /// Copies [text] from a card menu, saying so on the board if it could not.
@@ -349,21 +400,19 @@ class _TodoBoardState extends State<TodoBoard> {
         HardwareKeyboard.instance.isControlPressed &&
         _menu.value == null &&
         _editing.value == null &&
-        _viewing.value == null &&
         !_backups.value &&
         !_standup.value) {
       _focusSearch();
       return KeyEventResult.handled;
     }
     if (key != LogicalKeyboardKey.escape) return KeyEventResult.ignored;
-    // Details whose card went from under them (a sync, a restore) draw
-    // nothing, and are not a layer for Escape to spend itself on.
-    if (_viewing.value case final details?
-        when _store.item(details.id) == null) {
-      _viewing.value = null;
+    // An open card that went from under it (a sync, a restore) shows
+    // nothing, and is not a layer for Escape to spend itself on.
+    if (_opened.value != null && _openedCard() == null) {
+      _opened.value = null;
     }
     // Escape backs out one layer at a time: a date picker, a card menu, the
-    // editor, a card's popup, then the search, then the board. In the shell
+    // editor, the open card, then the search, then the board. In the shell
     // the picker floats in the window's root overlay, out of the board's
     // reach, so it is the host that knows it is open.
     if (_host.dismissFloats(context)) {
@@ -373,8 +422,8 @@ class _TodoBoardState extends State<TodoBoard> {
       _menu.value = null;
     } else if (_editing.value != null) {
       _closeEditor();
-    } else if (_viewing.value != null) {
-      _closeDetails();
+    } else if (_opened.value != null) {
+      _closeCard();
     } else if (_backups.value) {
       _backups.value = false;
       _searchFocus.requestFocus();
@@ -398,7 +447,8 @@ class _TodoBoardState extends State<TodoBoard> {
     _folds.dispose();
     _search.dispose();
     _editing.dispose();
-    _viewing.dispose();
+    _opened.dispose();
+    _arrivals.dispose();
     _menu.dispose();
     _copyError.dispose();
     _backups.dispose();
@@ -446,11 +496,12 @@ class _TodoPanel extends StatelessWidget {
     required this.searchField,
     required this.editing,
     required this.onEditorDone,
-    required this.viewing,
-    required this.onOpenCard,
-    required this.onDetailsDone,
-    required this.onEditFromDetails,
+    required this.opened,
+    required this.arrivals,
+    required this.onToggleCard,
+    required this.onEditCard,
     required this.menu,
+    required this.onDeleteCard,
     required this.layersKey,
     required this.copyError,
     required this.onCopy,
@@ -477,11 +528,12 @@ class _TodoPanel extends StatelessWidget {
   final Widget searchField;
   final ValueNotifier<_EditRequest?> editing;
   final VoidCallback onEditorDone;
-  final ValueNotifier<_DetailsRequest?> viewing;
-  final _CardOpenCallback onOpenCard;
-  final VoidCallback onDetailsDone;
-  final ValueChanged<_DetailsRequest> onEditFromDetails;
+  final ValueListenable<String?> opened;
+  final _Arrivals arrivals;
+  final ValueChanged<String> onToggleCard;
+  final ValueChanged<String> onEditCard;
   final ValueNotifier<_CardMenuRequest?> menu;
+  final ValueChanged<TodoItem> onDeleteCard;
 
   /// On the [Stack] the editor, the other cards and the menu are layered in.
   final GlobalKey layersKey;
@@ -499,21 +551,6 @@ class _TodoPanel extends StatelessWidget {
           child: ListenableBuilder(
             listenable: board,
             builder: (context, _) => _buildBoard(context, theme),
-          ),
-        ),
-        Positioned.fill(
-          child: ValueListenableBuilder<_DetailsRequest?>(
-            valueListenable: viewing,
-            builder: (context, request, _) => request == null
-                ? const SizedBox.shrink()
-                : _DetailsLayer(
-                    key: ObjectKey(request),
-                    store: store,
-                    request: request,
-                    onEdit: () => onEditFromDetails(request),
-                    onDone: onDetailsDone,
-                    onOpenLink: onOpenLink,
-                  ),
           ),
         ),
         Positioned.fill(
@@ -564,10 +601,12 @@ class _TodoPanel extends StatelessWidget {
                 ? const SizedBox.shrink()
                 : _CardMenuLayer(
                     request: request,
+                    canDelete: store.editable,
                     onCopy: (text) {
                       menu.value = null;
                       onCopy(text);
                     },
+                    onDelete: () => onDeleteCard(request.item),
                     onDismiss: () => menu.value = null,
                   ),
           ),
@@ -710,9 +749,13 @@ class _TodoPanel extends StatelessWidget {
                             terms: search.terms,
                             folds: folds,
                             store: store,
-                            onOpen: onOpenCard,
+                            opened: opened,
+                            arrivals: arrivals,
+                            onToggle: onToggleCard,
+                            onEdit: onEditCard,
                             onMenu: _openMenu,
                             onOpenLink: onOpenLink,
+                            onCopy: onCopy,
                             onAdd: () =>
                                 editing.value = _EditRequest.create(column),
                           ),
@@ -851,9 +894,13 @@ class _ColumnView extends StatelessWidget {
     required this.terms,
     required this.folds,
     required this.store,
-    required this.onOpen,
+    required this.opened,
+    required this.arrivals,
+    required this.onToggle,
+    required this.onEdit,
     required this.onMenu,
     required this.onOpenLink,
+    required this.onCopy,
     required this.onAdd,
   });
 
@@ -871,10 +918,16 @@ class _ColumnView extends StatelessWidget {
   final _DayFoldsNotifier folds;
   final TodoStore store;
 
-  /// Opens a card's popup.
-  final _CardOpenCallback onOpen;
+  /// The card opened in place, which each card listens to for its own id.
+  final ValueListenable<String?> opened;
+  final _Arrivals arrivals;
+
+  /// Opens a card in place, or closes it.
+  final ValueChanged<String> onToggle;
+  final ValueChanged<String> onEdit;
   final _CardMenuCallback onMenu;
   final ValueChanged<String> onOpenLink;
+  final ValueChanged<String> onCopy;
   final VoidCallback onAdd;
 
   @override
@@ -1008,9 +1061,13 @@ class _ColumnView extends StatelessWidget {
                   terms: terms,
                   width: constraints.maxWidth - 16,
                   store: store,
-                  onOpen: onOpen,
+                  opened: opened,
+                  arrives: arrivals.take(item.id),
+                  onToggle: onToggle,
+                  onEdit: onEdit,
                   onMenu: onMenu,
                   onOpenLink: onOpenLink,
+                  onCopy: onCopy,
                 ),
               ),
               _ => const SizedBox.shrink(),
@@ -1146,115 +1203,496 @@ class _DayHeading extends StatelessWidget {
 }
 
 /// A card that can be picked up, and that takes a drop *above* itself.
-class _DraggableCard extends StatelessWidget {
+///
+/// A click opens it downwards, in place: the face gives way to the card in
+/// full — the whole title and description, the facts, the checklist with
+/// boxes to tick — with an edit button in its top right corner, and all of
+/// its text can be selected and copied. An open card is not picked up, since
+/// a drag across it selects text; closing it (its chevron, Escape, or opening
+/// another) makes it draggable again.
+///
+/// It listens to [opened] for its own id alone, so opening a card rebuilds
+/// that card and the one that closed. Both animations — opening, and
+/// unfolding into its column as it arrives — make their controller when they
+/// start and drop it when they finish, so a board at rest holds no ticker.
+class _DraggableCard extends StatefulWidget {
   const _DraggableCard({
     required this.item,
     required this.terms,
     required this.width,
     required this.store,
-    required this.onOpen,
+    required this.opened,
+    required this.arrives,
+    required this.onToggle,
+    required this.onEdit,
     required this.onMenu,
     required this.onOpenLink,
+    required this.onCopy,
   });
 
   final TodoItem item;
   final List<String> terms;
   final double width;
   final TodoStore store;
-  final _CardOpenCallback onOpen;
+  final ValueListenable<String?> opened;
+
+  /// Whether the card has just landed in this column, and so unfolds into it
+  /// rather than appearing.
+  final bool arrives;
+  final ValueChanged<String> onToggle;
+  final ValueChanged<String> onEdit;
   final _CardMenuCallback onMenu;
   final ValueChanged<String> onOpenLink;
+  final ValueChanged<String> onCopy;
 
-  /// Opens the card's popup beside the card as it stands on the board.
-  void _open(BuildContext context) {
-    final box = context.findRenderObject();
-    if (box is! RenderBox || !box.hasSize) return;
-    onOpen(item.id, box.localToGlobal(Offset.zero) & box.size);
+  @override
+  State<_DraggableCard> createState() => _DraggableCardState();
+}
+
+class _DraggableCardState extends State<_DraggableCard>
+    with TickerProviderStateMixin {
+  late bool _open = widget.opened.value == widget.item.id;
+
+  /// How far open the card is, while it opens or closes; null at rest.
+  AnimationController? _opening;
+
+  /// How far into its column the card has unfolded, while it does; null at
+  /// rest.
+  AnimationController? _arriving;
+  CurvedAnimation? _arrivingCurve;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.opened.addListener(_onOpened);
+    if (widget.arrives) _arrive();
+  }
+
+  @override
+  void didUpdateWidget(_DraggableCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.opened != widget.opened) {
+      oldWidget.opened.removeListener(_onOpened);
+      widget.opened.addListener(_onOpened);
+      _sync();
+    }
+    if (widget.arrives && !oldWidget.arrives) _arrive();
+  }
+
+  @override
+  void dispose() {
+    widget.opened.removeListener(_onOpened);
+    _opening?.dispose();
+    _arrivingCurve?.dispose();
+    _arriving?.dispose();
+    super.dispose();
+  }
+
+  void _onOpened() {
+    if (_sync()) setState(() {});
+  }
+
+  /// Follows [_DraggableCard.opened], starting the card opening or closing
+  /// if it moved for this card. Whether it did.
+  bool _sync() {
+    final open = widget.opened.value == widget.item.id;
+    if (open == _open) return false;
+    final controller = _opening ??= AnimationController(
+      vsync: this,
+      duration: kTodoCardOpenDuration,
+      value: _open ? 1 : 0,
+    )..addStatusListener(_onOpeningStatus);
+    _open = open;
+    if (open) {
+      controller.forward();
+    } else {
+      controller.reverse();
+    }
+    return true;
+  }
+
+  void _onOpeningStatus(AnimationStatus status) {
+    if (status.isAnimating || !mounted) return;
+    final done = _opening;
+    setState(() => _opening = null);
+    // After the frame that stops listening to it.
+    WidgetsBinding.instance.addPostFrameCallback((_) => done?.dispose());
+  }
+
+  void _arrive() {
+    _arrivingCurve?.dispose();
+    _arriving?.dispose();
+    final controller = _arriving = AnimationController(
+      vsync: this,
+      duration: kTodoCardArrivalDuration,
+    );
+    _arrivingCurve = CurvedAnimation(
+      parent: controller,
+      curve: Curves.easeOutCubic,
+    );
+    controller
+      ..addStatusListener((status) {
+        if (status != AnimationStatus.completed || !mounted) return;
+        if (!identical(_arriving, controller)) return;
+        final curve = _arrivingCurve;
+        setState(() {
+          _arriving = null;
+          _arrivingCurve = null;
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          curve?.dispose();
+          controller.dispose();
+        });
+      })
+      ..forward();
   }
 
   @override
   Widget build(BuildContext context) {
+    final item = widget.item;
+    final store = widget.store;
     final theme = MoonswingStyle.of(context);
     final face = _CardFace(
       item: item,
       today: store.now,
-      terms: terms,
-      onOpenLink: onOpenLink,
+      terms: widget.terms,
+      onOpenLink: widget.onOpenLink,
     );
     final stripe = calendarCardColor(item, theme);
     final title = item.title.trim();
-    // The whole title once the pointer has rested on the card, since the face
-    // cuts a long one off at two lines. Inside the drag: a press hides it, so
-    // it never rides along with a card being carried.
-    final card = MoonswingTooltip(
-      message: title.isEmpty ? null : title,
-      delay: kTodoCardTooltipDelay,
-      child: MoonswingHoverRegion(
-        onTap: () => _open(context),
-        onSecondaryTapDown: (details) => onMenu(item, details.globalPosition),
-        builder: (context, hovered) =>
-            _CardChrome(hovered: hovered, stripe: stripe, child: face),
-      ),
+    final opening = _opening;
+    final card = _cardBody(
+      face: face,
+      title: title,
+      stripe: stripe,
+      opening: opening,
     );
-    if (!store.editable) return RepaintBoundary(child: card);
-    return DragTarget<String>(
-      onWillAcceptWithDetails: (details) => details.data != item.id,
-      onAcceptWithDetails: (details) =>
-          store.move(details.data, item.column, beforeId: item.id),
-      builder: (context, candidates, _) => Stack(
-        // Passthrough, so the card keeps the column's full width: a loose
-        // Stack would shrink it to its text.
-        fit: StackFit.passthrough,
-        clipBehavior: Clip.none,
-        children: [
-          // Its own layer: a card's hover tint repaints the card, not the
-          // column around it.
-          RepaintBoundary(
-            child: Draggable<String>(
-              data: item.id,
-              // Translucent, because the card's tooltip is not: a
-              // `MouseRegion(opaque: false)` answers every hit test with
-              // "missed", so a drag that deferred to its child would never
-              // hear the press that picks the card up.
-              hitTestBehavior: HitTestBehavior.translucent,
-              // The feedback floats in the board's own Overlay, outside the
-              // column's constraints, so it is given the column's width.
-              feedback: SizedBox(
-                width: width,
-                child: _CardChrome(
-                  hovered: true,
-                  lifted: true,
-                  stripe: stripe,
-                  child: face,
+    final Widget placed;
+    if (!store.editable) {
+      placed = RepaintBoundary(child: card);
+    } else {
+      placed = DragTarget<String>(
+        onWillAcceptWithDetails: (details) => details.data != item.id,
+        onAcceptWithDetails: (details) =>
+            store.move(details.data, item.column, beforeId: item.id),
+        builder: (context, candidates, _) => Stack(
+          // Passthrough, so the card keeps the column's full width: a loose
+          // Stack would shrink it to its text.
+          fit: StackFit.passthrough,
+          clipBehavior: Clip.none,
+          children: [
+            // Its own layer: a card's hover tint repaints the card, not the
+            // column around it.
+            RepaintBoundary(
+              child: Draggable<String>(
+                data: item.id,
+                // An open card is read, its text selected: it is closed to be
+                // carried. Not dropped from the tree, which would rebuild the
+                // card under it and cut its opening off.
+                maxSimultaneousDrags: _open ? 0 : null,
+                // Translucent, because the card's tooltip is not: a
+                // `MouseRegion(opaque: false)` answers every hit test with
+                // "missed", so a drag that deferred to its child would never
+                // hear the press that picks the card up.
+                hitTestBehavior: HitTestBehavior.translucent,
+                // The feedback floats in the board's own Overlay, outside the
+                // column's constraints, so it is given the column's width.
+                feedback: SizedBox(
+                  width: widget.width,
+                  child: _CardChrome(
+                    hovered: true,
+                    lifted: true,
+                    stripe: stripe,
+                    child: face,
+                  ),
                 ),
+                childWhenDragging: Opacity(
+                  opacity: 0.35,
+                  child: _CardChrome(
+                    hovered: false,
+                    stripe: stripe,
+                    child: face,
+                  ),
+                ),
+                child: card,
               ),
-              childWhenDragging: Opacity(
-                opacity: 0.35,
-                child: _CardChrome(hovered: false, stripe: stripe, child: face),
-              ),
-              child: card,
             ),
-          ),
-          // The drop indicator is drawn in the gap above the card rather than
-          // inserted into the column, so the cards do not jump out from under
-          // the pointer as it arrives.
-          if (candidates.isNotEmpty)
-            Positioned(
-              left: 0,
-              right: 0,
-              top: -(kTodoCardGap / 2) - 1.5,
-              height: 3,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: theme.accent,
-                    borderRadius: BorderRadius.circular(2),
+            // The drop indicator is drawn in the gap above the card rather
+            // than inserted into the column, so the cards do not jump out
+            // from under the pointer as it arrives.
+            if (candidates.isNotEmpty)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: -(kTodoCardGap / 2) - 1.5,
+                height: 3,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: theme.accent,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
+      );
+    }
+    // Always the same three widgets, so a card that arrives keeps its element
+    // when the unfolding ends; at rest they neither clip, fade nor resize.
+    return _Arrival(
+      progress: _arrivingCurve ?? kAlwaysCompleteAnimation,
+      child: placed,
+    );
+  }
+
+  /// The card's chrome around its face, its full view, or — while it opens
+  /// or closes — the one fading into the other as the card grows or shrinks
+  /// between their heights.
+  Widget _cardBody({
+    required Widget face,
+    required String title,
+    required Color? stripe,
+    required AnimationController? opening,
+  }) {
+    final item = widget.item;
+    final showFace = !_open || opening != null;
+    final showFull = _open || opening != null;
+    final children = <Widget>[
+      if (showFace)
+        KeyedSubtree(
+          key: const ValueKey('face'),
+          // The whole title once the pointer has rested on the card, since
+          // the face cuts a long one off at two lines. Inside the drag: a
+          // press hides it, so it never rides along with a card being
+          // carried.
+          child: MoonswingTooltip(
+            message: title.isEmpty ? null : title,
+            delay: kTodoCardTooltipDelay,
+            child: face,
+          ),
+        ),
+      if (showFull)
+        KeyedSubtree(
+          key: const ValueKey('full'),
+          child: _OpenCard(
+            item: item,
+            store: widget.store,
+            terms: widget.terms,
+            onEdit: () => widget.onEdit(item.id),
+            onClose: () => widget.onToggle(item.id),
+            onOpenLink: widget.onOpenLink,
+            onCopy: widget.onCopy,
+          ),
+        ),
+    ];
+    Widget content(double t) =>
+        _CrossFadeSize(progress: t, showsSecond: _open, children: children);
+    // An open card's right click is heard as the button goes down rather than
+    // through the arena, where its text's selection would win it.
+    return Listener(
+      onPointerDown: (event) {
+        if (_open && event.buttons == kSecondaryMouseButton) {
+          widget.onMenu(item, event.position);
+        }
+      },
+      child: MoonswingHoverRegion(
+        // An open card is closed by its own chevron: a click on it is a click
+        // in its text, to place or clear a selection.
+        onTap: _open ? null : () => widget.onToggle(item.id),
+        onSecondaryTapDown: (details) {
+          if (!_open) widget.onMenu(item, details.globalPosition);
+        },
+        builder: (context, hovered) => _CardChrome(
+          hovered: hovered,
+          open: _open,
+          stripe: stripe,
+          child: opening == null
+              ? content(_open ? 1 : 0)
+              : AnimatedBuilder(
+                  animation: opening,
+                  builder: (context, _) =>
+                      content(Curves.easeInOutCubic.transform(opening.value)),
+                ),
+        ),
       ),
+    );
+  }
+}
+
+/// A card unfolding into its column: growing from nothing to its height,
+/// top first, and fading in as it does. At [progress] 1 it is the card alone.
+class _Arrival extends AnimatedWidget {
+  const _Arrival({required Animation<double> progress, required this.child})
+    : super(listenable: progress);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = (listenable as Animation<double>).value;
+    return ClipRect(
+      // Not at rest: the drop indicator hangs above the card.
+      clipBehavior: t < 1 ? Clip.hardEdge : Clip.none,
+      child: Align(
+        alignment: Alignment.topCenter,
+        heightFactor: t,
+        // The column's width, which the Align would otherwise loosen into
+        // the card's text's.
+        child: SizedBox(
+          width: double.infinity,
+          child: Opacity(opacity: t, child: child),
+        ),
+      ),
+    );
+  }
+}
+
+/// Up to two children, laid out to the same width: one at rest, or, while a
+/// card opens or closes, the first fading out as the second fades in, sized
+/// between their two heights by [progress] — 0 the first's, 1 the second's —
+/// and clipped to it. The first is gone by halfway and the second only starts
+/// a little before, so the two layouts of one text are never both legible.
+///
+/// Only the child [showsSecond] names takes the pointer, so a card that is
+/// closing cannot have its edit button clicked on the way.
+class _CrossFadeSize extends MultiChildRenderObjectWidget {
+  const _CrossFadeSize({
+    required this.progress,
+    required this.showsSecond,
+    required super.children,
+  });
+
+  final double progress;
+  final bool showsSecond;
+
+  @override
+  _RenderCrossFadeSize createRenderObject(BuildContext context) =>
+      _RenderCrossFadeSize(progress: progress, showsSecond: showsSecond);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderCrossFadeSize renderObject,
+  ) {
+    renderObject
+      ..progress = progress
+      ..showsSecond = showsSecond;
+  }
+}
+
+class _CrossFadeParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderCrossFadeSize extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _CrossFadeParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _CrossFadeParentData> {
+  _RenderCrossFadeSize({required double progress, required bool showsSecond})
+    : _progress = progress,
+      _showsSecond = showsSecond;
+
+  double _progress;
+  double get progress => _progress;
+  set progress(double value) {
+    if (value == _progress) return;
+    _progress = value;
+    if (childCount > 1) markNeedsLayout();
+  }
+
+  bool _showsSecond;
+  set showsSecond(bool value) => _showsSecond = value;
+
+  bool get _fading => childCount > 1;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _CrossFadeParentData) {
+      child.parentData = _CrossFadeParentData();
+    }
+  }
+
+  @override
+  bool get alwaysNeedsCompositing => _fading;
+
+  BoxConstraints _childConstraints(BoxConstraints constraints) =>
+      BoxConstraints(
+        minWidth: constraints.minWidth,
+        maxWidth: constraints.maxWidth,
+      );
+
+  Size _sizeFor(BoxConstraints constraints, Size Function(RenderBox) sizeOf) {
+    final first = firstChild;
+    if (first == null) return constraints.smallest;
+    final last = lastChild!;
+    final a = sizeOf(first);
+    if (identical(first, last)) return constraints.constrain(a);
+    final b = sizeOf(last);
+    return constraints.constrain(
+      Size(
+        a.width > b.width ? a.width : b.width,
+        a.height + (b.height - a.height) * _progress,
+      ),
+    );
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => _sizeFor(
+    constraints,
+    (child) => child.getDryLayout(_childConstraints(constraints)),
+  );
+
+  @override
+  void performLayout() {
+    final childConstraints = _childConstraints(constraints);
+    size = _sizeFor(constraints, (child) {
+      child.layout(childConstraints, parentUsesSize: true);
+      return child.size;
+    });
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final first = firstChild;
+    if (first == null) return;
+    if (!_fading) {
+      context.paintChild(first, offset);
+      return;
+    }
+    final last = lastChild!;
+    int alpha(double opacity) => (opacity.clamp(0.0, 1.0) * 255).round();
+    final firstOpacity = 1 - _progress / 0.5;
+    final lastOpacity = (_progress - 0.35) / 0.65;
+    context.pushClipRect(needsCompositing, offset, Offset.zero & size, (
+      context,
+      offset,
+    ) {
+      if (firstOpacity > 0) {
+        context.pushOpacity(
+          offset,
+          alpha(firstOpacity),
+          (context, offset) => context.paintChild(first, offset),
+        );
+      }
+      if (lastOpacity > 0) {
+        context.pushOpacity(
+          offset,
+          alpha(lastOpacity),
+          (context, offset) => context.paintChild(last, offset),
+        );
+      }
+    });
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    final child = _showsSecond ? lastChild : firstChild;
+    if (child == null) return false;
+    return result.addWithPaintOffset(
+      offset: Offset.zero,
+      position: position,
+      hitTest: (result, transformed) =>
+          child.hitTest(result, position: transformed),
     );
   }
 }
@@ -1287,11 +1725,16 @@ class _CardChrome extends StatelessWidget {
     required this.hovered,
     required this.child,
     this.lifted = false,
+    this.open = false,
     this.stripe,
   });
 
   final bool hovered;
   final bool lifted;
+
+  /// Opened in place: rimmed in the accent, and never tinted under the
+  /// pointer, which is over it to read and select its text.
+  final bool open;
 
   /// The band down the left edge that says where the card came from, or
   /// null for a card the user made.
@@ -1308,14 +1751,16 @@ class _CardChrome extends StatelessWidget {
           ? padding
           : padding.copyWith(left: padding.left + _kStripeWidth),
       decoration: BoxDecoration(
-        color: hovered
+        color: hovered && !open
             ? Color.alphaBlend(
                 theme.surfaceHover.atMostAlpha(0.5),
                 theme.opaqueFill,
               )
             : theme.opaqueFill,
         borderRadius: BorderRadius.circular(MoonswingRadii.control),
-        border: Border.all(color: hovered ? theme.accent : theme.divider),
+        border: Border.all(
+          color: hovered || open ? theme.accent : theme.divider,
+        ),
         boxShadow: lifted
             ? [
                 BoxShadow(
@@ -1404,6 +1849,7 @@ class _CardFace extends StatefulWidget {
     required this.onOpenLink,
     this.terms = const [],
     this.expanded = false,
+    this.actions,
   });
 
   final TodoItem item;
@@ -1413,10 +1859,13 @@ class _CardFace extends StatefulWidget {
   /// What the search matched, drawn highlighted.
   final List<String> terms;
 
-  /// The card's details rather than its face: the title and description in
-  /// full and a size up, the facts between them, and no checklist bar — the
-  /// details draw the checklist itself.
+  /// The open card rather than its face: the title and description in full,
+  /// the facts between them, and no checklist bar — the open card draws the
+  /// checklist itself.
   final bool expanded;
+
+  /// The open card's buttons, in its top right corner beside the title.
+  final Widget? actions;
 
   @override
   State<_CardFace> createState() => _CardFaceState();
@@ -1515,12 +1964,10 @@ class _CardFaceState extends State<_CardFace> {
     );
     final chips = linkChips != null && linkChips.enabled ? linkChips : null;
     final expanded = widget.expanded;
-    final titleSize = expanded
-        ? MoonswingFontSizes.title
-        : MoonswingFontSizes.body;
-    final bodySize = expanded
-        ? MoonswingFontSizes.body
-        : MoonswingFontSizes.secondary;
+    // The same sizes open as closed, so the title stays where it was as the
+    // face fades into the open card.
+    const titleSize = MoonswingFontSizes.body;
+    const bodySize = MoonswingFontSizes.secondary;
     List<InlineSpan> spans(String text, List<TodoLink> links, double size) =>
         highlightMatchesWithChips(
           text,
@@ -1560,7 +2007,7 @@ class _CardFaceState extends State<_CardFace> {
       style: TextStyle(
         fontSize: bodySize,
         height: expanded ? 1.4 : null,
-        color: expanded ? theme.popupForeground.withValues(alpha: 0.85) : dim,
+        color: expanded ? theme.popupForeground.withValues(alpha: 0.8) : dim,
       ),
     );
     final facts = Wrap(
@@ -1583,22 +2030,30 @@ class _CardFaceState extends State<_CardFace> {
       ],
     );
     if (expanded) {
+      final actions = widget.actions;
       return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          titleText,
+          if (actions == null)
+            titleText
+          else
+            // The buttons hang in the corner rather than sitting in a row
+            // with the title, which would push it down off the line the
+            // face drew it on.
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: _kOpenCardActionsWidth),
+                  child: titleText,
+                ),
+                Positioned(top: -5, right: -6, child: actions),
+              ],
+            ),
           const SizedBox(height: 8),
           facts,
-          const SizedBox(height: 16),
-          const _Label('Description'),
-          if (body.isNotEmpty)
-            bodyText
-          else
-            Text(
-              'No description',
-              style: TextStyle(fontSize: bodySize, color: dim),
-            ),
+          if (body.isNotEmpty) ...[const SizedBox(height: 10), bodyText],
         ],
       );
     }
@@ -1620,7 +2075,7 @@ class _CardFaceState extends State<_CardFace> {
 }
 
 /// How far through its checklist a card is: a bar filled to the share of
-/// lines ticked, and the count. [large] is the details' and the editor's — a
+/// lines ticked, and the count. [large] is the open card's and the editor's — a
 /// thicker bar, the count in words and the percentage — and the small one is
 /// the card face's, which has a column's width to fit in.
 class _ChecklistBar extends StatelessWidget {
@@ -1854,9 +2309,6 @@ class _CardMenuRequest {
 
 typedef _CardMenuCallback = void Function(TodoItem item, Offset at);
 
-/// A click on a card: which card, and its global rectangle.
-typedef _CardOpenCallback = void Function(String id, Rect card);
-
 /// A card's right-click menu, opened at the pointer over a barrier covering
 /// the board: a click anywhere else, a right click included, closes it.
 ///
@@ -1865,12 +2317,20 @@ typedef _CardOpenCallback = void Function(String id, Rect card);
 class _CardMenuLayer extends StatelessWidget {
   const _CardMenuLayer({
     required this.request,
+    required this.canDelete,
     required this.onCopy,
+    required this.onDelete,
     required this.onDismiss,
   });
 
   final _CardMenuRequest request;
+
+  /// False while the board cannot be written to.
+  final bool canDelete;
   final ValueChanged<String> onCopy;
+
+  /// Asks, and then deletes.
+  final VoidCallback onDelete;
   final VoidCallback onDismiss;
 
   @override
@@ -1907,6 +2367,12 @@ class _CardMenuLayer extends StatelessWidget {
                     icon: MoonswingGlyph.alignLeft,
                     enabled: body.isNotEmpty,
                     onTap: () => onCopy(body),
+                  ),
+                  MoonswingMenuEntry(
+                    label: 'Delete',
+                    icon: MoonswingGlyph.trash,
+                    enabled: canDelete,
+                    onTap: onDelete,
                   ),
                 ],
               ),
@@ -1969,7 +2435,7 @@ String describeDueDate(DateTime due, DateTime today) {
   return '${due.day} ${_kMonths[due.month - 1]} ${due.year}';
 }
 
-/// Asks before [item] is deleted, from its details or its editor.
+/// Asks before [item] is deleted, from its right-click menu or its editor.
 Future<bool> _confirmDelete(BuildContext context, TodoItem item) {
   final title = item.title.trim();
   return showMoonswingConfirm(
@@ -1985,246 +2451,91 @@ Future<bool> _confirmDelete(BuildContext context, TodoItem item) {
   );
 }
 
-/// A card opened by a click: everything on it in full — the title, the facts,
-/// the description and the checklist, whose lines are ticked off here — and
-/// the way to edit or delete it.
+/// The room the open card keeps beside its title for the buttons in its
+/// corner: two icon buttons, less what they hang past the card's padding.
+const double _kOpenCardActionsWidth = 2 * MoonswingSizes.iconButton - 4;
+
+/// A card opened by a click, in place: everything on it in full — the title,
+/// the facts, the description and the checklist, whose lines are ticked off
+/// here — with buttons in its top right corner to edit it and to close it
+/// again. Every word of it can be selected and copied.
 ///
-/// A popup, not a dialog: it hangs beside the card it was opened from, over a
-/// clear barrier that closes it on any press off it, the way the card menu
-/// does. There is no draft here to lose, since a tick is written as it is
-/// made; only Edit opens a dialog, the editor, which has one. Drawn in the
-/// board's own window rather than as a popup surface, for the card menu's
-/// reason. It follows the store, so a tick, a sync or an edit elsewhere is on
-/// it at once, and it goes when the card does.
-class _DetailsLayer extends StatelessWidget {
-  const _DetailsLayer({
-    super.key,
-    required this.store,
-    required this.request,
-    required this.onEdit,
-    required this.onDone,
-    required this.onOpenLink,
-  });
-
-  final TodoStore store;
-  final _DetailsRequest request;
-  final VoidCallback onEdit;
-  final VoidCallback onDone;
-  final ValueChanged<String> onOpenLink;
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: store,
-    builder: (context, _) {
-      final item = store.item(request.id);
-      if (item == null) return const SizedBox.shrink();
-      return Stack(
-        children: [
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onDone,
-              onSecondaryTapDown: (_) => onDone(),
-            ),
-          ),
-          Positioned.fill(
-            child: CustomSingleChildLayout(
-              delegate: _BesideCardLayout(request.anchor),
-              // Absorbs clicks on the popup's own chrome, which would
-              // otherwise fall through to the barrier.
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {},
-                onSecondaryTapDown: (_) {},
-                child: _TodoDetails(
-                  store: store,
-                  item: item,
-                  onEdit: onEdit,
-                  onDone: onDone,
-                  onOpenLink: onOpenLink,
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-    },
-  );
-}
-
-/// Hangs the card popup beside [anchor], the card it was opened from: to its
-/// right where the board has the room, else to its left, else over it. Its
-/// top is the card's, slid up where it would hang off the bottom; it is never
-/// wider than [kTodoDetailsWidth] nor taller than the board, less a margin.
-class _BesideCardLayout extends SingleChildLayoutDelegate {
-  const _BesideCardLayout(this.anchor);
-
-  final Rect anchor;
-
-  @override
-  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
-      BoxConstraints(
-        maxWidth: kTodoDetailsWidth.clamp(
-          0,
-          (constraints.maxWidth - 2 * kTodoDetailsGap).clamp(
-            0,
-            double.infinity,
-          ),
-        ),
-        maxHeight: (constraints.maxHeight - 2 * kTodoDetailsGap).clamp(
-          0,
-          double.infinity,
-        ),
-      );
-
-  @override
-  Offset getPositionForChild(Size size, Size childSize) {
-    final maxX = (size.width - childSize.width - kTodoDetailsGap).clamp(
-      kTodoDetailsGap,
-      double.infinity,
-    );
-    final maxY = (size.height - childSize.height - kTodoDetailsGap).clamp(
-      kTodoDetailsGap,
-      double.infinity,
-    );
-    final right = anchor.right + kTodoDetailsGap;
-    final left = anchor.left - kTodoDetailsGap - childSize.width;
-    final double x;
-    if (right <= maxX) {
-      x = right;
-    } else if (left >= kTodoDetailsGap) {
-      x = left;
-    } else {
-      x = anchor.left.clamp(kTodoDetailsGap, maxX);
-    }
-    return Offset(x, anchor.top.clamp(kTodoDetailsGap, maxY));
-  }
-
-  @override
-  bool shouldRelayout(_BesideCardLayout oldDelegate) =>
-      oldDelegate.anchor != anchor;
-}
-
-class _TodoDetails extends StatelessWidget {
-  const _TodoDetails({
-    required this.store,
+/// There is no draft here to lose, since a tick is written as it is made;
+/// only the edit button opens a dialog, the editor, which has one. Built from
+/// the store's item, so a tick, a sync or an edit elsewhere is on it at once.
+class _OpenCard extends StatelessWidget {
+  const _OpenCard({
     required this.item,
+    required this.store,
+    required this.terms,
     required this.onEdit,
-    required this.onDone,
+    required this.onClose,
     required this.onOpenLink,
+    required this.onCopy,
   });
 
-  final TodoStore store;
   final TodoItem item;
+  final TodoStore store;
+  final List<String> terms;
   final VoidCallback onEdit;
-  final VoidCallback onDone;
+  final VoidCallback onClose;
   final ValueChanged<String> onOpenLink;
-
-  Future<void> _delete(BuildContext context) async {
-    if (!await _confirmDelete(context, item) || !context.mounted) return;
-    store.delete(item.id);
-    onDone();
-  }
+  final ValueChanged<String> onCopy;
 
   @override
   Widget build(BuildContext context) {
     final editable = store.editable;
     final checklist = parseTodoBody(item.body).checklist;
-    // The theme's popup card, as the card menu's is: the editor is the dialog.
-    return MoonswingPopupCard(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: _ColumnBadge(column: item.column),
-            ),
-            const SizedBox(height: 10),
-            _CardFace(
-              item: item,
-              today: store.now,
-              onOpenLink: onOpenLink,
-              expanded: true,
-            ),
-            if (checklist.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              const _Label('Checklist'),
-              _ChecklistBar(checklist: checklist, large: true),
-              const SizedBox(height: 8),
-              for (var i = 0; i < checklist.length; i++)
-                _CheckLine(
-                  line: checklist[i],
-                  onTap: editable
-                      ? () => store.setChecked(
-                          item.id,
-                          i,
-                          done: !checklist[i].done,
-                        )
-                      : null,
-                ),
-            ],
-            const SizedBox(height: 18),
-            Row(
+    return TodoSelectable(
+      debugLabel: 'todo card',
+      onCopy: onCopy,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _CardFace(
+            item: item,
+            today: store.now,
+            terms: terms,
+            onOpenLink: onOpenLink,
+            expanded: true,
+            actions: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                if (editable)
-                  SizedBox(
-                    width: 90,
-                    child: MoonswingActionButton(
-                      label: 'Delete',
-                      onTap: () => _delete(context),
-                    ),
-                  ),
-                // No Close: a click off the popup, or Escape, closes it.
-                const Spacer(),
-                SizedBox(
-                  width: 90,
-                  child: MoonswingActionButton(
-                    label: 'Edit',
-                    primary: true,
-                    enabled: editable,
-                    onTap: onEdit,
-                  ),
+                MoonswingIconButton(
+                  icon: MoonswingGlyph.edit,
+                  enabled: editable,
+                  tooltip: 'Edit',
+                  onTap: onEdit,
+                ),
+                MoonswingIconButton(
+                  icon: MoonswingGlyph.chevronUp,
+                  tooltip: 'Close',
+                  onTap: onClose,
                 ),
               ],
             ),
+          ),
+          if (checklist.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _ChecklistBar(checklist: checklist, large: true),
+            const SizedBox(height: 4),
+            for (var i = 0; i < checklist.length; i++)
+              _CheckLine(
+                line: checklist[i],
+                onTap: editable
+                    ? () =>
+                          store.setChecked(item.id, i, done: !checklist[i].done)
+                    : null,
+              ),
           ],
-        ),
+        ],
       ),
     );
   }
 }
 
-/// The column a card is in, as a pill over its details.
-class _ColumnBadge extends StatelessWidget {
-  const _ColumnBadge({required this.column});
-
-  final TodoColumn column;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = MoonswingStyle.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: theme.accent.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(MoonswingRadii.control),
-      ),
-      child: Text(
-        column.label,
-        style: TextStyle(
-          fontSize: MoonswingFontSizes.caption,
-          fontWeight: FontWeight.w600,
-          color: theme.accentText,
-        ),
-      ),
-    );
-  }
-}
-
-/// One line of a checklist in a card's details: the box and the text, struck
+/// One line of a checklist on an open card: the box and the text, struck
 /// through once it is done. The whole row is the click target, not just the
 /// box.
 class _CheckLine extends StatelessWidget {
@@ -2425,8 +2736,8 @@ class _TodoEditorState extends State<_TodoEditor> {
   @override
   void initState() {
     super.initState();
-    // Every field the rest of the form reads back: the quick-pick chips light
-    // off the due date, the Save button and the next-copy line off all three,
+    // Every field the rest of the form reads back: the due date's clear
+    // button off the due date, the Save button and the next-copy line off all three,
     // and the checklist's bar off its lines.
     for (final controller in [
       _due,
@@ -2674,7 +2985,7 @@ class _TodoEditorState extends State<_TodoEditor> {
               ),
               adder: MoonswingListAddField(
                 label: 'Add a step',
-                hint: 'Something to tick off on the way',
+                hint: 'Checklist Item',
                 onSubmitted: _addLine,
               ),
             ),
@@ -2713,29 +3024,11 @@ class _TodoEditorState extends State<_TodoEditor> {
                   tooltip: 'Pick the due date',
                   onPicked: (day) => _due.text = formatDate(day),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final (label, day) in [
-                        ('Today', today),
-                        ('Tomorrow', addDays(today, 1)),
-                        ('Next week', addDays(today, 7)),
-                      ])
-                        MoonswingOptionButton(
-                          label: label,
-                          selected: parsedDue == day,
-                          onTap: () => _due.text = formatDate(day),
-                        ),
-                      MoonswingOptionButton(
-                        label: 'None',
-                        selected: _due.text.trim().isEmpty,
-                        onTap: () => _due.text = '',
-                      ),
-                    ],
-                  ),
+                MoonswingIconButton(
+                  icon: MoonswingGlyph.close,
+                  enabled: _due.text.isNotEmpty,
+                  tooltip: 'Clear the due date',
+                  onTap: () => _due.text = '',
                 ),
               ],
             ),
@@ -2870,6 +3163,7 @@ class _TodoEditorState extends State<_TodoEditor> {
                     width: 90,
                     child: MoonswingActionButton(
                       label: 'Delete',
+                      destructive: true,
                       onTap: _delete,
                     ),
                   ),

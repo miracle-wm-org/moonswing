@@ -92,6 +92,7 @@ class ShellMoonswingHost extends MoonswingHost {
         label: spec.label,
         onTap: spec.onTap,
         primary: spec.primary,
+        destructive: spec.destructive,
         loading: spec.loading,
         enabled: spec.enabled,
         compact: spec.compact,
