@@ -18,6 +18,10 @@ dependencies:
   # downloads a prebuilt, hash-checked libsqlite3 (FTS5 compiled in) into the
   # bundle: the board's trigram index needs 3.34+, newer than some hosts.
   sqlite3: ^3.6.0
+  # The GitHub account every Moonswing app shares, which the board reads its
+  # GitHub links' titles as (the chips a card draws in their place).
+  moonswing_accounts:
+    path: ../packages/moonswing_accounts
   # How the board reaches whatever it runs in — the shell's theme and
   # controls when embedded, the standalone host here.
   moonswing_host:

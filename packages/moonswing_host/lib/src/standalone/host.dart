@@ -93,10 +93,15 @@ class MoonswingSettingsScope
 }
 
 class StandaloneMoonswingHost extends MoonswingHost {
-  const StandaloneMoonswingHost({this.fallback});
+  const StandaloneMoonswingHost({this.fallback, this.chips});
 
   /// The settings used where no [MoonswingSettingsScope] is above — a test.
   final MoonswingSettings? fallback;
+
+  /// The chips for links in a client's text, which an app hands in from a
+  /// package this one cannot depend on — Moonkan's GitHub link chips, from
+  /// `package:moonswing_accounts`. Null draws every link as a link.
+  final MoonswingLinkChips? chips;
 
   MoonswingSettings _settings(BuildContext context) =>
       MoonswingSettingsScope.maybeOf(context) ??
@@ -212,6 +217,9 @@ class StandaloneMoonswingHost extends MoonswingHost {
 
   @override
   bool dismissFloats(BuildContext context) => StandaloneFloats.dismissTop();
+
+  @override
+  MoonswingLinkChips? linkChips(BuildContext context) => chips;
 
   /// `xdg-open`, detached, so the app it starts outlives this one — and with
   /// the host's environment, not the snap's (see `host_environment.dart`).

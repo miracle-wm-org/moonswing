@@ -12,7 +12,7 @@ import 'package:moonswing_core/config.dart';
 import 'package:moonswing_core/emoji/emoji_clipboard.dart' show kClipboardPackage;
 import 'package:moonswing_accounts/github_account_store.dart';
 import 'package:moonswing_accounts/github_api.dart';
-import 'package:moonswing_core/github/github_link_store.dart';
+import 'package:moonswing_accounts/github_link_store.dart';
 import 'package:moonswing_accounts/github_token_store.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing/shell_host.dart';

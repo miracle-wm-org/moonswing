@@ -1,11 +1,19 @@
 // The standalone app: the board drawn with the app's own controls, from the
 // shell's theme file.
 
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:moonkan/app/moonkan_app.dart';
+import 'package:moonswing_accounts/github_account_store.dart';
+import 'package:moonswing_accounts/github_api.dart';
+import 'package:moonswing_accounts/github_link_chip.dart';
+import 'package:moonswing_accounts/github_link_store.dart';
+import 'package:moonswing_accounts/github_token_store.dart';
+import 'package:moonswing_accounts/testing.dart';
 import 'package:moonswing_host/standalone.dart';
 import 'package:moonkan/todo/todo_model.dart';
 import 'package:moonkan/todo/todo_store.dart';
@@ -22,7 +30,11 @@ void main() {
     history: [TodoMove(from: null, to: column, at: DateTime(2026, 9, 20))],
   );
 
-  Future<TodoStore> pump(WidgetTester tester, List<TodoItem> items) async {
+  Future<TodoStore> pump(
+    WidgetTester tester,
+    List<TodoItem> items, {
+    StandaloneMoonswingHost host = const StandaloneMoonswingHost(),
+  }) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -30,7 +42,9 @@ void main() {
     addTearDown(store.dispose);
     final settings = ValueNotifier(MoonswingSettings.defaults);
     addTearDown(settings.dispose);
-    await tester.pumpWidget(MoonkanApp(settings: settings, store: store));
+    await tester.pumpWidget(
+      MoonkanApp(settings: settings, store: store, host: host),
+    );
     await tester.pumpAndSettle();
     return store;
   }
@@ -46,6 +60,46 @@ void main() {
       find.byType(StandaloneIconButton),
       findsAtLeastNWidgets(TodoColumn.values.length),
     );
+  });
+
+  testWidgets('a GitHub link is its title, as it is in the overview', (
+    tester,
+  ) async {
+    final tokens = Directory.systemTemp.createTempSync('moonkan-github-');
+    addTearDown(() => tokens.deleteSync(recursive: true));
+    final client = FakeGithubClient()
+      ..issues['o/r/12'] = const GithubIssue(
+        number: 12,
+        title: 'Fix the thing',
+        state: GithubIssueState.open,
+        isPullRequest: true,
+      );
+    final account = GithubAccountStore.forTesting(
+      client: client,
+      tokens: GithubTokenStore(directory: tokens.path),
+    )..seed();
+    addTearDown(account.dispose);
+    final links = GithubLinkStore.forTesting(account: account);
+    addTearDown(links.dispose);
+    const url = 'https://github.com/o/r/pull/12';
+    await pump(tester, [
+      TodoItem(
+        id: 'a',
+        title: 'Review $url',
+        body: '',
+        column: TodoColumn.inbox,
+        created: DateTime(2026, 9, 20),
+      ),
+    ], host: StandaloneMoonswingHost(chips: GithubLinkChips.of(links)));
+
+    expect(find.text('Fix the thing #12', findRichText: true), findsOneWidget);
+    expect(find.textContaining(url, findRichText: true), findsNothing);
+
+    // Signed out, the address is the address again.
+    account.seed(stage: GithubAuthStage.signedOut);
+    await tester.pumpAndSettle();
+    expect(find.text('Fix the thing #12', findRichText: true), findsNothing);
+    expect(find.text('Review $url', findRichText: true), findsOneWidget);
   });
 
   testWidgets('a card is made through the editor', (tester) async {

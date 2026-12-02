@@ -234,6 +234,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.19.0"
+  moonswing_accounts:
+    dependency: "direct main"
+    description:
+      path: "../packages/moonswing_accounts"
+      relative: true
+    source: path
+    version: "0.1.0"
   moonswing_host:
     dependency: "direct main"
     description:
