@@ -7,6 +7,8 @@ import 'package:moonmonitor/system/models.dart';
 import 'package:moonmonitor/system/system_stats_store.dart';
 import 'package:moonmonitor/monitor/usage_bar.dart';
 
+String _formatPercent(double percent) => '${percent.toStringAsFixed(1)}%';
+
 /// The machine at a glance: CPU with per-core breakdown, memory and swap,
 /// vitals, network throughput, and filesystem usage.
 class OverviewPage extends StatelessWidget {
@@ -71,8 +73,11 @@ class OverviewPage extends StatelessWidget {
             ChartSeries(
               values: [for (final h in history) h.cpuPercent],
               color: chartPrimary(theme),
+              label: 'CPU',
+              format: _formatPercent,
             ),
           ],
+          times: [for (final h in history) h.at],
           capacity: store.historyCapacity,
           height: 124,
         ),
@@ -170,8 +175,11 @@ class OverviewPage extends StatelessWidget {
             ChartSeries(
               values: [for (final h in history) h.memoryFraction * 100],
               color: chartSecondary(theme),
+              label: 'Used',
+              format: _formatPercent,
             ),
           ],
+          times: [for (final h in history) h.at],
           capacity: store.historyCapacity,
           height: 104,
         ),
@@ -347,12 +355,17 @@ class OverviewPage extends StatelessWidget {
             ChartSeries(
               values: [for (final h in history) h.netRate.rxBytesPerSecond],
               color: chartPrimary(theme),
+              label: 'Down',
+              format: formatRate,
             ),
             ChartSeries(
               values: [for (final h in history) h.netRate.txBytesPerSecond],
               color: chartSecondary(theme),
+              label: 'Up',
+              format: formatRate,
             ),
           ],
+          times: [for (final h in history) h.at],
           capacity: store.historyCapacity,
           // Throughput has no natural ceiling, so both series share an
           // autoscaled axis — that keeps rx and tx directly comparable.

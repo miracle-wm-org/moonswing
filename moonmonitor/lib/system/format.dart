@@ -44,3 +44,14 @@ String formatTemperature(double celsius, String unit) {
   if (unit == 'fahrenheit') return '${(celsius * 9 / 5 + 32).round()}°F';
   return '${celsius.round()}°C';
 }
+
+/// A wall-clock time to the second, as a graph's hover readout names a sample.
+String formatClockTime(DateTime t) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(t.hour)}:${two(t.minute)}:${two(t.second)}';
+}
+
+/// How long before the newest sample [age] is, for a graph's hover readout:
+/// `now` for the newest itself.
+String formatSampleAge(Duration age) =>
+    age.inSeconds <= 0 ? 'now' : '${formatUptime(age)} ago';
