@@ -210,5 +210,60 @@ void main() {
       expect(store.standups, [second, first]);
       store.dispose();
     });
+
+    test(
+      'a summary edited keeps its place and times, across a restart',
+      () async {
+        var store = TodoStore.forTesting(directory: dir.path, now: () => clock);
+        await store.load();
+        final first = store.takeStandup()!;
+        clock = DateTime(2026, 9, 25, 9, 0);
+        final second = store.takeStandup()!;
+        expect(first.seq, isNotNull);
+
+        final edited = store.editStandup(
+          first,
+          '${first.report}\n\nAlso: demo',
+        )!;
+        expect(edited.takenAt, first.takenAt);
+        expect(edited.since, first.since);
+        expect(store.standups, [second, edited]);
+        // An edit is not a new summary: the next still counts from the second.
+        expect(store.lastStandup, second.takenAt);
+        store.dispose();
+
+        store = TodoStore.forTesting(directory: dir.path, now: () => clock);
+        await store.load();
+        expect(store.standups.last.report, endsWith('Also: demo'));
+        expect(store.standups.first, second);
+        store.dispose();
+      },
+    );
+
+    test('an edit in the other process is read, and said', () async {
+      final shell = TodoStore.forTesting(directory: dir.path, now: () => clock);
+      final app = TodoStore.forTesting(directory: dir.path, now: () => clock);
+      addTearDown(shell.dispose);
+      addTearDown(app.dispose);
+      await shell.load();
+      await app.load();
+      shell.takeStandup();
+      var notified = 0;
+      app.addListener(() => notified++);
+      app.checkForOtherWrites();
+      expect(app.standups, hasLength(1));
+      expect(notified, 1);
+
+      app.editStandup(app.standups.single, 'Shipped the release.');
+      shell.checkForOtherWrites();
+      expect(shell.standups.single.report, 'Shipped the release.');
+    });
+
+    test('a board that did not read edits nothing', () {
+      final store = TodoStore.forTesting(directory: dir.path, now: () => clock);
+      addTearDown(store.dispose);
+      final summary = StandupSummary(takenAt: clock, since: null, report: 'x');
+      expect(store.editStandup(summary, 'y'), isNull);
+    });
   });
 }

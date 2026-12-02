@@ -60,6 +60,12 @@ class _MoonkanAppState extends State<MoonkanApp> {
     title: 'Moonkan',
     settings: widget.settings,
     host: widget.host,
-    child: TodoBoard(closingNotifier: _closing, store: widget.store),
+    // Titled, as every app's window is: the board's search moves up beside
+    // the title, where Settings has its own.
+    child: TodoBoard(
+      closingNotifier: _closing,
+      store: widget.store,
+      title: 'Moonkan',
+    ),
   );
 }

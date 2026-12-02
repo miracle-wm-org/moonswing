@@ -33,7 +33,7 @@ import 'package:moonkan/todo/todo_checklist.dart';
 import 'package:moonkan/todo/todo_database.dart';
 import 'package:moonkan/todo/todo_model.dart';
 import 'package:moonkan/todo/todo_board.dart';
-import 'package:moonkan/todo/todo_standup_panel.dart';
+import 'package:moonkan/todo/todo_announcements_view.dart';
 import 'package:moonkan/todo/todo_store.dart';
 
 import 'package:moonswing_accounts/testing.dart';
@@ -852,6 +852,69 @@ void main() {
     expect(find.text('Review $url', findRichText: true), findsOneWidget);
   });
 
+  testWidgets('a GitHub link in an announcement is a chip, as on a card', (
+    tester,
+  ) async {
+    final tokens = Directory.systemTemp.createTempSync('todo-github-');
+    addTearDown(() => tokens.deleteSync(recursive: true));
+    final client = FakeGithubClient()
+      ..issues['o/r/12'] = const GithubIssue(
+        number: 12,
+        title: 'Fix the thing',
+        state: GithubIssueState.open,
+        isPullRequest: true,
+      );
+    final account = GithubAccountStore.forTesting(
+      client: client,
+      tokens: GithubTokenStore(directory: tokens.path),
+    )..seed();
+    addTearDown(account.dispose);
+    final links = GithubLinkStore.forTesting(account: account);
+    addTearDown(links.dispose);
+    const url = 'https://github.com/o/r/pull/12';
+    final opened = <String>[];
+    final store = await pump(
+      tester,
+      [
+        TodoItem(
+          id: 'a',
+          title: 'Review $url',
+          body: '',
+          column: TodoColumn.inProgress,
+          created: DateTime(2026, 9, 20, 10),
+        ),
+      ],
+      inMemory: true,
+      onOpenLink: opened.add,
+      githubLinks: links,
+    );
+    await tester.tap(find.text('Announcements'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New summary'));
+    await tester.pumpAndSettle();
+    expect(store.standups, hasLength(1));
+    // The card behind the page is offstage: this is the announcement's chip.
+    expect(find.text('Fix the thing #12', findRichText: true), findsOneWidget);
+    expect(find.textContaining(url, findRichText: true), findsNothing);
+    await tester.tap(find.text('Fix the thing #12', findRichText: true));
+    await tester.pumpAndSettle();
+    expect(opened, [url]);
+
+    // An edit adds to it, and the chip stays a chip.
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    final field = find.byType(EditableText).last;
+    final text = tester.widget<EditableText>(field).controller.text;
+    await tester.enterText(field, '$text\nAlso https://github.com/o/r/pull/12');
+    await sendCtrl(tester, LogicalKeyboardKey.keyS);
+    expect(store.standups.single.report, endsWith('Also $url'));
+    expect(
+      find.text('Fix the thing #12', findRichText: true),
+      findsNWidgets(2),
+    );
+    expect(closing.value, isFalse);
+  });
+
   testWidgets('Escape closes the editor, then the open card, then the board', (
     tester,
   ) async {
@@ -1335,12 +1398,20 @@ void main() {
     expect(find.text(path), findsOneWidget);
     expect(find.text('Keep a copy somewhere else'), findsOneWidget);
     expect(find.textContaining('git init'), findsOneWidget);
+    // A page beside the board, in its place.
+    expect(find.text('Card a'), findsNothing);
 
-    // Escape backs out of Backups before it closes the board.
+    // Escape goes back to the board before it closes it.
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.text('Backup file'), findsNothing);
+    expect(find.text('Card a'), findsOneWidget);
     expect(closing.value, isFalse);
+
+    // The sidebar opens the same page.
+    await tester.tap(find.text('Backups'));
+    await tester.pumpAndSettle();
+    expect(find.text('Backup file'), findsOneWidget);
   });
 
   testWidgets('Backups offers a task list, and sends the user to sign in', (
@@ -1379,10 +1450,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(sync.error, contains('Settings › Accounts'));
     expect(find.textContaining('Not signed in'), findsOneWidget);
+    // And the board's footer says so, back on the board.
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
     expect(find.textContaining('Home could not be synced'), findsOneWidget);
   });
 
-  testWidgets('the standup card takes a summary since the last one', (
+  testWidgets('the announcements take a summary since the last one', (
     tester,
   ) async {
     final store = await pump(tester, [
@@ -1394,11 +1468,11 @@ void main() {
       _item('doing', TodoColumn.inProgress),
       _item('next', TodoColumn.todo),
     ]);
-    final button = findGlyph(ShellGlyph.bullhorn);
-    // Opening the card takes nothing; its own button does.
+    final button = find.text('Announcements');
+    // Opening the page takes nothing; its own button does.
     await tester.tap(button);
     await tester.pumpAndSettle();
-    expect(find.text('Standup'), findsOneWidget);
+    expect(find.text('New summary'), findsOneWidget);
     expect(store.standups, isEmpty);
     expect(store.lastStandup, isNull);
     expect(find.textContaining('No summaries yet'), findsOneWidget);
@@ -1413,10 +1487,11 @@ void main() {
     expect(find.text('Copy'), findsNothing);
     expect(find.text('Invalidate'), findsNothing);
 
-    // Escape closes the summary before it closes the board.
+    // Escape goes back to the board before it closes it.
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    expect(find.text('Standup'), findsNothing);
+    expect(find.text('New summary'), findsNothing);
+    expect(find.text('Card next'), findsOneWidget);
     expect(closing.value, isFalse);
 
     // Reopening shows the kept summary without taking another.
@@ -1467,9 +1542,8 @@ void main() {
           child: Overlay(
             initialEntries: [
               OverlayEntry(
-                builder: (context) => TodoStandupLayer(
+                builder: (context) => TodoAnnouncementsView(
                   store: store,
-                  onDone: () {},
                   onOpenLink: opened.add,
                   copy: (text) async {
                     copied.add(text);

@@ -23,19 +23,20 @@ import 'package:moonswing_core/launcher/app_index.dart';
 import 'package:moonswing_core/osd/volume_sound.dart';
 import 'package:moonswing_core/theme/theme_store.dart';
 import 'package:moonswing_host/moonswing_host.dart';
-import 'package:moonswing_host/standalone.dart';
 
 import 'package:moonsettings/app/arguments.dart';
 import 'package:moonsettings/app/compositor.dart';
 import 'package:moonsettings/app/moonsettings_app.dart';
+import 'package:moonsettings/app/moonsettings_host.dart';
 
 Future<void> main(List<String> arguments) async {
   WidgetsFlutterBinding.ensureInitialized();
   // The sound rows' previews play through mpv, as the shell's sounds do.
   MediaKit.ensureInitialized();
   // Pages open links and post through the host; standalone, that is
-  // `xdg-open` and the session's notification daemon.
-  MoonswingHost.instance = const StandaloneMoonswingHost();
+  // `xdg-open` and the session's notification daemon — drawn in the shell's
+  // theme and icon pack, as the window is.
+  MoonswingHost.instance = const MoonsettingsHost();
 
   // The shell's own start-up order: the default config is written if there is
   // none, so a first run here leaves the file the shell would have.

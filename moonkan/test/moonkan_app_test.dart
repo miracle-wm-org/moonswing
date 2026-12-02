@@ -14,8 +14,10 @@ import 'package:moonswing_accounts/github_link_chip.dart';
 import 'package:moonswing_accounts/github_link_store.dart';
 import 'package:moonswing_accounts/github_token_store.dart';
 import 'package:moonswing_accounts/testing.dart';
+import 'package:moonswing_host/moonswing_host.dart';
 import 'package:moonswing_host/standalone.dart';
 import 'package:moonkan/todo/todo_model.dart';
+import 'package:moonkan/todo/todo_sidebar.dart';
 import 'package:moonkan/todo/todo_store.dart';
 
 void main() {
@@ -186,6 +188,136 @@ void main() {
     await tester.tap(find.text('Delete').last);
     await tester.pumpAndSettle();
     expect(store.item('a'), isNull);
+  });
+
+  testWidgets('the sidebar switches between the board, the announcements '
+      'and the backups, and folds to its icons', (tester) async {
+    await pump(tester, [item('a', TodoColumn.inbox)]);
+    expect(find.text('Kanban'), findsOneWidget);
+    // The layout every Moonswing app shares, Settings' too: a titled header
+    // with the search at its far end, and the shared sidebar.
+    final header = find.byType(MoonswingAppHeader);
+    expect(
+      find.descendant(of: header, matching: find.text('Moonkan')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: header, matching: find.byType(StandaloneSearchField)),
+      findsOneWidget,
+    );
+    expect(find.byType(MoonswingSidebar<TodoView>), findsOneWidget);
+
+    await tester.tap(find.text('Announcements'));
+    await tester.pumpAndSettle();
+    expect(find.text('Card a'), findsNothing);
+    expect(find.textContaining('No summaries yet'), findsOneWidget);
+
+    await tester.tap(find.text('Backups'));
+    await tester.pumpAndSettle();
+    expect(find.text('Backup file'), findsOneWidget);
+
+    // Escape goes back to the board rather than leaving the window.
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Card a'), findsOneWidget);
+    expect(find.text('Backup file'), findsNothing);
+
+    // Collapsed, the rows are icons; the views are still a click away.
+    await tester.tap(find.text('Collapse'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kanban'), findsNothing);
+    expect(find.text('Announcements'), findsNothing);
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is MoonswingTooltip && w.message == 'Announcements',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No summaries yet'), findsOneWidget);
+    expect(tester.binding.transientCallbackCount, 0);
+
+    // And opens again — which the session remembers, so leave it open.
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is MoonswingTooltip && w.message == 'Expand',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Kanban'), findsOneWidget);
+  });
+
+  testWidgets('an announcement draws a GitHub link as a chip, and is edited '
+      'in place', (tester) async {
+    final tokens = Directory.systemTemp.createTempSync('moonkan-github-');
+    addTearDown(() => tokens.deleteSync(recursive: true));
+    final client = FakeGithubClient()
+      ..issues['o/r/12'] = const GithubIssue(
+        number: 12,
+        title: 'Fix the thing',
+        state: GithubIssueState.open,
+        isPullRequest: true,
+      );
+    final account = GithubAccountStore.forTesting(
+      client: client,
+      tokens: GithubTokenStore(directory: tokens.path),
+    )..seed();
+    addTearDown(account.dispose);
+    final links = GithubLinkStore.forTesting(account: account);
+    addTearDown(links.dispose);
+    const url = 'https://github.com/o/r/pull/12';
+    final store = await pump(tester, [
+      TodoItem(
+        id: 'a',
+        title: 'Review $url',
+        body: '',
+        column: TodoColumn.inProgress,
+        created: DateTime(2026, 9, 20),
+      ),
+    ], host: StandaloneMoonswingHost(chips: GithubLinkChips.of(links)));
+
+    await tester.tap(find.text('Announcements'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New summary'));
+    await tester.pumpAndSettle();
+    expect(store.standups, hasLength(1));
+    expect(
+      find.text('• Review Fix the thing #12', findRichText: true),
+      findsNothing,
+      reason: 'the chip is a widget of its own, not text in the line',
+    );
+    // The board's card is offstage: only the announcement's chip is found.
+    expect(find.text('Fix the thing #12', findRichText: true), findsOneWidget);
+    expect(find.textContaining(url, findRichText: true), findsNothing);
+
+    // Edit: the text box holds the summary; Save keeps what was added.
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    final field = find.byType(EditableText).last;
+    final text = tester.widget<EditableText>(field).controller.text;
+    expect(text, contains('In progress:\n• Review $url'));
+    await tester.enterText(field, '$text\n\nDemo on Friday.');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(store.standups.single.report, endsWith('Demo on Friday.'));
+    expect(
+      find.textContaining('Demo on Friday.', findRichText: true),
+      findsOneWidget,
+    );
+
+    // Escape gives an edit up, and leaves the page where it is.
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText).last, 'Gone');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(store.standups.single.report, endsWith('Demo on Friday.'));
+    expect(find.text('New summary'), findsOneWidget);
+
+    // Signed out, the address is the address again.
+    account.seed(stage: GithubAuthStage.signedOut);
+    await tester.pumpAndSettle();
+    expect(find.text('Fix the thing #12', findRichText: true), findsNothing);
+    expect(find.textContaining(url, findRichText: true), findsOneWidget);
   });
 
   testWidgets('Escape with nothing open leaves the window up', (tester) async {

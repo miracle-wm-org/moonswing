@@ -101,7 +101,8 @@ void main() {
   testWidgets('lays out at both extremes of the responsive panel',
       (tester) async {
     // The overlay panel is no longer a fixed box: it scales with the monitor
-    // between two clamps (kOverviewTabExtremes). The cards use
+    // between two clamps (kOverviewTabExtremes), and a page of it is that less
+    // the sidebar (kOverviewPageExtremes). The cards use
     // Expanded, but the vitals column and the core grid are fixed-width, so both
     // ends of that range get pumped.
     final store = await seededStore();
@@ -114,7 +115,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
 
-    for (final panel in kOverviewTabExtremes) {
+    for (final panel in kOverviewPageExtremes) {
       tester.view.physicalSize = panel;
       await pumpOverview(tester, store, size: panel);
 

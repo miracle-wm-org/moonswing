@@ -17,14 +17,12 @@ import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing_core/tab_focus_traversal.dart';
 import 'package:moonswing_core/theme/theme_provider.dart';
-import 'package:moonswing_core/theme/tokens.dart';
+import 'package:moonswing_host/moonswing_host.dart';
+
+import 'package:moonsettings/app/moonsettings_host.dart';
 
 class MoonsettingsApp extends StatelessWidget {
-  const MoonsettingsApp({
-    super.key,
-    required this.notMiracle,
-    this.route,
-  });
+  const MoonsettingsApp({super.key, required this.notMiracle, this.route});
 
   /// Whether the compositor is not Miracle WM; see `watchNotMiracle`.
   final ValueListenable<bool> notMiracle;
@@ -115,18 +113,23 @@ class _MoonsettingsHomeState extends State<MoonsettingsHome> {
               _searchFocus.requestFocus();
             }
           },
-          child: SettingsHighlightScope(
-            controller: _highlight,
-            onJump: _jumpTo,
-            child: SettingsSession(
-              notMiracle: widget.notMiracle,
-              // Everything floating over the pages paints opaque, as it does
-              // over the overview's panel: dense text under a see-through
-              // card leaves neither readable.
-              child: OpaquePopupScope(
-                child: ColoredBox(
-                  color: opaquePopupFill(theme),
-                  child: Overlay(initialEntries: [_entry]),
+          // The shell's theme and icon pack, for everything drawn through
+          // the host — the layout this window shares with every app first.
+          child: MoonswingHostScope(
+            host: const MoonsettingsHost(),
+            child: SettingsHighlightScope(
+              controller: _highlight,
+              onJump: _jumpTo,
+              child: SettingsSession(
+                notMiracle: widget.notMiracle,
+                // Everything floating over the pages paints opaque, as it does
+                // over the overview's panel: dense text under a see-through
+                // card leaves neither readable.
+                child: OpaquePopupScope(
+                  child: ColoredBox(
+                    color: opaquePopupFill(theme),
+                    child: Overlay(initialEntries: [_entry]),
+                  ),
                 ),
               ),
             ),
@@ -136,46 +139,19 @@ class _MoonsettingsHomeState extends State<MoonsettingsHome> {
     );
   }
 
-  Widget _buildPage(BuildContext context) {
-    final theme = ThemeScope.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-          child: Row(
-            children: [
-              Text(
-                'Settings',
-                style: TextStyle(
-                  fontSize: ShellFontSizes.title,
-                  fontWeight: FontWeight.w600,
-                  color: theme.popupForeground,
-                ),
-              ),
-              const Spacer(),
-              ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: kSettingsSearchFieldMaxWidth,
-                ),
-                child: SettingsSearchBar(
-                  focusNode: _searchFocus,
-                  onJump: _jumpTo,
-                ),
-              ),
-            ],
-          ),
+  Widget _buildPage(BuildContext context) => SettingsView(
+    category: _category,
+    onCategorySelected: _select,
+    route: widget.route,
+    // The header every Moonswing app has: its title, and here the search.
+    header: MoonswingAppHeader(
+      title: 'Settings',
+      trailing: ConstrainedBox(
+        constraints: const BoxConstraints(
+          maxWidth: kSettingsSearchFieldMaxWidth,
         ),
-        // No rule under the header, as the overview has none under its own:
-        // the sidebar's divider and the page's cards set the chrome apart.
-        Expanded(
-          child: SettingsView(
-            category: _category,
-            onCategorySelected: _select,
-            route: widget.route,
-          ),
-        ),
-      ],
-    );
-  }
+        child: SettingsSearchBar(focusNode: _searchFocus, onJump: _jumpTo),
+      ),
+    ),
+  );
 }

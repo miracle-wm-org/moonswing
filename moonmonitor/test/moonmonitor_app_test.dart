@@ -129,8 +129,8 @@ void main() {
 
   group('MonitorView', () {
     // The vitals card has a "Processes" line of its own.
-    Finder tab(String label) => find.descendant(
-      of: find.byType(MoonswingTab),
+    Finder page(String label) => find.descendant(
+      of: find.byType(MoonswingSidebar<MonitorPage>),
       matching: find.text(label),
     );
 
@@ -151,9 +151,11 @@ void main() {
       expect(stats.isPolling, isFalse);
     });
 
-    testWidgets('its tabs switch between the overview and the processes', (
-      tester,
-    ) async {
+    testWidgets('its sidebar switches between the overview and the '
+        'processes, and folds to its icons', (tester) async {
+      tester.view.physicalSize = const Size(1100, 760);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final stats = store();
       await pumpUnderHost(tester, MonitorView(active: true, store: stats));
       await tester.runAsync(() => pumpEventQueue());
@@ -162,15 +164,74 @@ void main() {
       expect(find.text('Vitals'), findsOneWidget);
       expect(find.byType(MoonswingSearchField), findsNothing);
 
-      await tester.tap(tab('Processes'));
+      // The pages are the sidebar's, as every Moonswing app's are: no tab
+      // strip over them.
+      expect(find.byType(MoonswingTab), findsNothing);
+      await tester.tap(page('Processes'));
       await tester.pump();
       expect(find.byType(MoonswingSearchField), findsOneWidget);
       expect(find.text('firefox'), findsOneWidget);
       expect(find.text('Vitals'), findsNothing);
 
-      await tester.tap(tab('Overview'));
+      await tester.tap(page('Overview'));
       await tester.pump();
       expect(find.text('Vitals'), findsOneWidget);
+
+      await tester.tap(find.text('Collapse'));
+      await tester.pump();
+      expect(page('Processes'), findsNothing);
+      expect(
+        tester.getSize(find.byType(MoonswingSidebar<MonitorPage>)).width,
+        kMoonswingSidebarCollapsedWidth,
+      );
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is MoonswingTooltip && w.message == 'Expand',
+        ),
+      );
+      await tester.pump();
+      expect(page('Processes'), findsOneWidget);
+
+      await pumpUnderHost(tester, const SizedBox());
+    });
+
+    testWidgets('its sidebar stays folded where opening it would leave a '
+        'page too narrow', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final narrowest = kOverviewTabExtremes.first;
+      tester.view.physicalSize = narrowest;
+      final stats = store();
+      await pumpUnderHost(
+        tester,
+        MonitorView(active: true, store: stats),
+        size: narrowest,
+      );
+      await tester.runAsync(() => pumpEventQueue());
+      await tester.pump();
+
+      final sidebar = find.byType(MoonswingSidebar<MonitorPage>);
+      expect(tester.getSize(sidebar).width, kMoonswingSidebarCollapsedWidth);
+      // The fold button says why it will not open, and does nothing.
+      final expand = find.byWidgetPredicate(
+        (w) => w is MoonswingTooltip && w.message == 'No room to expand',
+      );
+      expect(expand, findsOneWidget);
+      await tester.tap(expand);
+      await tester.pump();
+      expect(tester.getSize(sidebar).width, kMoonswingSidebarCollapsedWidth);
+      expect(tester.takeException(), isNull);
+
+      // Given the room, it opens again on its own.
+      final widest = kOverviewTabExtremes.last;
+      tester.view.physicalSize = widest;
+      await pumpUnderHost(
+        tester,
+        MonitorView(active: true, store: stats),
+        size: widest,
+      );
+      await tester.pump();
+      expect(tester.getSize(sidebar).width, kMoonswingSidebarWidth);
 
       await pumpUnderHost(tester, const SizedBox());
     });
@@ -189,7 +250,14 @@ void main() {
     await tester.pump();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Moonmonitor'), findsOneWidget);
+    // The header every Moonswing app's window has.
+    expect(
+      find.descendant(
+        of: find.byType(MoonswingAppHeader),
+        matching: find.text('Moonmonitor'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('CPU'), findsOneWidget);
     // A window on screen is a view showing: it polls.
     expect(stats.isPolling, isTrue);

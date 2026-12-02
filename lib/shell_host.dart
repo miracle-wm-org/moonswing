@@ -22,8 +22,8 @@ import 'package:moonswing_core/accounts/accounts_scope.dart';
 import 'package:moonswing_core/app_info.dart' show openUriWithDefault;
 import 'package:moonswing/desktop/desktop_menu.dart';
 import 'package:moonswing_core/emoji/emoji_clipboard.dart';
+import 'package:moonswing_core/host_bridge.dart';
 import 'package:moonswing_accounts/github_link_chip.dart';
-import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing/notification_service.dart';
@@ -36,30 +36,10 @@ import 'package:moonswing/popup_coordinator.dart';
 import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing_core/tab_focus_traversal.dart';
-import 'package:moonswing_core/theme/theme_config.dart';
 import 'package:moonswing_core/underline_tabs.dart';
 
-/// The board's palette, from the shell theme it is drawn in.
-MoonswingStyle moonswingStyleOf(ThemeConfig theme) => MoonswingStyle(
-  accent: theme.accent,
-  accentText: theme.accentText,
-  popupBackground: theme.popupBackground,
-  popupForeground: theme.popupForeground,
-  controlSurface: theme.controlSurface,
-  sliderTrack: theme.sliderTrack,
-  divider: theme.divider,
-  surfaceHover: theme.surfaceHover,
-  popupShadowColor: theme.popupShadowColor,
-  scrim: theme.scrim,
-  fontFamily: theme.fontFamily,
-);
-
-/// The shell glyph each board glyph is drawn as: the member of the same name.
-/// `test/kanban_host_test.dart` pins that every board glyph has one.
-final Map<MoonswingGlyph, ShellGlyph> kShellGlyphOf = {
-  for (final glyph in MoonswingGlyph.values)
-    glyph: ShellGlyph.values.byName(glyph.name),
-};
+export 'package:moonswing_core/host_bridge.dart'
+    show kShellGlyphOf, moonswingStyleOf;
 
 class ShellMoonswingHost extends MoonswingHost {
   const ShellMoonswingHost();

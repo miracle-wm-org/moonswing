@@ -188,7 +188,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
 
-    for (final panel in kOverviewTabExtremes) {
+    for (final panel in kOverviewPageExtremes) {
       tester.view.physicalSize = panel;
       await pumpTable(tester, store, size: panel);
 

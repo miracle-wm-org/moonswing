@@ -4,7 +4,7 @@
 //
 // It owns no state of its own worth keeping. [TodoStore] writes the file and
 // restores from it, and [TodoCalDavSync] owns the link and its runs; this is
-// the card over the board that shows both.
+// the page beside the board that shows both.
 
 import 'dart:io';
 
@@ -16,9 +16,6 @@ import 'package:moonkan/todo/todo_backup.dart';
 import 'package:moonkan/todo/todo_caldav_sync.dart';
 import 'package:moonkan/todo/todo_model.dart';
 import 'package:moonkan/todo/todo_store.dart';
-
-/// The backups card's width.
-const double kTodoBackupPanelWidth = 640;
 
 /// [path] with the home directory written `~`, as the user would type it.
 String displayPath(String path, {String? home}) {
@@ -48,7 +45,7 @@ String describeBackupMoment(DateTime at, DateTime now) {
 
 /// The one line under the board that says where its backup is — the part of
 /// this feature that has to be seen without being looked for. A click opens
-/// the backups card.
+/// the backups page.
 class TodoBackupFooter extends StatelessWidget {
   const TodoBackupFooter({
     super.key,
@@ -134,13 +131,14 @@ class TodoBackupFooter extends StatelessWidget {
   }
 }
 
-/// The backups card, over a scrim that covers the board.
-class TodoBackupLayer extends StatelessWidget {
-  const TodoBackupLayer({
+/// The backups page, beside the board: where the backup file is, how to keep
+/// a copy somewhere else, restoring from it, and the task list the board is
+/// synced with.
+class TodoBackupView extends StatelessWidget {
+  const TodoBackupView({
     super.key,
     required this.store,
     required this.sync,
-    required this.onDone,
     required this.onOpenAccounts,
     this.copy,
     this.openFolder,
@@ -150,7 +148,6 @@ class TodoBackupLayer extends StatelessWidget {
 
   /// The task-list sync, or null where nothing syncs (the standalone app).
   final TodoCalDavSync? sync;
-  final VoidCallback onDone;
 
   /// Opens Settings › Accounts, where a CalDAV server is signed in to, or
   /// null where the embedding has no such place.
@@ -166,42 +163,14 @@ class TodoBackupLayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = MoonswingStyle.of(context);
     final host = MoonswingHost.of(context);
-    return GestureDetector(
-      // Absorbs clicks meant for the board underneath; not a dismiss, which is
-      // Done's alone.
-      behavior: HitTestBehavior.opaque,
-      onTap: () {},
-      child: ColoredBox(
-        color: theme.scrim,
-        child: Center(
-          child: LayoutBuilder(
-            builder: (context, constraints) => ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: kTodoBackupPanelWidth.clamp(
-                  0,
-                  (constraints.maxWidth - 32).clamp(0, double.infinity),
-                ),
-                maxHeight: (constraints.maxHeight - 32).clamp(
-                  0,
-                  double.infinity,
-                ),
-              ),
-              child: _BackupCard(
-                store: store,
-                sync: sync,
-                onDone: onDone,
-                onOpenAccounts: onOpenAccounts,
-                copy: copy ?? host.copyText,
-                openFolder:
-                    openFolder ??
-                    (dir) => host.openUri(Uri.directory(dir).toString()),
-              ),
-            ),
-          ),
-        ),
-      ),
+    return _BackupCard(
+      store: store,
+      sync: sync,
+      onOpenAccounts: onOpenAccounts,
+      copy: copy ?? host.copyText,
+      openFolder:
+          openFolder ?? (dir) => host.openUri(Uri.directory(dir).toString()),
     );
   }
 }
@@ -210,7 +179,6 @@ class _BackupCard extends StatefulWidget {
   const _BackupCard({
     required this.store,
     required this.sync,
-    required this.onDone,
     required this.onOpenAccounts,
     required this.copy,
     required this.openFolder,
@@ -218,7 +186,6 @@ class _BackupCard extends StatefulWidget {
 
   final TodoStore store;
   final TodoCalDavSync? sync;
-  final VoidCallback onDone;
   final VoidCallback? onOpenAccounts;
   final Future<MoonswingCopyResult> Function(String text) copy;
   final bool Function(String directory) openFolder;
@@ -336,61 +303,44 @@ class _BackupCardState extends State<_BackupCard> {
   @override
   Widget build(BuildContext context) {
     final theme = MoonswingStyle.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.opaqueFill,
-        borderRadius: BorderRadius.circular(MoonswingRadii.card),
-        border: Border.all(color: theme.accent),
-        boxShadow: [BoxShadow(color: theme.popupShadowColor, blurRadius: 24)],
-      ),
-      child: ListenableBuilder(
-        listenable: _all,
-        builder: (context, _) => SingleChildScrollView(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
+    return ListenableBuilder(
+      listenable: _all,
+      builder: (context, _) => SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const MoonswingPageHeader(
+              title: 'Backups',
+              subtitle:
+                  'Where the board is kept, a copy somewhere safer, and the '
+                  'task list it is synced with.',
+            ),
+            MoonswingPageColumn(
+              padding: kMoonswingPagePadding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: Text(
-                      'Backups',
+                  if (_message != null) ...[
+                    Text(
+                      _message!,
                       style: TextStyle(
-                        fontSize: MoonswingFontSizes.title,
-                        fontWeight: FontWeight.w600,
-                        color: theme.popupForeground,
+                        fontSize: MoonswingFontSizes.secondary,
+                        color: _messageIsError
+                            ? kMoonswingErrorColor
+                            : theme.accentText,
                       ),
                     ),
-                  ),
-                  SizedBox(
-                    width: 90,
-                    child: MoonswingActionButton(
-                      label: 'Done',
-                      primary: true,
-                      onTap: widget.onDone,
-                    ),
-                  ),
+                    const SizedBox(height: 16),
+                  ],
+                  ..._buildFileSection(theme),
+                  const SizedBox(height: 22),
+                  ..._buildSyncSection(theme),
                 ],
               ),
-              if (_message != null) ...[
-                const SizedBox(height: 10),
-                Text(
-                  _message!,
-                  style: TextStyle(
-                    fontSize: MoonswingFontSizes.secondary,
-                    color: _messageIsError
-                        ? kMoonswingErrorColor
-                        : theme.accentText,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              ..._buildFileSection(theme),
-              const SizedBox(height: 22),
-              ..._buildSyncSection(theme),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

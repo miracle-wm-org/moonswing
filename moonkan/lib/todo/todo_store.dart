@@ -372,13 +372,51 @@ class TodoStore extends ChangeNotifier {
       report: standupReport(_items, since: _lastStandup, now: now),
     );
     _lastStandup = now;
-    _standups = List.unmodifiable([summary, ..._standups]);
+    var kept = summary;
     try {
-      _db?.recordStandup(summary);
+      final seq = _db?.recordStandup(summary);
+      if (seq != null) {
+        kept = StandupSummary(
+          takenAt: summary.takenAt,
+          since: summary.since,
+          report: summary.report,
+          seq: seq,
+        );
+      }
     } on SqliteException catch (e) {
       debugPrint('todo: could not record the standup: ${e.message}');
     }
-    return summary;
+    _standups = List.unmodifiable([kept, ..._standups]);
+    return kept;
+  }
+
+  /// [summary], one of [standups], saying [report] instead — what the user
+  /// typed into it — kept in its place in [standups] and written back to the
+  /// database. Null while the board is not [editable], or when [summary] is no
+  /// longer kept (the other process's write replaced the list).
+  ///
+  /// Not announced to listeners, like [takeStandup]. A failure to write costs
+  /// only the edit's surviving a restart, as a failed take does.
+  StandupSummary? editStandup(StandupSummary summary, String report) {
+    if (!editable) return null;
+    final at = _standups.indexWhere(
+      (s) => summary.seq != null ? s.seq == summary.seq : identical(s, summary),
+    );
+    if (at < 0) return null;
+    final edited = _standups[at].withReport(report);
+    if (edited.report == _standups[at].report) return _standups[at];
+    _standups = List.unmodifiable([
+      for (var i = 0; i < _standups.length; i++)
+        i == at ? edited : _standups[i],
+    ]);
+    if (edited.seq case final seq?) {
+      try {
+        _db?.updateStandup(seq, report);
+      } on SqliteException catch (e) {
+        debugPrint('todo: could not save the standup: ${e.message}');
+      }
+    }
+    return edited;
   }
 
   /// Reads the board, makes today's recurring copies and posts the reminder.
@@ -495,6 +533,7 @@ class TodoStore extends ChangeNotifier {
         notes: _notes,
         link: _remoteLink,
         tombstones: _tombstones,
+        standups: _standups,
       );
       _readFrom(db);
       final changed =
@@ -502,7 +541,13 @@ class TodoStore extends ChangeNotifier {
           !listEquals(before.notes, _notes) ||
           before.link != _remoteLink ||
           !listEquals(before.tombstones, _tombstones);
-      if (!changed) return;
+      if (!changed) {
+        // A summary taken or edited in the other process is nothing the
+        // board or the task list owes anything to; only the announcements
+        // page, which listens, shows it.
+        if (!listEquals(before.standups, _standups)) notifyListeners();
+        return;
+      }
       _queueBackup();
       _armMidnight();
       _armCalendarClock();

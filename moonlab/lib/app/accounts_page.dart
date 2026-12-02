@@ -17,43 +17,30 @@ class MoonlabAccountsPage extends StatelessWidget {
   final GitlabAccountStore? gitlab;
 
   @override
-  Widget build(BuildContext context) {
-    final style = MoonswingStyle.of(context);
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
+  Widget build(BuildContext context) => SingleChildScrollView(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // The page header and column every Moonswing app's pages share.
+        const MoonswingPageHeader(
+          title: 'Accounts',
+          subtitle:
+              'Linked once for every Moonswing app: these are the accounts '
+              'the shell’s Settings › Accounts shows, and signing in or out '
+              'here does it there too.',
+        ),
+        MoonswingPageColumn(
+          padding: kMoonswingPagePadding,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'Accounts',
-                style: TextStyle(
-                  fontSize: MoonswingFontSizes.title,
-                  fontWeight: FontWeight.w600,
-                  color: style.popupForeground,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Linked once for every Moonswing app: these are the accounts '
-                'the shell’s Settings › Accounts shows, and signing in or out '
-                'here does it there too.',
-                style: TextStyle(
-                  fontSize: MoonswingFontSizes.secondary,
-                  height: 1.4,
-                  color: style.popupForeground.withValues(alpha: 0.6),
-                ),
-              ),
-              const SizedBox(height: 16),
               GithubAccountCard(store: github ?? GithubAccountStore.instance),
               const SizedBox(height: 12),
               GitlabAccountCard(store: gitlab ?? GitlabAccountStore.instance),
             ],
           ),
         ),
-      ),
-    );
-  }
+      ],
+    ),
+  );
 }

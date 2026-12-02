@@ -31,39 +31,21 @@ class MoonmonitorApp extends StatelessWidget {
   );
 }
 
-/// The title, and the monitor under it.
+/// The monitor, under the header every Moonswing app's window has.
 class MoonmonitorHome extends StatelessWidget {
   const MoonmonitorHome({super.key, this.store});
 
   final SystemStatsStore? store;
 
   @override
-  Widget build(BuildContext context) {
-    final style = MoonswingStyle.of(context);
-    return MoonswingHost.of(context).wrapSurface(
-      context,
-      Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 4),
-              child: Text(
-                'Moonmonitor',
-                style: TextStyle(
-                  fontSize: MoonswingFontSizes.title,
-                  fontWeight: FontWeight.w600,
-                  color: style.popupForeground,
-                ),
-              ),
-            ),
-            // A window is on screen while it is open: the leases are held for
-            // the app's life, as the overview holds them while its tab shows.
-            Expanded(child: MonitorView(active: true, store: store)),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => MoonswingHost.of(context).wrapSurface(
+    context,
+    // A window is on screen while it is open: the leases are held for the
+    // app's life, as the overview holds them while its tab shows.
+    MonitorView(
+      active: true,
+      store: store,
+      header: const MoonswingAppHeader(title: 'Moonmonitor'),
+    ),
+  );
 }

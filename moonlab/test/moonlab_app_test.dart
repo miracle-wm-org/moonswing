@@ -11,6 +11,7 @@ import 'package:moonswing_accounts/github_token_store.dart';
 import 'package:moonswing_accounts/gitlab_account_store.dart';
 import 'package:moonswing_accounts/gitlab_token_store.dart';
 import 'package:moonswing_accounts/testing.dart';
+import 'package:moonswing_host/moonswing_host.dart';
 import 'package:moonswing_host/standalone.dart';
 
 import 'package:moonlab/app/moonlab_app.dart';
@@ -82,7 +83,21 @@ void main() {
 
   testWidgets('signed out, Connect goes to the accounts page', (tester) async {
     await pump(tester);
-    expect(find.text('Moonlab'), findsOneWidget);
+    // Laid out as every Moonswing app is: the shared header, and the pages in
+    // the shared sidebar.
+    expect(
+      find.descendant(
+        of: find.byType(MoonswingAppHeader),
+        matching: find.text('Moonlab'),
+      ),
+      findsOneWidget,
+    );
+    Finder page(String label) => find.descendant(
+      of: find.byType(MoonswingSidebar<MoonlabPage>),
+      matching: find.text(label),
+    );
+    expect(page('Dashboard'), findsOneWidget);
+    expect(page('Accounts'), findsOneWidget);
     expect(
       find.text('Everything waiting on you, in one place'),
       findsOneWidget,
@@ -93,8 +108,16 @@ void main() {
     expect(find.byType(GithubAccountCard), findsOneWidget);
     expect(find.byType(GitlabAccountCard), findsOneWidget);
     expect(find.text('Sign in with GitHub'), findsOneWidget);
+    // The accounts page is a document page: the shared page header.
+    expect(
+      find.descendant(
+        of: find.byType(MoonswingPageHeader),
+        matching: find.text('Accounts'),
+      ),
+      findsOneWidget,
+    );
 
-    await tester.tap(find.text('Dashboard'));
+    await tester.tap(page('Dashboard'));
     await tester.pump();
     expect(
       find.text('Everything waiting on you, in one place'),
