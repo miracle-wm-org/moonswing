@@ -22,9 +22,7 @@ import 'package:moonswing_core/accounts/accounts_scope.dart';
 import 'package:moonswing_core/app_info.dart' show openUriWithDefault;
 import 'package:moonswing/desktop/desktop_menu.dart';
 import 'package:moonswing_core/emoji/emoji_clipboard.dart';
-import 'package:moonswing/github/github_link_chip.dart';
-import 'package:moonswing_core/github/github_link_store.dart';
-import 'package:moonswing_core/github/github_links.dart';
+import 'package:moonswing_accounts/github_link_chip.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing_core/loading_indicator.dart';
@@ -288,7 +286,7 @@ class ShellMoonswingHost extends MoonswingHost {
 
   @override
   MoonswingLinkChips? linkChips(BuildContext context) =>
-      _GithubLinkChips.of(AccountsScope.githubLinksOf(context));
+      GithubLinkChips.of(AccountsScope.githubLinksOf(context));
 
   @override
   bool openUri(String uri) => openUriWithDefault(uri);
@@ -330,48 +328,4 @@ class ShellMoonswingHost extends MoonswingHost {
       ),
     );
   }
-}
-
-/// A link to a GitHub issue or pull request, drawn as a chip with its title
-/// and state while there is a GitHub account to read it as.
-///
-/// One per [GithubLinkStore], so a card's `ListenableBuilder` is handed the
-/// same listenable on every build rather than re-subscribing.
-class _GithubLinkChips implements MoonswingLinkChips {
-  _GithubLinkChips(this._store);
-
-  static final Expando<_GithubLinkChips> _cache = Expando('github chips');
-
-  static _GithubLinkChips of(GithubLinkStore store) =>
-      _cache[store] ??= _GithubLinkChips(store);
-
-  final GithubLinkStore _store;
-
-  @override
-  bool handles(String url) => parseGithubRef(url) != null;
-
-  @override
-  bool get enabled => _store.enabled;
-
-  @override
-  InlineSpan chip(
-    String url, {
-    required bool highlighted,
-    required double fontSize,
-    required VoidCallback onOpen,
-  }) => githubLinkChipSpan(
-    GithubLinkChip(
-      store: _store,
-      ref: parseGithubRef(url)!,
-      highlighted: highlighted,
-      fontSize: fontSize,
-      onOpen: onOpen,
-    ),
-  );
-
-  @override
-  void addListener(VoidCallback listener) => _store.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) => _store.removeListener(listener);
 }

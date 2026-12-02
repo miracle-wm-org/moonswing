@@ -5,18 +5,65 @@
 // arriving rebuilds this chip and nothing around it. A surface decides whether
 // to draw one at all from [GithubLinkStore.enabled]; signed out, the address is
 // the address.
+//
+// Drawn through the host, so it is the same chip in the shell's overview and
+// in Moonkan: [GithubLinkChips] is what either host answers
+// `MoonswingHost.linkChips` with.
 
 import 'package:flutter/widgets.dart';
+import 'package:moonswing_host/moonswing_host.dart';
 
 import 'package:moonswing_accounts/github_api.dart';
-import 'package:moonswing_core/github/github_link_store.dart';
-import 'package:moonswing_core/github/github_links.dart';
-import 'package:moonswing_core/hover_region.dart';
-import 'package:moonswing_core/icons/shell_glyph.dart';
-import 'package:moonswing_core/icons/shell_icon.dart';
-import 'package:moonsettings/settings/controls.dart' show SettingsTooltip;
-import 'package:moonswing_core/shared_scopes.dart';
-import 'package:moonswing_core/theme/tokens.dart';
+import 'package:moonswing_accounts/github_link_store.dart';
+import 'package:moonswing_accounts/github_links.dart';
+
+/// Links to GitHub issues and pull requests, drawn as [GithubLinkChip]s while
+/// there is a GitHub account to read them as.
+///
+/// One per [GithubLinkStore], so a card's `ListenableBuilder` is handed the
+/// same listenable on every build rather than re-subscribing.
+class GithubLinkChips implements MoonswingLinkChips {
+  GithubLinkChips._(this._store);
+
+  static final Expando<GithubLinkChips> _cache = Expando('github chips');
+
+  /// The chips over [store] — the process-wide one unless a test hands its
+  /// own.
+  static GithubLinkChips of([GithubLinkStore? store]) {
+    final s = store ?? GithubLinkStore.instance;
+    return _cache[s] ??= GithubLinkChips._(s);
+  }
+
+  final GithubLinkStore _store;
+
+  @override
+  bool handles(String url) => parseGithubRef(url) != null;
+
+  @override
+  bool get enabled => _store.enabled;
+
+  @override
+  InlineSpan chip(
+    String url, {
+    required bool highlighted,
+    required double fontSize,
+    required VoidCallback onOpen,
+  }) => githubLinkChipSpan(
+    GithubLinkChip(
+      store: _store,
+      ref: parseGithubRef(url)!,
+      highlighted: highlighted,
+      fontSize: fontSize,
+      onOpen: onOpen,
+    ),
+  );
+
+  @override
+  void addListener(VoidCallback listener) => _store.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) => _store.removeListener(listener);
+}
 
 /// [chip] as a span that sits in a line of text.
 ///
@@ -36,7 +83,7 @@ class GithubLinkChip extends StatelessWidget {
     required this.ref,
     required this.onOpen,
     this.highlighted = false,
-    this.fontSize = ShellFontSizes.secondary,
+    this.fontSize = MoonswingFontSizes.secondary,
   });
 
   final GithubLinkStore store;
@@ -55,12 +102,12 @@ class GithubLinkChip extends StatelessWidget {
   );
 
   Widget _chip(BuildContext context, GithubLinkState state) {
-    final theme = ThemeScope.of(context);
+    final theme = MoonswingHost.of(context).style(context);
     final dim = theme.popupForeground.withValues(alpha: 0.6);
     final issue = state.issue;
     final failed = issue == null && state.error.isNotEmpty;
     final (icon, color) = failed
-        ? (ShellGlyph.warning, dim)
+        ? (MoonswingGlyph.warning, dim)
         : _look(issue, theme.accentText, dim);
     final title = issue?.title ?? '';
     final label = title.isEmpty
@@ -77,13 +124,13 @@ class GithubLinkChip extends StatelessWidget {
     // Its own layer: the hover tint repaints the chip, not the paragraph and
     // card around it.
     return RepaintBoundary(
-      child: SettingsTooltip(
+      child: MoonswingTooltip(
         message: _tooltip(state),
-        child: HoverRegion(
+        child: MoonswingHoverRegion(
           onTap: onOpen,
           builder: (context, hovered) => Container(
             constraints: const BoxConstraints(
-              minHeight: ShellSizes.minTapTarget,
+              minHeight: MoonswingSizes.minTapTarget,
             ),
             padding: const EdgeInsets.symmetric(horizontal: 6),
             decoration: BoxDecoration(
@@ -92,7 +139,7 @@ class GithubLinkChip extends StatelessWidget {
                   : highlighted
                   ? theme.accent.withValues(alpha: 0.35)
                   : theme.accent.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(ShellRadii.control),
+              borderRadius: BorderRadius.circular(MoonswingRadii.control),
               border: Border.all(
                 color: highlighted ? theme.accent : const Color(0x00000000),
               ),
@@ -100,7 +147,7 @@ class GithubLinkChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                ShellIcon(icon, size: fontSize - 1, color: color),
+                MoonswingIcon(icon, size: fontSize - 1, color: color),
                 const SizedBox(width: 5),
                 Flexible(
                   child: Text.rich(
@@ -126,23 +173,23 @@ class GithubLinkChip extends StatelessWidget {
   /// The icon and its colour: the shape says what state it is in, the colour
   /// whether it still wants anything — open in the accent, finished receding,
   /// closed without being finished in the error colour.
-  (ShellGlyph, Color) _look(GithubIssue? issue, Color live, Color dim) {
+  (MoonswingGlyph, Color) _look(GithubIssue? issue, Color live, Color dim) {
     final pull = issue?.isPullRequest ?? ref.isPullRequest;
     return switch (issue?.state) {
       null => (
-        pull ? ShellGlyph.pullRequest : ShellGlyph.circleDot,
+        pull ? MoonswingGlyph.pullRequest : MoonswingGlyph.circleDot,
         dim,
       ),
       GithubIssueState.open => (
-        pull ? ShellGlyph.pullRequest : ShellGlyph.circleDot,
+        pull ? MoonswingGlyph.pullRequest : MoonswingGlyph.circleDot,
         live,
       ),
-      GithubIssueState.draft => (ShellGlyph.pullRequest, dim),
-      GithubIssueState.merged => (ShellGlyph.merge, dim),
-      GithubIssueState.completed => (ShellGlyph.circleCheck, dim),
+      GithubIssueState.draft => (MoonswingGlyph.pullRequest, dim),
+      GithubIssueState.merged => (MoonswingGlyph.merge, dim),
+      GithubIssueState.completed => (MoonswingGlyph.circleCheck, dim),
       GithubIssueState.closed => (
-        pull ? ShellGlyph.pullRequest : ShellGlyph.ban,
-        kErrorColor,
+        pull ? MoonswingGlyph.pullRequest : MoonswingGlyph.ban,
+        kMoonswingErrorColor,
       ),
     };
   }

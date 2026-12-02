@@ -23,7 +23,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:moonswing_accounts/github_account_store.dart';
 import 'package:moonswing_accounts/github_api.dart';
-import 'package:moonswing_core/github/github_links.dart';
+import 'package:moonswing_accounts/github_links.dart';
 
 /// What is known about one link.
 @immutable
@@ -68,7 +68,7 @@ class _Entry extends ValueNotifier<GithubLinkState> {
   bool queued = false;
 }
 
-/// Every GitHub link the shell has been asked to show, and its title.
+/// Every GitHub link this process has been asked to show, and its title.
 class GithubLinkStore extends ChangeNotifier {
   GithubLinkStore._({
     GithubAccountStore? account,

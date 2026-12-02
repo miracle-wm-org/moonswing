@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:moonswing_accounts/github_account_store.dart';
 import 'package:moonswing_accounts/github_api.dart';
-import 'package:moonswing_core/github/github_link_store.dart';
-import 'package:moonswing_core/github/github_links.dart';
+import 'package:moonswing_accounts/github_link_store.dart';
+import 'package:moonswing_accounts/github_links.dart';
 import 'package:moonswing_accounts/github_token_store.dart';
 
 import 'package:moonswing_accounts/testing.dart';

@@ -9,10 +9,18 @@ import 'package:moonkan/todo/todo_board.dart';
 import 'package:moonkan/todo/todo_store.dart';
 
 class MoonkanApp extends StatefulWidget {
-  const MoonkanApp({super.key, required this.settings, required this.store});
+  const MoonkanApp({
+    super.key,
+    required this.settings,
+    required this.store,
+    this.host = const StandaloneMoonswingHost(),
+  });
 
   final ValueNotifier<MoonswingSettings> settings;
   final TodoStore store;
+
+  /// The standalone host, with the GitHub link chips `main()` hands it.
+  final StandaloneMoonswingHost host;
 
   @override
   State<MoonkanApp> createState() => _MoonkanAppState();
@@ -51,6 +59,7 @@ class _MoonkanAppState extends State<MoonkanApp> {
   Widget build(BuildContext context) => MoonswingStandaloneApp(
     title: 'Moonkan',
     settings: widget.settings,
+    host: widget.host,
     child: TodoBoard(closingNotifier: _closing, store: widget.store),
   );
 }
