@@ -153,6 +153,11 @@ int switcherRowCount(int count, {int columns = kSwitcherColumns}) =>
 /// row already visible does not move at all. Cycling through a long list should
 /// slide the grid by a row at a time rather than re-centring on every press,
 /// which is what a "scroll so the selection is in the middle" rule would do.
+///
+/// A viewport shorter than one row cannot show a row whole, and then the row's
+/// *top* is what is shown: aligning its bottom instead is how the switcher used
+/// to open part-way down its first row — the surface's first frame is laid out
+/// before the compositor has sized it to the output.
 double switcherScrollOffset({
   required int row,
   required double rowExtent,
@@ -168,7 +173,7 @@ double switcherScrollOffset({
   final top = row * rowExtent;
   final bottom = top + rowExtent;
   var next = offset;
-  if (top < offset) {
+  if (top < offset || rowExtent > viewportExtent) {
     next = top;
   } else if (bottom > offset + viewportExtent) {
     next = bottom - viewportExtent;

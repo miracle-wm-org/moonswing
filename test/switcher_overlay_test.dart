@@ -82,6 +82,33 @@ void main() {
     expect(find.text('Window 0'), findsNothing);
   });
 
+  testWidgets('a surface that grows is placed again from the top', (
+    tester,
+  ) async {
+    // The first frame is laid out before the compositor has sized the surface
+    // to the output; a reveal against that size must not be what the user is
+    // left looking at once it grows.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 400);
+    addTearDown(tester.view.reset);
+    double offset() =>
+        tester.state<ScrollableState>(find.byType(Scrollable)).position.pixels;
+
+    // Ten rows; the highlight on the third, below a 240px viewport.
+    selection.value = 12;
+    await pump(tester, windows: makeWindows(50));
+    expect(
+      offset(),
+      moreOrLessEquals(kSwitcherCellHeight * 3 - 400 * kSwitcherMaxGridFraction),
+    );
+
+    // At full size the third row is in view from the top, so the grid opens
+    // at the top — not where the smaller viewport left it.
+    tester.view.physicalSize = const Size(800, 1000);
+    await tester.pumpAndSettle();
+    expect(offset(), 0);
+  });
+
   testWidgets('letting go of Alt commits', (tester) async {
     await pump(tester, windows: makeWindows(3));
     // The surface takes focus while Alt is already held; the release is the

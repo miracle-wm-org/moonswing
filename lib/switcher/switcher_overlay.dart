@@ -135,13 +135,38 @@ class WindowSwitcherOverlay extends StatefulWidget {
 class _WindowSwitcherOverlayState extends State<WindowSwitcherOverlay> {
   final ScrollController _scroll = ScrollController();
 
+  /// The output height the grid was last placed for. See
+  /// [didChangeDependencies].
+  double? _placedFor;
+
   @override
   void initState() {
     super.initState();
     widget.selection.addListener(_onSelectionChanged);
-    // The list can open already scrolled — the previously-used window is the
-    // second cell, but a click from the pointer can land anywhere.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _revealSelection());
+  }
+
+  /// Places the grid afresh whenever the surface changes size — the first
+  /// frame included, since the list can open already scrolled: the
+  /// previously-used window is the second cell, but a click from the pointer
+  /// can land anywhere.
+  ///
+  /// **The first size need not be the real one.** The surface can lay out its
+  /// first frame before the compositor has configured it to span the output,
+  /// so the viewport the opening reveal sees is a sliver of the one the user
+  /// sees. A
+  /// reveal against that sliver scrolled the first row part-way out of it, and
+  /// a viewport that then grows keeps its offset — which is the switcher that
+  /// opened slightly scrolled down whenever there were enough windows for the
+  /// grid to scroll at all. So the placement is redone on every size, and
+  /// from the top rather than from wherever the sliver left it: what the user
+  /// sees is what opening at the final size would have shown.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final height = MediaQuery.sizeOf(context).height;
+    if (height == _placedFor) return;
+    _placedFor = height;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _placeSelection());
   }
 
   @override
@@ -162,22 +187,37 @@ class _WindowSwitcherOverlayState extends State<WindowSwitcherOverlay> {
 
   void _onSelectionChanged() => _revealSelection();
 
-  /// Scrolls the least that brings the highlighted row into view.
+  /// The offset that brings the highlighted row into view, the least move from
+  /// the top or from where the grid is now; null while there is no scroll
+  /// position to move.
   ///
-  /// Guarded on `hasClients` twice over: the first frame has not attached the
-  /// controller yet, and a grid short enough not to scroll has no position to
-  /// move either.
-  void _revealSelection() {
-    if (!mounted || !_scroll.hasClients) return;
+  /// Guarded on `hasClients`: an empty switcher has no list at all.
+  double? _offsetFor({required bool fromTop}) {
+    if (!mounted || !_scroll.hasClients) return null;
     final position = _scroll.position;
-    final offset = switcherScrollOffset(
+    return switcherScrollOffset(
       row: switcherRowOf(widget.selection.value),
       rowExtent: kSwitcherCellHeight,
       viewportExtent: position.viewportDimension,
-      offset: position.pixels,
+      offset: fromTop ? 0 : position.pixels,
       rowCount: switcherRowCount(widget.windows.length),
     );
-    if ((offset - position.pixels).abs() < 0.5) return;
+  }
+
+  /// Puts the grid where opening at this size would: measured from the top,
+  /// and a jump, which also ends any reveal still animating towards an offset
+  /// worked out for the old size.
+  void _placeSelection() {
+    final offset = _offsetFor(fromTop: true);
+    if (offset == null) return;
+    _scroll.jumpTo(offset);
+  }
+
+  /// Scrolls the least that brings the highlighted row into view.
+  void _revealSelection() {
+    final offset = _offsetFor(fromTop: false);
+    if (offset == null) return;
+    if ((offset - _scroll.position.pixels).abs() < 0.5) return;
     _scroll.animateTo(
       offset,
       duration: ShellDurations.fast,

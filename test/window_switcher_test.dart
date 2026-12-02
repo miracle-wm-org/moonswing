@@ -171,6 +171,32 @@ void main() {
       expect(offsetFor(3, 0), 200);
     });
 
+    test('a viewport shorter than a row shows the row from its top', () {
+      // The surface's first frame, laid out before the compositor sizes it to
+      // the output: aligning the first row's bottom here is what opened the
+      // switcher part-way down it.
+      expect(
+        switcherScrollOffset(
+          row: 0,
+          rowExtent: 100,
+          viewportExtent: 40,
+          offset: 0,
+          rowCount: 10,
+        ),
+        0,
+      );
+      expect(
+        switcherScrollOffset(
+          row: 3,
+          rowExtent: 100,
+          viewportExtent: 40,
+          offset: 0,
+          rowCount: 10,
+        ),
+        300,
+      );
+    });
+
     test('a grid shorter than its viewport never scrolls', () {
       expect(
         switcherScrollOffset(
