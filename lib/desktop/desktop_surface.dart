@@ -125,6 +125,7 @@ class _DesktopSurfaceState extends State<DesktopSurface>
     // surface and the selection could change under it, and a menu that said
     // "Remove 3 items" must not go on to remove some other number.
     final selected = Set<String>.of(widget.store.selectedTargets);
+    final selectedWidgets = Set<String>.of(widget.store.selectedWidgets);
     final multiple = selected.length > 1;
 
     _openMenu(
@@ -132,6 +133,7 @@ class _DesktopSurfaceState extends State<DesktopSurface>
       DesktopItemMenu(
         item: item,
         selectionCount: selected.length,
+        removeCount: selected.length + selectedWidgets.length,
         handlers: () {
           _releaseHandlers();
           _handlers = openWithCandidates(item);
@@ -159,8 +161,16 @@ class _DesktopSurfaceState extends State<DesktopSurface>
         },
         onRemove: () {
           closePopup();
-          // One commit for the whole selection, not one per icon.
-          widget.store.removeItems(multiple ? selected : {item.target});
+          // One commit for the whole selection — any widgets a band took in
+          // beside the icons included — not one per icon.
+          if (selected.length + selectedWidgets.length <= 1) {
+            widget.store.removeItem(item.target);
+            return;
+          }
+          widget.store.removeSelection(
+            targets: selected,
+            widgets: selectedWidgets,
+          );
         },
       ),
     );
@@ -254,11 +264,24 @@ class _DesktopSurfaceState extends State<DesktopSurface>
       ...?page?.quickSettings,
     ];
     final onOpenSettings = widget.onOpenSettings;
+    // Frozen, [_onItemMenu]'s rule. The press that opened this menu selected
+    // the card alone unless it was already a member of a band selection, so a
+    // selection without it cannot reach here.
+    final store = widget.store;
+    final inSelection = store.isWidgetSelected(item.id);
+    final selectedTargets = inSelection
+        ? Set<String>.of(store.selectedTargets)
+        : <String>{};
+    final selectedWidgets = inSelection
+        ? Set<String>.of(store.selectedWidgets)
+        : {item.id};
+    final count = selectedTargets.length + selectedWidgets.length;
     _openMenu(
       position,
       DesktopWidgetMenu(
         item: item,
         spec: spec,
+        selectionCount: count,
         quickSettings: quickSettingItems(
           quick,
           store: _store(),
@@ -291,7 +314,14 @@ class _DesktopSurfaceState extends State<DesktopSurface>
               },
         onRemove: () {
           closePopup();
-          widget.store.removeWidget(item.id);
+          if (count <= 1) {
+            widget.store.removeWidget(item.id);
+            return;
+          }
+          widget.store.removeSelection(
+            targets: selectedTargets,
+            widgets: selectedWidgets,
+          );
         },
       ),
     );

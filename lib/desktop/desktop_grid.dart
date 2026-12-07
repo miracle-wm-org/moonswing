@@ -102,10 +102,15 @@ class DesktopLayerState extends State<DesktopLayer> {
   /// mutations are what reach `config.toml`.
   Offset? _dragPosition;
 
-  /// Everything moving with the drag: the pressed icon, plus the rest of the
+  /// The icons moving with the drag: the pressed icon, plus the rest of the
   /// selection when it was pressed as a member of one. Local for [_dragPosition]'s
   /// reason — it is derived from the selection at press time and never persisted.
   Set<String> _dragGroup = const {};
+
+  /// The widgets moving with the drag, [_dragGroup]'s twin: the pressed widget
+  /// and the rest of a band selection it belongs to — or, for a drag that began
+  /// on an icon, the widgets selected beside it. Empty when no widget moves.
+  Set<String> _dragWidgetGroup = const {};
 
   /// How far the widget under a drag has been pulled from its laid-out
   /// position. Per-frame and never persisted, [_dragPosition]'s rule.
@@ -198,7 +203,7 @@ class DesktopLayerState extends State<DesktopLayer> {
   /// pan update, so an icon selection arrives at pointer rate — and it used to
   /// rebuild every icon tile and every widget card, whose builders measure their
   /// own text on the way past. A tile subscribes to its own flag through
-  /// [_SelectedIcon] instead, and [_syncLayerState] answers whether anything the
+  /// [_Selected] instead, and [_syncLayerState] answers whether anything the
   /// layer itself renders has moved.
   void _onStoreChanged() {
     if (!mounted) return;
@@ -214,13 +219,12 @@ class DesktopLayerState extends State<DesktopLayer> {
 
   /// The store state this layer's *own* build reads, as of its last build.
   ///
-  /// The icon selection and the hover are missing from it on purpose: they are
-  /// what a pointer changes while it moves, and each is owned by the one tile
-  /// that draws it.
+  /// The selection — icons and widgets alike — and the hover are missing from
+  /// it on purpose: they are what a pointer changes while it moves, and each is
+  /// owned by the one tile or card that draws it.
   DesktopConfig? _lastConfig;
   String? _lastDraggingTarget;
   String? _lastDraggingWidget;
-  String? _lastSelectedWidget;
   String? _lastRenaming;
 
   /// Whether anything in that set has moved since the last build.
@@ -234,19 +238,16 @@ class DesktopLayerState extends State<DesktopLayer> {
     final config = store.config;
     final draggingTarget = store.draggingTarget;
     final draggingWidget = store.draggingWidget;
-    final selectedWidget = store.selectedWidget;
     final renaming = store.renamingTarget;
     if (identical(config, _lastConfig) &&
         draggingTarget == _lastDraggingTarget &&
         draggingWidget == _lastDraggingWidget &&
-        selectedWidget == _lastSelectedWidget &&
         renaming == _lastRenaming) {
       return false;
     }
     _lastConfig = config;
     _lastDraggingTarget = draggingTarget;
     _lastDraggingWidget = draggingWidget;
-    _lastSelectedWidget = selectedWidget;
     _lastRenaming = renaming;
     return true;
   }
@@ -470,8 +471,12 @@ class DesktopLayerState extends State<DesktopLayer> {
                   // screen — and through its index, so the question costs what
                   // the band selects rather than what the desktop holds. The
                   // index is built once for the gesture, because nothing a band
-                  // does moves an icon. `selectAll` no-ops on an unchanged set.
-                  store.selectAll(layout.bandIndex.targetsIn(band));
+                  // does moves an icon. Widgets are a handful of rects, asked
+                  // directly. `selectAll` no-ops on an unchanged selection.
+                  store.selectAll(
+                    layout.bandIndex.targetsIn(band),
+                    widgets: layout.widgetsIn(band),
+                  );
                 },
                 onPanEnd: (_) => _endBand(),
                 onPanCancel: _endBand,
@@ -496,12 +501,13 @@ class DesktopLayerState extends State<DesktopLayer> {
               _positionedWidget(context, widget, geometry, store),
             for (final item in items)
               _positioned(context, item, geometry, store),
-            if (_dragPosition case final position?)
-              ..._ghosts(items, position, geometry, store),
-            // Where a dragged widget will land. The card itself follows the
+            if (_groupShift(items, geometry, store) case final shift?)
+              ..._ghosts(items, shift, geometry, store),
+            // Where the dragged widgets will land. A card itself follows the
             // pointer freely, so without this the drop point is a guess.
-            if (_widgetDropArea(widgets, geometry, store) case final area?)
+            for (final (id, area) in _widgetDropAreas(layout, geometry, store))
               DesktopWidgetPreview(
+                key: ValueKey('preview:$id'),
                 rect: geometry.areaRect(area),
                 color: theme.accent,
               ),
@@ -584,9 +590,9 @@ class DesktopLayerState extends State<DesktopLayer> {
       // every icon entering or leaving the box — each rebuild running every
       // widget card's builder, which measures its own text. Owned here, a
       // crossing costs the one tile it lights up.
-      child: _SelectedIcon(
+      child: _Selected(
         store: store,
-        target: item.target,
+        isSelected: (store) => store.isSelected(item.target),
         builder: (context, selected) => HoverRegion(
           // The desktop is not a control surface: a tile lights up under the
           // pointer, but the pointer stays an arrow.
@@ -613,7 +619,7 @@ class DesktopLayerState extends State<DesktopLayer> {
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () {
-                if (store.selectedTargets.length > 1) store.select(item.target);
+                if (store.selectionCount > 1) store.select(item.target);
               },
               onDoubleTap: () => _open(item),
               onSecondaryTapDown: (details) => widget.onItemMenu
@@ -621,11 +627,16 @@ class DesktopLayerState extends State<DesktopLayer> {
               onPanStart: (details) {
                 store.beginDrag(item.target);
                 setState(() {
-                  // The group is frozen at press time: the whole selection when
-                  // this icon is one of several selected, else just this icon.
-                  _dragGroup = store.isSelected(item.target)
+                  // The group is frozen at press time: the whole selection —
+                  // widgets included — when this icon is one of several
+                  // selected, else just this icon.
+                  final member = store.isSelected(item.target);
+                  _dragGroup = member
                       ? Set<String>.of(store.selectedTargets)
                       : {item.target};
+                  _dragWidgetGroup = member
+                      ? Set<String>.of(store.selectedWidgets)
+                      : const {};
                   _dragPosition = _toSurface(details.globalPosition);
                 });
               },
@@ -636,6 +647,7 @@ class DesktopLayerState extends State<DesktopLayer> {
                 setState(() {
                   _dragPosition = null;
                   _dragGroup = const {};
+                  _dragWidgetGroup = const {};
                 });
                 store.endDrag();
               },
@@ -690,117 +702,228 @@ class DesktopLayerState extends State<DesktopLayer> {
     final laidOut = renderAreaFor(spec, item);
 
     final resizing = _resize?.id == item.id;
-    final dragging = store.draggingWidget == item.id;
+    final dragging =
+        store.draggingWidget == item.id || _dragWidgetGroup.contains(item.id);
     // While resizing, the card *is* the preview: it snaps cell by cell, so
     // there is nothing an outline could say that the card does not.
     final area = resizing ? (_resizeArea ?? laidOut) : laidOut;
     var rect = geometry.areaRect(area);
-    if (dragging && _widgetDragDelta != null) {
-      rect = rect.shift(_widgetDragDelta!);
+    // Every card in the group follows the pointer, whichever member — icon or
+    // widget — the drag began on.
+    if (_dragWidgetGroup.contains(item.id)) {
+      final shift = _groupShift(_layout?.items ?? const [], geometry, store);
+      if (shift != null) rect = rect.shift(shift);
     }
-
-    final selected = store.selectedWidget == item.id;
 
     return Positioned.fromRect(
       key: ValueKey('widget:${item.id}'),
       rect: rect,
-      // Hover is this card's own state, [_positioned]'s rule and for its reason:
-      // it was a field on the layer, so the pointer merely *passing over* a card
-      // — which is what a rubber band does — rebuilt every other card with it.
-      child: HoverRegion(
-        cursor: SystemMouseCursors.basic,
-        builder: (context, hovered) {
-          final showGrips = hovered || selected || resizing || dragging;
-          return Stack(
-            // The grips sit on the card's corners and lap over its rim.
-            clipBehavior: Clip.none,
-            children: [
-              Positioned.fill(
-                // A Listener rather than a tap, for the reason the icons'
-                // documents: a tap recognizer here would have to win an arena
-                // against the pan below it before the rim could light up.
-                child: Listener(
-                  onPointerDown: (_) => store.selectWidget(item.id),
-                  child: GestureDetector(
-                    // Opaque so a drag can start anywhere on the card — the
-                    // widget's own buttons are deeper in the tree and are hit
-                    // first, so a quick press on one resolves as their tap
-                    // rather than as this pan.
-                    behavior: HitTestBehavior.opaque,
-                    dragStartBehavior: DragStartBehavior.down,
-                    onSecondaryTapDown: (details) => widget.onWidgetMenu
-                        ?.call(item, _toSurface(details.globalPosition)),
-                    onPanStart: (_) {
-                      store.beginWidgetDrag(item.id);
-                      setState(() => _widgetDragDelta = Offset.zero);
+      // Selection and hover are this card's own state, [_positioned]'s rule and
+      // for its reason: as fields on the layer, the pointer merely *passing
+      // over* a card — which is what a rubber band does — rebuilt every other
+      // card with it, and so did a band taking one card into the selection.
+      child: _Selected(
+        store: store,
+        isSelected: (store) => store.isWidgetSelected(item.id),
+        builder: (context, selected) => HoverRegion(
+          cursor: SystemMouseCursors.basic,
+          builder: (context, hovered) {
+            final showGrips = hovered || selected || resizing || dragging;
+            return Stack(
+              // The grips sit on the card's corners and lap over its rim.
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  // A Listener rather than a tap, for the reason the icons'
+                  // documents: a tap recognizer here would have to win an arena
+                  // against the pan below it before the rim could light up.
+                  //
+                  // Pressing a card that is *already* selected leaves the
+                  // selection alone, the icons' rule: pressing a member of a band
+                  // selection to drag the group must not discard the group first.
+                  // Narrowing back to the one card happens on the completed tap.
+                  child: Listener(
+                    onPointerDown: (_) {
+                      if (!store.isWidgetSelected(item.id)) {
+                        store.selectWidget(item.id);
+                      }
                     },
-                    onPanUpdate: (details) => setState(() =>
-                        _widgetDragDelta =
-                            (_widgetDragDelta ?? Offset.zero) + details.delta),
-                    onPanEnd: (_) => _finishWidgetDrag(item, geometry, store),
-                    onPanCancel: () => _cancelWidgetDrag(store),
-                    // Its own layer, [_positioned]'s rule: a card is the most
-                    // expensive thing painted on this surface, and its rim
-                    // lighting up must not re-record the wallpaper and every
-                    // other card with it.
-                    child: RepaintBoundary(
-                      child: DesktopWidgetFrame(
-                        item: item,
-                        spec: spec,
-                        span: (columns: area.columnSpan, rows: area.rowSpan),
-                        size: rect.size,
-                        selected: selected,
-                        hovered: hovered,
+                    child: GestureDetector(
+                      // Opaque so a drag can start anywhere on the card — the
+                      // widget's own buttons are deeper in the tree and are hit
+                      // first, so a quick press on one resolves as their tap
+                      // rather than as this pan or this tap.
+                      behavior: HitTestBehavior.opaque,
+                      dragStartBehavior: DragStartBehavior.down,
+                      onTap: () {
+                        if (store.selectionCount > 1) {
+                          store.selectWidget(item.id);
+                        }
+                      },
+                      onSecondaryTapDown: (details) => widget.onWidgetMenu
+                          ?.call(item, _toSurface(details.globalPosition)),
+                      onPanStart: (_) {
+                        store.beginWidgetDrag(item.id);
+                        setState(() {
+                          // Frozen at press time, as an icon drag's group is: the
+                          // whole selection when this card is a member of one.
+                          final member = store.isWidgetSelected(item.id);
+                          _dragWidgetGroup = member
+                              ? Set<String>.of(store.selectedWidgets)
+                              : {item.id};
+                          _dragGroup = member
+                              ? Set<String>.of(store.selectedTargets)
+                              : const {};
+                          _widgetDragDelta = Offset.zero;
+                        });
+                      },
+                      onPanUpdate: (details) => setState(
+                        () => _widgetDragDelta =
+                            (_widgetDragDelta ?? Offset.zero) + details.delta,
+                      ),
+                      onPanEnd: (_) => _finishWidgetDrag(item, geometry, store),
+                      onPanCancel: () => _cancelWidgetDrag(store),
+                      // Its own layer, [_positioned]'s rule: a card is the most
+                      // expensive thing painted on this surface, and its rim
+                      // lighting up must not re-record the wallpaper and every
+                      // other card with it.
+                      child: RepaintBoundary(
+                        child: DesktopWidgetFrame(
+                          item: item,
+                          spec: spec,
+                          span: (columns: area.columnSpan, rows: area.rowSpan),
+                          size: rect.size,
+                          selected: selected,
+                          hovered: hovered,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              if (showGrips)
-                for (final corner in DesktopWidgetCorner.values)
-                  Positioned(
-                    left: corner.movesLeftEdge ? -2 : null,
-                    right: corner.movesLeftEdge ? null : -2,
-                    top: corner.movesTopEdge ? -2 : null,
-                    bottom: corner.movesTopEdge ? null : -2,
-                    child: DesktopWidgetResizeGrip(
-                      corner: corner,
-                      color: theme.accent,
-                      onPanStart: (_) => _beginResize(item, laidOut, corner),
-                      onPanUpdate: (details) => _updateResize(
-                        details.globalPosition,
-                        geometry,
-                        spec,
+                if (showGrips)
+                  for (final corner in DesktopWidgetCorner.values)
+                    Positioned(
+                      left: corner.movesLeftEdge ? -2 : null,
+                      right: corner.movesLeftEdge ? null : -2,
+                      top: corner.movesTopEdge ? -2 : null,
+                      bottom: corner.movesTopEdge ? null : -2,
+                      child: DesktopWidgetResizeGrip(
+                        corner: corner,
+                        color: theme.accent,
+                        onPanStart: (_) => _beginResize(item, laidOut, corner),
+                        onPanUpdate: (details) => _updateResize(
+                          details.globalPosition,
+                          geometry,
+                          spec,
+                        ),
+                        onPanEnd: () => _endResize(geometry, spec, store),
                       ),
-                      onPanEnd: () => _endResize(geometry, spec, store),
                     ),
-                  ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }
 
-  /// Where a dragged widget would land if dropped now, or null when nothing is
-  /// being dragged.
+  /// How far the dragged group has been pulled from where it was laid out, in
+  /// pixels, or null when nothing is being dragged.
   ///
-  /// The card follows the pointer freely, so this is the only thing that says
-  /// which cells the drop resolves to. Measured from the card's own top-left plus
-  /// half a cell, so the widget lands on the cell its corner is *in* rather than
-  /// the one it is nearest by a hair.
-  GridArea? _widgetDropArea(
-    List<DesktopWidgetItem> rendered,
+  /// One answer for both kinds of drag, so every member follows the pointer by
+  /// the same amount: a widget drag measures it directly, and an icon drag is
+  /// the anchor ghost's centre less the centre of the cell it left.
+  Offset? _groupShift(
+    List<DesktopItem> items,
     DesktopGridGeometry geometry,
     DesktopStore store,
   ) {
+    if (_widgetDragDelta case final delta?) return delta;
+    final position = _dragPosition;
+    if (position == null) return null;
+    final anchor = _itemFor(items, store.draggingTarget);
+    if (anchor == null) return null;
+    return position - geometry.cellRect(anchor.column, anchor.row).center;
+  }
+
+  /// The cells the drag in flight has travelled, as the drop would resolve
+  /// them now: by the pressed icon's nearest cell, or by the pressed widget's
+  /// [_widgetDropAreaFor]. Unclamped — the group's extent is what clamps it.
+  GridCell? _dragCellDelta(
+    _RenderedLayout layout,
+    DesktopGridGeometry geometry,
+    DesktopStore store,
+  ) {
+    if (_dragPosition case final position?) {
+      final anchor = _itemFor(layout.items, store.draggingTarget);
+      if (anchor == null) return null;
+      final cell = nearestCell(geometry, position);
+      return (column: cell.column - anchor.column, row: cell.row - anchor.row);
+    }
     final id = store.draggingWidget;
     if (id == null) return null;
-    for (final item in rendered) {
-      if (item.id == id) return _widgetDropAreaFor(item, geometry);
+    for (final item in layout.widgets) {
+      if (item.id != id) continue;
+      final drop = _widgetDropAreaFor(item, geometry);
+      if (drop == null) return null;
+      final from = renderAreaFor(DesktopWidgetRegistry.lookup(item.type), item);
+      return (column: drop.column - from.column, row: drop.row - from.row);
     }
     return null;
   }
+
+  /// Where each dragged widget would land if dropped now, keyed by id — empty
+  /// when no widget is moving.
+  ///
+  /// A card follows the pointer freely, so this is the only thing that says
+  /// which cells the drop resolves to. A widget dragged alone is
+  /// [_widgetDropAreaFor]; a group moves by one delta, clamped over the whole
+  /// group as [moveSelectionBy] will clamp it.
+  List<(String, GridArea)> _widgetDropAreas(
+    _RenderedLayout layout,
+    DesktopGridGeometry geometry,
+    DesktopStore store,
+  ) {
+    if (_dragWidgetGroup.isEmpty) return const [];
+    final soloId = store.draggingWidget;
+    if (soloId != null && _dragWidgetGroup.length == 1 && _dragGroup.isEmpty) {
+      for (final item in layout.widgets) {
+        if (item.id != soloId) continue;
+        final area = _widgetDropAreaFor(item, geometry);
+        return area == null ? const [] : [(item.id, area)];
+      }
+      return const [];
+    }
+    final travelled = _dragCellDelta(layout, geometry, store);
+    if (travelled == null) return const [];
+    final delta = clampSelectionDelta(
+      layout.items,
+      layout.widgets,
+      _dragGroup,
+      _dragWidgetGroup,
+      travelled.column,
+      travelled.row,
+      geometry,
+    );
+    return [
+      for (final item in layout.widgets)
+        if (_dragWidgetGroup.contains(item.id))
+          (
+            item.id,
+            _shiftArea(
+              renderAreaFor(DesktopWidgetRegistry.lookup(item.type), item),
+              delta,
+            ),
+          ),
+    ];
+  }
+
+  static GridArea _shiftArea(GridArea area, GridCell delta) => (
+    column: area.column + delta.column,
+    row: area.row + delta.row,
+    columnSpan: area.columnSpan,
+    rowSpan: area.rowSpan,
+  );
 
   /// The same answer for one already-resolved widget.
   ///
@@ -841,19 +964,34 @@ class DesktopLayerState extends State<DesktopLayer> {
     DesktopStore store,
   ) {
     final area = _widgetDropAreaFor(item, geometry);
+    final widgets = _dragWidgetGroup;
+    final icons = _dragGroup;
     _cancelWidgetDrag(store);
     if (area == null) return;
-    // Refused (another widget is there) means no write and no move: the card
-    // is already back where it started, because the delta is gone.
-    store.moveWidget(
-      item.id,
-      (column: area.column, row: area.row),
+    // Refused (another widget is there) means no write and no move: the cards
+    // are already back where they started, because the delta is gone.
+    if (widgets.length <= 1 && icons.isEmpty) {
+      store.moveWidget(item.id, (column: area.column, row: area.row), geometry);
+      return;
+    }
+    // A group moves by the delta the pressed card travelled, measured against
+    // where it was laid out — [_finishDrag]'s rule for a group of icons.
+    final from = renderAreaFor(DesktopWidgetRegistry.lookup(item.type), item);
+    store.moveSelectionGroupBy(
+      icons,
+      widgets,
+      area.column - from.column,
+      area.row - from.row,
       geometry,
     );
   }
 
   void _cancelWidgetDrag(DesktopStore store) {
-    setState(() => _widgetDragDelta = null);
+    setState(() {
+      _widgetDragDelta = null;
+      _dragWidgetGroup = const {};
+      _dragGroup = const {};
+    });
     store.endWidgetDrag();
   }
 
@@ -958,27 +1096,24 @@ class DesktopLayerState extends State<DesktopLayer> {
     );
   }
 
-  /// The icons that follow the cursor during a drag: the pressed one centred
-  /// under it, and the rest of its group holding their relative cells, so a
-  /// group keeps its shape and the drop is predictable.
+  /// The icons that follow the cursor during a drag: each of the group's
+  /// moved by [shift] from its own cell — so the pressed one is centred under
+  /// the pointer and the rest hold their relative cells, and a group keeps its
+  /// shape and the drop is predictable. The same shift moves the group's
+  /// widgets, so a drag that began on a widget carries its icons too.
   Iterable<Widget> _ghosts(
     List<DesktopItem> items,
-    Offset position,
+    Offset shift,
     DesktopGridGeometry geometry,
     DesktopStore store,
   ) {
-    final anchor = _itemFor(items, store.draggingTarget);
-    if (anchor == null) return const [];
+    if (_dragGroup.isEmpty) return const [];
     return [
       for (final item in items)
         if (_dragGroup.contains(item.target))
           _ghost(
             item,
-            position +
-                Offset(
-                  (item.column - anchor.column) * geometry.columnPitch,
-                  (item.row - anchor.row) * geometry.rowPitch,
-                ),
+            geometry.cellRect(item.column, item.row).center + shift,
             geometry,
             store,
           ),
@@ -1048,9 +1183,11 @@ class DesktopLayerState extends State<DesktopLayer> {
   ) {
     final position = _dragPosition;
     final group = _dragGroup;
+    final widgets = _dragWidgetGroup;
     setState(() {
       _dragPosition = null;
       _dragGroup = const {};
+      _dragWidgetGroup = const {};
     });
     store.endDrag();
     if (position == null) return;
@@ -1058,6 +1195,17 @@ class DesktopLayerState extends State<DesktopLayer> {
     // The drop lands on whichever cell the anchor ghost's centre is nearest, so
     // what the user sees is what they get.
     final cell = nearestCell(geometry, position);
+    if (widgets.isNotEmpty) {
+      // Widgets selected beside the icons move with them, as one group.
+      store.moveSelectionGroupBy(
+        group,
+        widgets,
+        cell.column - anchor.column,
+        cell.row - anchor.row,
+        geometry,
+      );
+      return;
+    }
     if (group.length <= 1) {
       // moveTo swaps if that cell is taken.
       store.moveTo(anchor.target, cell);
@@ -1104,36 +1252,64 @@ class _RenderedLayout {
   /// user is looking at, which is what a band must select from.
   DesktopBandIndex get bandIndex =>
       _bandIndex ??= DesktopBandIndex(items, geometry);
+
+  /// Each widget's rendered rect, by id — the area [renderAreaFor] lays it out
+  /// at, so the band selects the card the user sees. Lazy for [bandIndex]'s
+  /// reason. A list, not an index: a desktop holds a handful of widgets.
+  List<(String, Rect)>? _widgetRects;
+
+  /// The ids of the widgets whose card overlaps [rect], with the icons'
+  /// strict-touch semantics ([targetsInRect]): an edge that only touches a card
+  /// does not select it, and a zero-area band selects nothing.
+  Set<String> widgetsIn(Rect rect) {
+    if (rect.isEmpty || widgets.isEmpty) return const {};
+    final rects = _widgetRects ??= [
+      for (final widget in widgets)
+        (
+          widget.id,
+          geometry.areaRect(
+            renderAreaFor(DesktopWidgetRegistry.lookup(widget.type), widget),
+          ),
+        ),
+    ];
+    return {
+      for (final (id, card) in rects)
+        if (card.overlaps(rect)) id,
+    };
+  }
 }
 
-/// One icon's selected flag, subscribed for itself.
+/// One icon's or widget's selected flag, subscribed for itself.
 ///
 /// The rubber band replaces the selection on every pan update, so this is the
 /// store mutation that arrives at pointer rate. Reading it from
 /// `DesktopLayer.build` meant a band crossing one icon rebuilt every icon and
-/// every widget card; read here, it rebuilds the two tiles whose flag flipped.
+/// every widget card; read here, it rebuilds the tiles whose flag flipped.
 /// The listener runs for every notification but does one set lookup, and calls
 /// `setState` only when the answer moved.
 ///
 /// Hover is the other half of the same rule and is [HoverRegion]'s; the two nest
 /// rather than merging, so neither has to know about the other.
-class _SelectedIcon extends StatefulWidget {
-  const _SelectedIcon({
+class _Selected extends StatefulWidget {
+  const _Selected({
     required this.store,
-    required this.target,
+    required this.isSelected,
     required this.builder,
   });
 
   final DesktopStore store;
-  final String target;
+
+  /// Asks [store] whether this tile or card is selected — by target for an
+  /// icon, by id for a widget, since the two are told apart that way.
+  final bool Function(DesktopStore store) isSelected;
   final Widget Function(BuildContext context, bool selected) builder;
 
   @override
-  State<_SelectedIcon> createState() => _SelectedIconState();
+  State<_Selected> createState() => _SelectedState();
 }
 
-class _SelectedIconState extends State<_SelectedIcon> {
-  late bool _selected = widget.store.isSelected(widget.target);
+class _SelectedState extends State<_Selected> {
+  late bool _selected = widget.isSelected(widget.store);
 
   @override
   void initState() {
@@ -1142,15 +1318,15 @@ class _SelectedIconState extends State<_SelectedIcon> {
   }
 
   @override
-  void didUpdateWidget(_SelectedIcon oldWidget) {
+  void didUpdateWidget(_Selected oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.store != widget.store) {
       oldWidget.store.removeListener(_onChanged);
       widget.store.addListener(_onChanged);
     }
-    // Re-read rather than kept: this element is keyed on the target, but a
+    // Re-read rather than kept: this element is keyed on what it marks, but a
     // layer rebuild can still arrive with the selection already moved.
-    _selected = widget.store.isSelected(widget.target);
+    _selected = widget.isSelected(widget.store);
   }
 
   @override
@@ -1161,7 +1337,7 @@ class _SelectedIconState extends State<_SelectedIcon> {
 
   void _onChanged() {
     if (!mounted) return;
-    final next = widget.store.isSelected(widget.target);
+    final next = widget.isSelected(widget.store);
     if (next == _selected) return;
     setState(() => _selected = next);
   }

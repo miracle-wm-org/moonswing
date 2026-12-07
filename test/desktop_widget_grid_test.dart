@@ -203,6 +203,144 @@ void main() {
     });
   });
 
+  group('band selection', () {
+    // Two 2x1 widgets stacked in the left half, and an icon at (2,2).
+    DesktopStore threeThings() => openStore(
+      widgets: [
+        _widget(id: 'top'),
+        _widget(id: 'bottom', row: 1),
+      ],
+      items: const [
+        DesktopItem(
+          kind: DesktopItemKind.file,
+          target: '/tmp/a.txt',
+          column: 2,
+          row: 2,
+        ),
+      ],
+    );
+
+    testWidgets('a band selects every widget it crosses', (tester) async {
+      final store = threeThings();
+      await pumpGrid(tester, store);
+
+      // From bare desktop at (350, 50), across both widgets, down-left.
+      final gesture = await tester.startGesture(const Offset(350, 50));
+      await gesture.moveTo(const Offset(150, 150));
+      await gesture.moveTo(const Offset(50, 150));
+      await tester.pump();
+      expect(store.selectedWidgets, {'top', 'bottom'});
+      expect(store.selectedTargets, isEmpty);
+      await gesture.up();
+      await tester.pump();
+
+      // The selection outlives the band, and each card shows it.
+      expect(store.selectedWidgets, {'top', 'bottom'});
+      final frames = tester.widgetList<DesktopWidgetFrame>(
+        find.byType(DesktopWidgetFrame),
+      );
+      expect(frames.every((frame) => frame.selected), isTrue);
+    });
+
+    testWidgets('a band takes in widgets and icons at once', (tester) async {
+      final store = threeThings();
+      await pumpGrid(tester, store);
+
+      final gesture = await tester.startGesture(const Offset(350, 50));
+      await gesture.moveTo(const Offset(150, 290));
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
+
+      expect(store.selectedWidgets, {'top', 'bottom'});
+      expect(store.selectedTargets, {'/tmp/a.txt'});
+    });
+
+    testWidgets('a band that leaves a widget drops it again', (tester) async {
+      final store = threeThings();
+      await pumpGrid(tester, store);
+
+      final gesture = await tester.startGesture(const Offset(350, 50));
+      await gesture.moveTo(const Offset(50, 150));
+      await tester.pump();
+      expect(store.selectedWidgets, {'top', 'bottom'});
+      await gesture.moveTo(const Offset(50, 80));
+      await tester.pump();
+      expect(store.selectedWidgets, {'top'});
+      await gesture.up();
+    });
+
+    testWidgets('dragging one selected widget moves the whole selection', (
+      tester,
+    ) async {
+      final store = threeThings();
+      await pumpGrid(tester, store);
+      store.selectAll(const ['/tmp/a.txt'], widgets: const ['top', 'bottom']);
+      await tester.pump();
+
+      // One column right: the icon at column 2 of 4 is the group's right
+      // edge, and one column still fits it.
+      await tester.drag(find.text('fake 2x1').first, const Offset(100, 0));
+      await tester.pumpAndSettle();
+
+      final byId = {for (final w in store.widgets) w.id: (w.column, w.row)};
+      expect(byId, {'top': (1, 0), 'bottom': (1, 1)});
+      expect((store.items.single.column, store.items.single.row), (3, 2));
+      // The selection survives the move, so it can be moved again.
+      expect(store.selectedWidgets, {'top', 'bottom'});
+    });
+
+    testWidgets('dragging a selected icon carries the selected widgets', (
+      tester,
+    ) async {
+      final store = threeThings();
+      await pumpGrid(tester, store);
+      store.selectAll(const ['/tmp/a.txt'], widgets: const ['top']);
+      await tester.pump();
+
+      await tester.drag(find.byType(DesktopIconTile), const Offset(100, 0));
+      await tester.pumpAndSettle();
+
+      expect((store.items.single.column, store.items.single.row), (3, 2));
+      final top = store.widgets.firstWhere((w) => w.id == 'top');
+      expect((top.column, top.row), (1, 0));
+      final bottom = store.widgets.firstWhere((w) => w.id == 'bottom');
+      expect((bottom.column, bottom.row), (0, 1));
+    });
+
+    testWidgets('a tap on one member narrows the selection to it', (
+      tester,
+    ) async {
+      final store = threeThings();
+      await pumpGrid(tester, store);
+      store.selectAll(const [], widgets: const ['top', 'bottom']);
+      await tester.pump();
+
+      await tester.tap(find.text('fake 2x1').last);
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(store.selectedWidgets, {'bottom'});
+    });
+
+    testWidgets('right-clicking a member keeps the selection', (tester) async {
+      final store = threeThings();
+      DesktopWidgetItem? reported;
+      await pumpGrid(tester, store, onWidgetMenu: (w, _) => reported = w);
+      store.selectAll(const ['/tmp/a.txt'], widgets: const ['top', 'bottom']);
+      await tester.pump();
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('fake 2x1').first),
+        buttons: kSecondaryButton,
+      );
+      await gesture.up();
+      await tester.pump();
+
+      expect(reported?.id, 'top');
+      expect(store.selectionCount, 3);
+    });
+  });
+
   group('resize', () {
     testWidgets('the grips appear once the widget is selected',
         (tester) async {
@@ -349,7 +487,7 @@ void main() {
       await tester.pump();
 
       expect(reported?.id, 'fake');
-      expect(store.selectedWidget, 'fake');
+      expect(store.selectedWidgets, {'fake'});
     });
   });
 }
