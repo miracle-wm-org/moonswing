@@ -839,6 +839,135 @@ List<DesktopWidgetItem> moveWidgetTo(
   return next;
 }
 
+/// What [moveSelectionBy] answers: both lists, each the identical input list
+/// when it did not change.
+typedef DesktopLists = ({
+  List<DesktopItem> items,
+  List<DesktopWidgetItem> widgets,
+});
+
+/// The delta a selection of the icons in [targets] and the widgets in
+/// [widgetIds] can actually travel: ([dColumn], [dRow]) clamped so every member
+/// stays inside [g] — [moveItemsBy]'s rule, over the group's whole extent, so a
+/// group dragged past an edge slides along it rather than losing its shape.
+///
+/// [items] and [widgets] are whichever lists the caller will move: the
+/// rendered ones for a drop preview, the authored ones for the commit.
+GridCell clampSelectionDelta(
+  List<DesktopItem> items,
+  List<DesktopWidgetItem> widgets,
+  Set<String> targets,
+  Set<String> widgetIds,
+  int dColumn,
+  int dRow,
+  DesktopGridGeometry g,
+) {
+  int? minColumn, maxColumn, minRow, maxRow;
+  void include(int left, int top, int right, int bottom) {
+    minColumn = minColumn == null ? left : math.min(minColumn!, left);
+    maxColumn = maxColumn == null ? right : math.max(maxColumn!, right);
+    minRow = minRow == null ? top : math.min(minRow!, top);
+    maxRow = maxRow == null ? bottom : math.max(maxRow!, bottom);
+  }
+
+  for (final item in items) {
+    if (targets.contains(item.target)) {
+      include(item.column, item.row, item.column, item.row);
+    }
+  }
+  for (final widget in widgets) {
+    if (widgetIds.contains(widget.id)) {
+      include(
+        widget.column,
+        widget.row,
+        widget.column + widget.columnSpan - 1,
+        widget.row + widget.rowSpan - 1,
+      );
+    }
+  }
+  if (minColumn == null) return (column: 0, row: 0);
+  return (
+    column: _clampDelta(dColumn, -minColumn!, g.columns - 1 - maxColumn!),
+    row: _clampDelta(dRow, -minRow!, g.rows - 1 - maxRow!),
+  );
+}
+
+/// Translates a selection — the icons in [targets] and the widgets in
+/// [widgetIds] — by ([dColumn], [dRow]) as one group, which is what dragging any
+/// member of a rubber-band selection does.
+///
+/// The delta is [clampSelectionDelta]'s. The group moves **whole or not at
+/// all**: a widget landing on a widget outside the group, or an icon landing on
+/// one, refuses the move, [moveItemsBy]'s rule — moving the members that fit
+/// would silently break the arrangement the user was preserving by dragging
+/// them together. Icons outside the group are displaced as they are by either
+/// half on its own: from the group's icons by [moveItemsBy], from under its
+/// widgets by [displaceItemsFrom].
+///
+/// Returns the identical lists when there is nothing to do.
+DesktopLists moveSelectionBy(
+  List<DesktopItem> items,
+  List<DesktopWidgetItem> widgets,
+  Set<String> targets,
+  Set<String> widgetIds,
+  int dColumn,
+  int dRow,
+  DesktopGridGeometry g,
+) {
+  final unchanged = (items: items, widgets: widgets);
+  final delta = clampSelectionDelta(
+    items,
+    widgets,
+    targets,
+    widgetIds,
+    dColumn,
+    dRow,
+    g,
+  );
+  final dc = delta.column;
+  final dr = delta.row;
+  if (dc == 0 && dr == 0) return unchanged;
+
+  // The widgets first: where they land is what the icons must avoid.
+  final staying = <GridCell>{};
+  final moved = <DesktopWidgetItem>[];
+  final nextWidgets = <DesktopWidgetItem>[];
+  for (final widget in widgets) {
+    if (widgetIds.contains(widget.id)) {
+      final next = widget.copyWith(
+        column: widget.column + dc,
+        row: widget.row + dr,
+      );
+      moved.add(next);
+      nextWidgets.add(next);
+    } else {
+      staying.addAll(cellsOfArea(areaOf(widget)));
+      nextWidgets.add(widget);
+    }
+  }
+  for (final widget in moved) {
+    if (!areaFree(areaOf(widget), staying)) return unchanged;
+  }
+
+  final blocked = widgetCells(nextWidgets);
+  var nextItems = items;
+  if (items.any((item) => targets.contains(item.target))) {
+    nextItems = moveItemsBy(items, targets, dc, dr, g, blocked: blocked);
+    // The delta is already clamped and non-zero, so an unchanged list is a
+    // refusal — and a group that is half refused is refused.
+    if (identical(nextItems, items)) return unchanged;
+  }
+  for (final widget in moved) {
+    nextItems = displaceItemsFrom(
+      nextItems,
+      areaOf(widget),
+      g,
+      blocked: blocked,
+    );
+  }
+  return (items: nextItems, widgets: moved.isEmpty ? widgets : nextWidgets);
+}
+
 /// Resizes the widget [id] to [area], which carries both the new span and the
 /// new origin — dragging the top-left handle moves the corner as well as the
 /// size.

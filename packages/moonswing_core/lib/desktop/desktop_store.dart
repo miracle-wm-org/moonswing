@@ -54,13 +54,20 @@ class DesktopStore extends ChangeNotifier {
   String? _renaming;
   String? _dragging;
 
-  /// The widget under a drag, and the selected one. Separate fields from the
+  /// The widget under a drag, and the selected ones. Separate fields from the
   /// icons' rather than one union, because the two are identified differently —
   /// an icon by its target path, a widget by its instance id — and a single
-  /// nullable string would answer "is this thing dragging?" wrongly the day a
+  /// set of strings would answer "is this thing selected?" wrongly the day a
   /// widget id happened to equal a path.
+  ///
+  /// A set for the icons' reason: the rubber band selects every widget it
+  /// crosses, beside the icons it crosses, and the selection then moves and is
+  /// removed as one.
   String? _draggingWidget;
-  String? _selectedWidget;
+  final Set<String> _selectedWidgets = <String>{};
+  late final Set<String> _selectedWidgetsView = UnmodifiableSetView(
+    _selectedWidgets,
+  );
 
   DesktopConfig get config => _desktop;
   List<DesktopItem> get items => List.unmodifiable(_desktop.items);
@@ -77,7 +84,15 @@ class DesktopStore extends ChangeNotifier {
   String? get renamingTarget => _renaming;
   String? get draggingTarget => _dragging;
 
-  String? get selectedWidget => _selectedWidget;
+  /// The selected widgets' ids. More than one only after a rubber band; a
+  /// press on a widget selects it alone.
+  Set<String> get selectedWidgets => _selectedWidgetsView;
+  bool isWidgetSelected(String id) => _selectedWidgets.contains(id);
+
+  /// How many things — icons and widgets together — the selection holds, which
+  /// is what a menu's "Remove N items" counts.
+  int get selectionCount => _selected.length + _selectedWidgets.length;
+
   String? get draggingWidget => _draggingWidget;
 
   /// Whether a drag is in flight — what makes the grid lines visible, and the
@@ -119,32 +134,39 @@ class DesktopStore extends ChangeNotifier {
   void select(String? target) =>
       selectAll(target == null ? const <String>[] : [target]);
 
-  /// Replaces the selection wholesale. What the rubber band calls on every pan
-  /// update, which is why the no-op guard matters: this store is watched by
-  /// every monitor's desktop surface, and a notification per pointer move would
-  /// rebuild all of them at pointer rate.
-  void selectAll(Iterable<String> targets) {
+  /// Replaces the selection wholesale — the icons in [targets] and the widgets
+  /// in [widgets]. What the rubber band calls on every pan update, which is why
+  /// the no-op guard matters: this store is watched by every monitor's desktop
+  /// surface, and a notification per pointer move would rebuild all of them at
+  /// pointer rate.
+  ///
+  /// One selection, not two: whatever it holds, icons or widgets or both, moves
+  /// together and is removed together. Clearing it (a click on bare desktop, a
+  /// band that crossed nothing) clears both halves, which is what "nothing is
+  /// selected" has to mean.
+  void selectAll(
+    Iterable<String> targets, {
+    Iterable<String> widgets = const <String>[],
+  }) {
     final next = targets.toSet();
-    if (setEquals(_selected, next) && _selectedWidget == null) return;
+    final nextWidgets = widgets.toSet();
+    if (setEquals(_selected, next) &&
+        setEquals(_selectedWidgets, nextWidgets)) {
+      return;
+    }
     _selected
       ..clear()
       ..addAll(next);
-    // One selection, not two: an icon selection and a widget selection on
-    // screen at once would leave "Remove" ambiguous. Clearing the icons
-    // (a click on bare desktop, a band that crossed nothing) clears the
-    // widget too, which is what "nothing is selected" has to mean.
-    _selectedWidget = null;
+    _selectedWidgets
+      ..clear()
+      ..addAll(nextWidgets);
     notifyListeners();
   }
 
-  /// Selects a widget, clearing any icon selection, or clears the selection
-  /// when null.
-  void selectWidget(String? id) {
-    if (_selectedWidget == id && (id == null || _selected.isEmpty)) return;
-    _selectedWidget = id;
-    if (id != null) _selected.clear();
-    notifyListeners();
-  }
+  /// Selects a widget alone, clearing any other selection, or clears the
+  /// selection when null.
+  void selectWidget(String? id) =>
+      selectAll(const <String>[], widgets: id == null ? const [] : [id]);
 
   void beginWidgetDrag(String id) {
     if (_draggingWidget == id) return;
@@ -317,12 +339,67 @@ class DesktopStore extends ChangeNotifier {
     _commitWidgets(next, geometry, placed: next.last);
   }
 
-  void removeWidget(String id) {
-    if (!_desktop.widgets.any((widget) => widget.id == id)) return;
-    if (_selectedWidget == id) _selectedWidget = null;
-    if (_draggingWidget == id) _draggingWidget = null;
+  void removeWidget(String id) => removeSelection(widgets: {id});
+
+  /// Unpins the icons in [targets] and removes the widgets in [widgets] with a
+  /// **single** commit — what "Remove N items" does to a band selection that
+  /// holds both. [removeItems]' reason for one commit, twice over.
+  void removeSelection({
+    Iterable<String> targets = const <String>[],
+    Iterable<String> widgets = const <String>[],
+  }) {
+    final doomedItems = targets.toSet();
+    final doomedWidgets = widgets.toSet();
+    final items = _desktop.items.any((i) => doomedItems.contains(i.target))
+        ? [
+            for (final item in _desktop.items)
+              if (!doomedItems.contains(item.target)) item,
+          ]
+        : null;
+    final remaining = _desktop.widgets.any((w) => doomedWidgets.contains(w.id))
+        ? [
+            for (final widget in _desktop.widgets)
+              if (!doomedWidgets.contains(widget.id)) widget,
+          ]
+        : null;
+    if (items == null && remaining == null) return;
+    _selected.removeAll(doomedItems);
+    _selectedWidgets.removeAll(doomedWidgets);
+    if (_renaming != null && doomedItems.contains(_renaming)) _renaming = null;
+    if (_dragging != null && doomedItems.contains(_dragging)) _dragging = null;
+    if (_draggingWidget != null && doomedWidgets.contains(_draggingWidget)) {
+      _draggingWidget = null;
+    }
+    _commit(items: items, widgets: remaining);
+  }
+
+  /// Translates a selection holding widgets — and any icons beside them — by
+  /// ([dColumn], [dRow]) as one group, for a drag of any of its members. See
+  /// [moveSelectionBy] for the rules; writes nothing when it is refused or the
+  /// clamped delta is zero.
+  void moveSelectionGroupBy(
+    Set<String> targets,
+    Set<String> widgets,
+    int dColumn,
+    int dRow,
+    DesktopGridGeometry geometry,
+  ) {
+    final next = moveSelectionBy(
+      _desktop.items,
+      _desktop.widgets,
+      targets,
+      widgets,
+      dColumn,
+      dRow,
+      geometry,
+    );
+    if (identical(next.widgets, _desktop.widgets) &&
+        identical(next.items, _desktop.items)) {
+      return;
+    }
     _commit(
-      widgets: _desktop.widgets.where((widget) => widget.id != id).toList(),
+      items: identical(next.items, _desktop.items) ? null : next.items,
+      widgets: identical(next.widgets, _desktop.widgets) ? null : next.widgets,
     );
   }
 
@@ -454,9 +531,7 @@ class DesktopStore extends ChangeNotifier {
     // surface removing it) must not leave the chrome pointing at nothing.
     _selected.removeWhere((target) => !_hasTarget(target));
     if (_renaming != null && !_hasTarget(_renaming!)) _renaming = null;
-    if (_selectedWidget != null && !_hasWidget(_selectedWidget!)) {
-      _selectedWidget = null;
-    }
+    _selectedWidgets.removeWhere((id) => !_hasWidget(id));
     if (_draggingWidget != null && !_hasWidget(_draggingWidget!)) {
       _draggingWidget = null;
     }

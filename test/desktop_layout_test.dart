@@ -625,4 +625,86 @@ void main() {
       expect((items[0].column, items[0].row), (0, 0));
     });
   });
+
+  group('moveSelectionBy', () {
+    final g = computeGridGeometry(const Size(400, 300), _plain); // 4x3
+
+    DesktopWidgetItem widget(String id, int column, int row) =>
+        DesktopWidgetItem(
+          id: id,
+          type: 'fake',
+          column: column,
+          row: row,
+          columnSpan: 2,
+          rowSpan: 1,
+        );
+
+    test('moves widgets and icons together by one delta', () {
+      final items = [_item('/a', 0, 1)];
+      final widgets = [widget('w', 0, 0)];
+      final next = moveSelectionBy(items, widgets, {'/a'}, {'w'}, 1, 1, g);
+      expect((next.widgets.single.column, next.widgets.single.row), (1, 1));
+      expect((next.items.single.column, next.items.single.row), (1, 2));
+    });
+
+    test('moves several widgets, keeping their arrangement', () {
+      final widgets = [widget('w1', 0, 0), widget('w2', 0, 1)];
+      final next = moveSelectionBy(
+        const [],
+        widgets,
+        const {},
+        {'w1', 'w2'},
+        1,
+        0,
+        g,
+      );
+      expect((next.widgets[0].column, next.widgets[0].row), (1, 0));
+      expect((next.widgets[1].column, next.widgets[1].row), (1, 1));
+    });
+
+    // The whole group's extent clamps the delta, so the group slides along
+    // the edge with its shape intact.
+    test('clamps over the whole group, widgets included', () {
+      final items = [_item('/a', 0, 1)];
+      final widgets = [widget('w', 0, 0)];
+      final next = moveSelectionBy(items, widgets, {'/a'}, {'w'}, 5, 5, g);
+      expect((next.widgets.single.column, next.widgets.single.row), (2, 1));
+      expect((next.items.single.column, next.items.single.row), (2, 2));
+    });
+
+    test('is refused whole when a widget would land on another', () {
+      final widgets = [widget('w', 0, 0), widget('other', 2, 1)];
+      final items = [_item('/a', 0, 1)];
+      final next = moveSelectionBy(items, widgets, {'/a'}, {'w'}, 2, 1, g);
+      expect(identical(next.widgets, widgets), isTrue);
+      expect(identical(next.items, items), isTrue);
+    });
+
+    test('is refused whole when an icon would land on a widget', () {
+      final widgets = [widget('w', 0, 0), widget('other', 2, 2)];
+      final items = [_item('/a', 1, 1)];
+      final next = moveSelectionBy(items, widgets, {'/a'}, {'w'}, 1, 1, g);
+      expect(identical(next.widgets, widgets), isTrue);
+      expect(identical(next.items, items), isTrue);
+    });
+
+    test('displaces an icon outside the group from under a moved widget', () {
+      final widgets = [widget('w', 0, 0)];
+      final items = [_item('/b', 1, 1)];
+      final next = moveSelectionBy(items, widgets, const {}, {'w'}, 0, 1, g);
+      final cell = (
+        column: next.items.single.column,
+        row: next.items.single.row,
+      );
+      expect(cellsOfArea(areaOf(next.widgets.single)).contains(cell), isFalse);
+    });
+
+    test('returns the identical lists for a delta that clamps to zero', () {
+      final widgets = [widget('w', 0, 0)];
+      final items = [_item('/a', 0, 1)];
+      final next = moveSelectionBy(items, widgets, {'/a'}, {'w'}, -1, -1, g);
+      expect(identical(next.widgets, widgets), isTrue);
+      expect(identical(next.items, items), isTrue);
+    });
+  });
 }

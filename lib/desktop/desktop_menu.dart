@@ -389,6 +389,7 @@ class DesktopItemMenu extends StatefulWidget {
     required this.onRemove,
     required this.handlers,
     this.selectionCount = 1,
+    this.removeCount,
   });
 
   final DesktopItem item;
@@ -404,6 +405,11 @@ class DesktopItemMenu extends StatefulWidget {
   /// A right-click on a *non*-member needs no special case: the press has already
   /// narrowed the selection to that icon, so the count is 1.
   final int selectionCount;
+
+  /// How many things "Remove" takes off the desktop: [selectionCount], plus
+  /// any widgets a band selected beside the icons. Null means
+  /// [selectionCount].
+  final int? removeCount;
 
   /// Resolved lazily by the host, which also owns and disposes the entries —
   /// they carry live `GAppInfo*`s.
@@ -445,6 +451,7 @@ class _DesktopItemMenuState extends State<DesktopItemMenu> {
     // item to resolve handlers for; "Rename" because renaming is in-place
     // editing of one label.
     final multiple = widget.selectionCount > 1;
+    final removeCount = widget.removeCount ?? widget.selectionCount;
 
     // "Open with" is meaningless for an application, so the row is absent
     // rather than disabled — there is nothing for it to mean.
@@ -470,8 +477,8 @@ class _DesktopItemMenuState extends State<DesktopItemMenu> {
             onTap: widget.onRename,
           ),
         DesktopMenuEntry(
-          label: multiple
-              ? 'Remove ${widget.selectionCount} items from desktop'
+          label: removeCount > 1
+              ? 'Remove $removeCount items from desktop'
               : 'Remove from desktop',
           icon: ShellGlyph.trash,
           onTap: widget.onRemove,
@@ -652,6 +659,7 @@ class DesktopWidgetMenu extends StatelessWidget {
     this.quickSettings = const [],
     this.settingsLabel,
     this.onOpenWidgetSettings,
+    this.selectionCount = 1,
   });
 
   final DesktopWidgetItem item;
@@ -662,6 +670,11 @@ class DesktopWidgetMenu extends StatelessWidget {
 
   final VoidCallback onRemove;
   final VoidCallback? onResetSize;
+
+  /// How many things — widgets and icons — [onRemove] takes off the desktop.
+  /// Greater than one when the user right-clicked a member of a band
+  /// selection; the rest of the menu still speaks for [item] alone.
+  final int selectionCount;
 
   /// The widget's options worth changing in place, already turned into rows
   /// (see `quickSettingItems`) — drawn above the widget's own actions.
@@ -697,7 +710,9 @@ class DesktopWidgetMenu extends StatelessWidget {
             onTap: onResetSize!,
           ),
         DesktopMenuEntry(
-          label: 'Remove widget',
+          label: selectionCount > 1
+              ? 'Remove $selectionCount items from desktop'
+              : 'Remove widget',
           icon: ShellGlyph.trash,
           onTap: onRemove,
         ),

@@ -1447,6 +1447,7 @@ An unknown value reads as `"fade"`. The first wallpaper at start-up has no trans
 
 - Double-click opens an item: an app launches, a file opens in its default application, a folder opens in your file manager.
 - Click selects, drag moves, and dropping one icon on another swaps them.
+- Drag a box from bare desktop to select several icons and widgets at once. Drag any of them to move them all; right-click one to remove them all.
 - Right-click an icon: **Open**, **Open with…** (files and folders), **Rename**, **Remove from desktop**.
 - Right-click bare desktop: **Add application…**, **Add file or folder…**, **Add widget…**, **Organize** (compact the icons), **Change background…**, **Desktop settings…**, **Settings…**. With the grid off, only **Change background…** and **Settings…**.
 - **Add application…** searches names, generic names and keywords ("internet" finds your browser).

@@ -193,7 +193,7 @@ row_span = 1
       store.selectWidget('media_player');
       store.removeWidget('media_player');
       expect(store.widgets, isEmpty);
-      expect(store.selectedWidget, isNull);
+      expect(store.selectedWidgets, isEmpty);
       await config.flush();
       expect(await tablesOnDisk('widgets'), isEmpty);
     });
@@ -227,17 +227,17 @@ row_span = 1
       store.select('/tmp/a.txt');
       store.selectWidget('media_player');
       expect(store.selectedTargets, isEmpty);
-      expect(store.selectedWidget, 'media_player');
+      expect(store.selectedWidgets, {'media_player'});
 
       store.select('/tmp/a.txt');
-      expect(store.selectedWidget, isNull);
+      expect(store.selectedWidgets, isEmpty);
     });
 
     test('a click on bare desktop clears both', () async {
       final (store, _) = await open();
       store.selectWidget('media_player');
       store.select(null);
-      expect(store.selectedWidget, isNull);
+      expect(store.selectedWidgets, isEmpty);
       expect(store.selectedTargets, isEmpty);
     });
 
@@ -258,13 +258,78 @@ row_span = 1
     });
   });
 
+  group('band selection', () {
+    test('selects icons and widgets together, and clears both', () async {
+      final (store, _) = await open();
+      store.selectAll(['/tmp/a.txt'], widgets: ['media_player']);
+      expect(store.selectedTargets, {'/tmp/a.txt'});
+      expect(store.selectedWidgets, {'media_player'});
+      expect(store.selectionCount, 2);
+
+      store.select(null);
+      expect(store.selectionCount, 0);
+    });
+
+    test('an unchanged selection does not notify', () async {
+      final (store, _) = await open();
+      store.selectAll(['/tmp/a.txt'], widgets: ['media_player']);
+      var notifications = 0;
+      store.addListener(() => notifications++);
+      store.selectAll(['/tmp/a.txt'], widgets: ['media_player']);
+      expect(notifications, 0);
+    });
+
+    test('removeSelection takes icons and widgets off in one commit', () async {
+      final (store, config) = await open();
+      store.selectAll(['/tmp/a.txt'], widgets: ['media_player']);
+      var notifications = 0;
+      store.addListener(() => notifications++);
+      store.removeSelection(
+        targets: store.selectedTargets.toSet(),
+        widgets: store.selectedWidgets.toSet(),
+      );
+      expect(notifications, 1);
+      expect(store.items, isEmpty);
+      expect(store.widgets, isEmpty);
+      expect(store.selectionCount, 0);
+      await config.flush();
+      expect(await tablesOnDisk('widgets'), isEmpty);
+    });
+
+    test('moveSelectionGroupBy moves both halves and writes them', () async {
+      final (store, config) = await open();
+      // The icon at (0,0) and the widget at (1,1)..(2,1) already span the
+      // grid's height, so up is clamped to nothing and nothing moves.
+      var notifications = 0;
+      store.addListener(() => notifications++);
+      store.moveSelectionGroupBy(
+        {'/tmp/a.txt'},
+        {'media_player'},
+        0,
+        -1,
+        _grid,
+      );
+      expect(notifications, 0);
+      expect((store.widgets.single.column, store.widgets.single.row), (1, 1));
+
+      // The widget alone goes up; then both come down together.
+      store.moveSelectionGroupBy(const {}, {'media_player'}, 0, -1, _grid);
+      expect((store.widgets.single.column, store.widgets.single.row), (1, 0));
+      store.moveSelectionGroupBy({'/tmp/a.txt'}, {'media_player'}, 0, 1, _grid);
+      expect((store.widgets.single.column, store.widgets.single.row), (1, 1));
+      expect((store.items.single.column, store.items.single.row), (0, 1));
+      await config.flush();
+      expect((await tablesOnDisk('widgets')).single['row'], 1);
+    });
+  });
+
   group('external edits', () {
     test('a widget removed under a selection drops the selection', () async {
       final (store, config) = await open();
       store.selectWidget('media_player');
       config.set(['desktop', 'widgets'], <Map<String, dynamic>>[]);
       expect(store.widgets, isEmpty);
-      expect(store.selectedWidget, isNull);
+      expect(store.selectedWidgets, isEmpty);
     });
   });
 }

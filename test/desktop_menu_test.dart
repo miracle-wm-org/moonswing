@@ -83,6 +83,27 @@ void main() {
       expect(find.text('Open with…'), findsNothing);
     });
 
+    // A band that took widgets in beside the icons: "Open" counts what opens,
+    // "Remove" everything it takes off the desktop.
+    testWidgets('Remove counts widgets selected beside the icons',
+        (tester) async {
+      await pumpMenu(
+        tester,
+        DesktopItemMenu(
+          item: _file,
+          onOpen: () {},
+          onOpenWith: (_) {},
+          onRename: () {},
+          onRemove: () {},
+          handlers: () => const [],
+          selectionCount: 2,
+          removeCount: 4,
+        ),
+      );
+      expect(find.text('Open 2 items'), findsOneWidget);
+      expect(find.text('Remove 4 items from desktop'), findsOneWidget);
+    });
+
     // "Open with" is meaningless for an application: the row is absent rather
     // than disabled, because there is nothing for it to mean.
     testWidgets('omits Open with for an application', (tester) async {
@@ -534,6 +555,21 @@ void main() {
       await tester.tap(find.text('Fake widget settings…'));
       await tester.pump();
       expect(tapped, ['quick', 'settings']);
+    });
+
+    testWidgets('a member of a band selection removes the selection',
+        (tester) async {
+      await pumpMenu(
+        tester,
+        DesktopWidgetMenu(
+          item: item,
+          spec: spec,
+          onRemove: () {},
+          selectionCount: 3,
+        ),
+      );
+      expect(find.text('Remove 3 items from desktop'), findsOneWidget);
+      expect(find.text('Remove widget'), findsNothing);
     });
 
     testWidgets('an unknown type offers removal only', (tester) async {
