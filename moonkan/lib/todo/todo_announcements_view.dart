@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:moonswing_host/moonswing_host.dart';
+import 'package:moonkan/todo/todo_link_menu.dart';
 import 'package:moonkan/todo/todo_links.dart';
 import 'package:moonkan/todo/todo_search.dart';
 import 'package:moonkan/todo/todo_selectable.dart';
@@ -33,6 +34,7 @@ class TodoAnnouncementsView extends StatefulWidget {
     super.key,
     required this.store,
     required this.onOpenLink,
+    this.onLinkMenu,
     this.copy,
   });
 
@@ -40,6 +42,10 @@ class TodoAnnouncementsView extends StatefulWidget {
 
   /// What a click on a link in a summary does with its address.
   final ValueChanged<String> onOpenLink;
+
+  /// What a right click on a link in a summary opens: the board's menu, which
+  /// offers to copy the address. Null, and a right click there does nothing.
+  final TodoLinkMenuCallback? onLinkMenu;
 
   /// How a copy of the selected text copies: the host's by default; a test
   /// records instead of forking `wl-copy`.
@@ -264,6 +270,7 @@ class _TodoAnnouncementsViewState extends State<TodoAnnouncementsView> {
                           child: _ReportBox(
                             summary: null,
                             onOpenLink: widget.onOpenLink,
+                            onLinkMenu: widget.onLinkMenu,
                             onCopy: _copy,
                           ),
                         )
@@ -291,6 +298,7 @@ class _TodoAnnouncementsViewState extends State<TodoAnnouncementsView> {
                                   : _ReportBox(
                                       summary: shown,
                                       onOpenLink: widget.onOpenLink,
+                                      onLinkMenu: widget.onLinkMenu,
                                       onCopy: _copy,
                                     ),
                             ),
@@ -475,11 +483,13 @@ class _ReportBox extends StatelessWidget {
   const _ReportBox({
     required this.summary,
     required this.onOpenLink,
+    required this.onLinkMenu,
     required this.onCopy,
   });
 
   final StandupSummary? summary;
   final ValueChanged<String> onOpenLink;
+  final TodoLinkMenuCallback? onLinkMenu;
   final ValueChanged<String> onCopy;
 
   @override
@@ -510,6 +520,7 @@ class _ReportBox extends StatelessWidget {
             : _SelectableReport(
                 text: standupReportBody(summary.report),
                 onOpenLink: onOpenLink,
+                onLinkMenu: onLinkMenu,
                 onCopy: onCopy,
               ),
       ),
@@ -523,11 +534,13 @@ class _SelectableReport extends StatefulWidget {
   const _SelectableReport({
     required this.text,
     required this.onOpenLink,
+    required this.onLinkMenu,
     required this.onCopy,
   });
 
   final String text;
   final ValueChanged<String> onOpenLink;
+  final TodoLinkMenuCallback? onLinkMenu;
   final ValueChanged<String> onCopy;
 
   @override
@@ -537,13 +550,13 @@ class _SelectableReport extends StatefulWidget {
 class _SelectableReportState extends State<_SelectableReport> {
   /// One recognizer per address, kept across builds and disposed once the
   /// address is gone, since a [TextSpan] does not own its recognizer.
-  final Map<String, TapGestureRecognizer> _recognizers = {};
+  final Map<String, TodoLinkRecognizer> _recognizers = {};
 
-  TapGestureRecognizer _recognizerFor(TodoLink link) =>
-      _recognizers.putIfAbsent(
-        link.url,
-        () => TapGestureRecognizer()..onTap = () => widget.onOpenLink(link.url),
-      );
+  TodoLinkRecognizer _recognizerFor(TodoLink link) => _recognizers.putIfAbsent(
+    link.url,
+    () =>
+        TodoLinkRecognizer(link.url)..onTap = () => widget.onOpenLink(link.url),
+  );
 
   void _forgetAllBut(Iterable<TodoLink> links) {
     final keep = {for (final link in links) link.url};
@@ -586,7 +599,7 @@ class _SelectableReportState extends State<_SelectableReport> {
     final theme = MoonswingStyle.of(context);
     final chips = linkChips != null && linkChips.enabled ? linkChips : null;
     const size = MoonswingFontSizes.body;
-    return TodoSelectable(
+    final selectable = TodoSelectable(
       debugLabel: 'standup summary',
       onCopy: widget.onCopy,
       child: Text.rich(
@@ -604,11 +617,14 @@ class _SelectableReportState extends State<_SelectableReport> {
             recognizerFor: _recognizerFor,
             chipFor: (link, matched) {
               if (chips == null || !chips.handles(link.url)) return null;
-              return chips.chip(
+              return markTodoLinkChip(
+                chips.chip(
+                  link.url,
+                  highlighted: false,
+                  fontSize: size,
+                  onOpen: () => widget.onOpenLink(link.url),
+                ),
                 link.url,
-                highlighted: false,
-                fontSize: size,
-                onOpen: () => widget.onOpenLink(link.url),
               );
             },
           ),
@@ -619,6 +635,19 @@ class _SelectableReportState extends State<_SelectableReport> {
           color: theme.popupForeground,
         ),
       ),
+    );
+    final onLinkMenu = widget.onLinkMenu;
+    if (onLinkMenu == null) return selectable;
+    // Heard as the button goes down, around the region, which claims a
+    // right click inside itself (see [TodoSelectable]); a right click off
+    // any link opens nothing, as before.
+    return Listener(
+      onPointerDown: (event) {
+        if (event.buttons != kSecondaryMouseButton) return;
+        final url = todoLinkAt(context, event.position);
+        if (url != null) onLinkMenu(url, event.position, widget.onCopy);
+      },
+      child: selectable,
     );
   }
 }

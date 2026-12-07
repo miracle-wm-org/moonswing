@@ -1297,6 +1297,202 @@ void main() {
     expect(find.text('Nothing was copied'), findsNothing);
   });
 
+  /// Right-clicks at [at], a global position.
+  Future<void> rightClickAt(WidgetTester tester, Offset at) async {
+    final gesture = await tester.startGesture(
+      at,
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    await gesture.up();
+    await tester.pumpAndSettle();
+  }
+
+  /// The middle of [part] of the rich text [text], inside [within] if given.
+  Offset partOf(String text, String part, {Finder? within}) {
+    final whole = find.text(text, findRichText: true);
+    return centreOf(
+      find.textRange.ofSubstring(
+        part,
+        descendentOf: within == null
+            ? whole
+            : find.descendant(of: within, matching: whole),
+      ),
+    );
+  }
+
+  testWidgets(
+    'a right click on a link offers to copy its address',
+    // A right click in an open card's text is Linux's, as below.
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    (tester) async {
+      final copied = <String>[];
+      final opened = <String>[];
+      await pump(
+        tester,
+        [
+          TodoItem(
+            id: 'a',
+            title: 'Read https://example.com/title',
+            body: 'Notes at www.example.org/notes.',
+            column: TodoColumn.inbox,
+            created: DateTime(2026, 9, 20, 10),
+          ),
+        ],
+        onOpenLink: opened.add,
+        copy: (text) async {
+          copied.add(text);
+          return MoonswingCopyResult.copied;
+        },
+      );
+      const title = 'Read https://example.com/title';
+      const body = 'Notes at www.example.org/notes.';
+
+      // On the link: the card's menu, with the link's copy first.
+      await rightClickAt(tester, partOf(title, 'https://example.com/title'));
+      expect(find.text('Copy link'), findsOneWidget);
+      expect(find.text('Copy title'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Copy link')).dy,
+        lessThan(tester.getTopLeft(find.text('Copy title')).dy),
+      );
+      await tester.tap(find.text('Copy link'));
+      await tester.pumpAndSettle();
+      expect(copied, ['https://example.com/title']);
+      expect(find.text('Copy link'), findsNothing);
+      expect(opened, isEmpty);
+      expect(openCard, findsNothing);
+
+      // The address copied is the one a click opens.
+      await rightClickAt(tester, partOf(body, 'www.example.org/notes'));
+      await tester.tap(find.text('Copy link'));
+      await tester.pumpAndSettle();
+      expect(copied.last, 'https://www.example.org/notes');
+
+      // Off the link, the card's menu as it was.
+      await rightClickAt(tester, partOf(title, 'Read'));
+      expect(find.text('Copy title'), findsOneWidget);
+      expect(find.text('Copy link'), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Copy title'), findsNothing);
+
+      // An open card's links offer it too.
+      await tester.tapAt(partOf(title, 'Read'));
+      await tester.pumpAndSettle();
+      expect(openCard, findsOneWidget);
+      await rightClickAt(
+        tester,
+        partOf(title, 'https://example.com/title', within: openCard),
+      );
+      expect(find.text('Copy link'), findsOneWidget);
+      expect(find.text('Delete'), findsOneWidget);
+      await tester.tap(find.text('Copy link'));
+      await tester.pumpAndSettle();
+      expect(copied.last, 'https://example.com/title');
+      expect(opened, isEmpty);
+    },
+  );
+
+  testWidgets('a right click on a GitHub chip copies its address', (
+    tester,
+  ) async {
+    final tokens = Directory.systemTemp.createTempSync('todo-github-');
+    addTearDown(() => tokens.deleteSync(recursive: true));
+    final client = FakeGithubClient()
+      ..issues['o/r/12'] = const GithubIssue(
+        number: 12,
+        title: 'Fix the thing',
+        state: GithubIssueState.open,
+        isPullRequest: true,
+      );
+    final account = GithubAccountStore.forTesting(
+      client: client,
+      tokens: GithubTokenStore(directory: tokens.path),
+    )..seed();
+    addTearDown(account.dispose);
+    final links = GithubLinkStore.forTesting(account: account);
+    addTearDown(links.dispose);
+    const url = 'https://github.com/o/r/pull/12';
+    final copied = <String>[];
+    final opened = <String>[];
+    final store = await pump(
+      tester,
+      [
+        TodoItem(
+          id: 'a',
+          title: 'Review $url',
+          body: '',
+          column: TodoColumn.inProgress,
+          created: DateTime(2026, 9, 20, 10),
+        ),
+      ],
+      inMemory: true,
+      onOpenLink: opened.add,
+      githubLinks: links,
+      copy: (text) async {
+        copied.add(text);
+        return MoonswingCopyResult.copied;
+      },
+    );
+    final chip = find.text('Fix the thing #12', findRichText: true);
+
+    // On a card: the card's menu, with the chip's address to copy.
+    await rightClick(tester, chip);
+    expect(find.text('Copy link'), findsOneWidget);
+    expect(find.text('Copy title'), findsOneWidget);
+    await tester.tap(find.text('Copy link'));
+    await tester.pumpAndSettle();
+    expect(copied, [url]);
+    expect(opened, isEmpty);
+    expect(openCard, findsNothing);
+
+    // In an announcement: a menu of the link alone.
+    await tester.tap(find.text('Announcements'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New summary'));
+    await tester.pumpAndSettle();
+    expect(store.standups, hasLength(1));
+    await rightClick(tester, chip);
+    expect(find.text('Copy link'), findsOneWidget);
+    expect(find.text('Copy title'), findsNothing);
+    expect(find.text('Delete'), findsNothing);
+    // Escape closes the menu, and leaves the page where it is.
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Copy link'), findsNothing);
+    expect(find.text('New summary'), findsOneWidget);
+
+    await rightClick(tester, chip);
+    await tester.tap(find.text('Copy link'));
+    await tester.pumpAndSettle();
+    expect(copied, [url, url]);
+    expect(opened, isEmpty);
+
+    // Signed out, the address is underlined text, and still copies.
+    account.seed(stage: GithubAuthStage.signedOut);
+    await tester.pumpAndSettle();
+    await rightClickAt(
+      tester,
+      centreOf(
+        find.textRange.ofSubstring(
+          url,
+          descendentOf: find.byType(SelectableRegion),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Copy link'));
+    await tester.pumpAndSettle();
+    expect(copied, [url, url, url]);
+
+    // Off a link, a right click in an announcement opens nothing.
+    await rightClick(
+      tester,
+      find.textContaining('In progress', findRichText: true).first,
+    );
+    expect(find.text('Copy link'), findsNothing);
+  });
+
   testWidgets(
     'a card\'s right-click menu deletes it, once asked',
     // A right click in an open card's text is Linux's: it shows no
