@@ -24,6 +24,7 @@ import 'package:moonkan/todo/todo_backup_panel.dart';
 import 'package:moonkan/todo/todo_caldav_sync.dart';
 import 'package:moonkan/todo/todo_checklist.dart';
 import 'package:moonkan/todo/todo_layout.dart';
+import 'package:moonkan/todo/todo_link_menu.dart';
 import 'package:moonkan/todo/todo_links.dart';
 import 'package:moonkan/todo/todo_model.dart';
 import 'package:moonkan/todo/todo_search.dart';
@@ -663,6 +664,7 @@ class _TodoPanel extends StatelessWidget {
                     TodoAnnouncementsView(
                       store: store,
                       onOpenLink: onOpenLink,
+                      onLinkMenu: _openLinkMenu,
                       copy: copyText,
                     ),
                   if (shown == TodoView.backups)
@@ -703,9 +705,11 @@ class _TodoPanel extends StatelessWidget {
                     canDelete: store.editable,
                     onCopy: (text) {
                       menu.value = null;
-                      onCopy(text);
+                      (request.copy ?? onCopy)(text);
                     },
-                    onDelete: () => onDeleteCard(request.item),
+                    onDelete: () {
+                      if (request.item case final item?) onDeleteCard(item);
+                    },
                     onDismiss: () => menu.value = null,
                   ),
           ),
@@ -715,13 +719,19 @@ class _TodoPanel extends StatelessWidget {
   }
 
   /// Opens [item]'s menu at [at], a global position, measured into the layer
-  /// the menu is drawn in.
-  void _openMenu(TodoItem item, Offset at) {
+  /// the menu is drawn in; with [link], the address the click landed on.
+  void _openMenu(TodoItem item, Offset at, String? link) =>
+      menu.value = _CardMenuRequest(item, _inLayers(at), link: link);
+
+  /// Opens the menu of a link on a page beside the board, which copies with
+  /// [copy], the page's own.
+  void _openLinkMenu(String url, Offset at, ValueChanged<String> copy) =>
+      menu.value = _CardMenuRequest(null, _inLayers(at), link: url, copy: copy);
+
+  /// [at], a global position, in the layer the menu is drawn in.
+  Offset _inLayers(Offset at) {
     final layers = layersKey.currentContext?.findRenderObject();
-    menu.value = _CardMenuRequest(
-      item,
-      layers is RenderBox ? layers.globalToLocal(at) : at,
-    );
+    return layers is RenderBox ? layers.globalToLocal(at) : at;
   }
 
   Widget _buildBoard(BuildContext context, MoonswingStyle theme) {
@@ -1527,7 +1537,11 @@ class _DraggableCardState extends State<_DraggableCard>
     return Listener(
       onPointerDown: (event) {
         if (_open && event.buttons == kSecondaryMouseButton) {
-          widget.onMenu(item, event.position);
+          widget.onMenu(
+            item,
+            event.position,
+            todoLinkAt(context, event.position),
+          );
         }
       },
       child: MoonswingHoverRegion(
@@ -1535,7 +1549,10 @@ class _DraggableCardState extends State<_DraggableCard>
         // in its text, to place or clear a selection.
         onTap: _open ? null : () => widget.onToggle(item.id),
         onSecondaryTapDown: (details) {
-          if (!_open) widget.onMenu(item, details.globalPosition);
+          if (!_open) {
+            final at = details.globalPosition;
+            widget.onMenu(item, at, todoLinkAt(context, at));
+          }
         },
         builder: (context, hovered) => _CardChrome(
           hovered: hovered,
@@ -1907,13 +1924,13 @@ class _CardFace extends StatefulWidget {
 class _CardFaceState extends State<_CardFace> {
   /// One recognizer per address on the card, kept across builds and disposed
   /// once the address is gone, since a [TextSpan] does not own its recognizer.
-  final Map<String, TapGestureRecognizer> _recognizers = {};
+  final Map<String, TodoLinkRecognizer> _recognizers = {};
 
-  TapGestureRecognizer _recognizerFor(TodoLink link) =>
-      _recognizers.putIfAbsent(
-        link.url,
-        () => TapGestureRecognizer()..onTap = () => widget.onOpenLink(link.url),
-      );
+  TodoLinkRecognizer _recognizerFor(TodoLink link) => _recognizers.putIfAbsent(
+    link.url,
+    () =>
+        TodoLinkRecognizer(link.url)..onTap = () => widget.onOpenLink(link.url),
+  );
 
   /// Disposes the recognizers of addresses no longer in [links].
   void _forgetAllBut(Iterable<TodoLink> links) {
@@ -2011,11 +2028,14 @@ class _CardFaceState extends State<_CardFace> {
           recognizerFor: _recognizerFor,
           chipFor: (link, matched) {
             if (chips == null || !chips.handles(link.url)) return null;
-            return chips.chip(
+            return markTodoLinkChip(
+              chips.chip(
+                link.url,
+                highlighted: matched,
+                fontSize: size,
+                onOpen: () => widget.onOpenLink(link.url),
+              ),
               link.url,
-              highlighted: matched,
-              fontSize: size,
-              onOpen: () => widget.onOpenLink(link.url),
             );
           },
         );
@@ -2058,7 +2078,10 @@ class _CardFaceState extends State<_CardFace> {
             iconColor: calendarCardColor(item, theme),
           ),
         if (item.external?.link case final join? when item.column.isOpen)
-          _JoinChip(onTap: () => widget.onOpenLink(join)),
+          TodoLinkTarget(
+            url: join,
+            child: _JoinChip(onTap: () => widget.onOpenLink(join)),
+          ),
         _Fact(icon: MoonswingGlyph.clock, label: formatMoment(item.movedAt)),
       ],
     );
@@ -2329,21 +2352,35 @@ class _Fact extends StatelessWidget {
   }
 }
 
-/// A right click on a card: the card as it was clicked, and where.
+/// A right click on a card, or on a link on a page beside the board: the
+/// card as it was clicked, the link it landed on, and where.
 @immutable
 class _CardMenuRequest {
-  const _CardMenuRequest(this.item, this.at);
+  const _CardMenuRequest(this.item, this.at, {this.link, this.copy});
 
-  final TodoItem item;
+  /// Null for a link outside any card: one in an announcement.
+  final TodoItem? item;
 
   /// The pointer, in the coordinates of the layer the menu is drawn in.
   final Offset at;
+
+  /// The address of the link the click landed on, if it landed on one.
+  final String? link;
+
+  /// How this menu copies, where the page it was opened on says itself why
+  /// a copy failed; the board's own copy otherwise.
+  final ValueChanged<String>? copy;
 }
 
-typedef _CardMenuCallback = void Function(TodoItem item, Offset at);
+/// A right click on [item] at [at], a global position, and the link under
+/// it, if any.
+typedef _CardMenuCallback =
+    void Function(TodoItem item, Offset at, String? link);
 
 /// A card's right-click menu, opened at the pointer over a barrier covering
-/// the board: a click anywhere else, a right click included, closes it.
+/// the board: a click anywhere else, a right click included, closes it. A
+/// right click on a link offers to copy its address first; one on a link
+/// outside any card offers only that.
 ///
 /// Drawn in the board's own window rather than as a popup surface: the board
 /// spans the output, so there is no outside for a menu to need to reach.
@@ -2369,8 +2406,9 @@ class _CardMenuLayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final item = request.item;
-    final title = item.title.trim();
-    final body = item.body.trim();
+    final link = request.link;
+    final title = item?.title.trim() ?? '';
+    final body = item?.body.trim() ?? '';
     return Stack(
       children: [
         Positioned.fill(
@@ -2389,24 +2427,27 @@ class _CardMenuLayer extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               child: MoonswingMenuCard(
                 entries: [
-                  MoonswingMenuEntry(
-                    label: 'Copy title',
-                    icon: MoonswingGlyph.copy,
-                    enabled: title.isNotEmpty,
-                    onTap: () => onCopy(title),
-                  ),
-                  MoonswingMenuEntry(
-                    label: 'Copy description',
-                    icon: MoonswingGlyph.alignLeft,
-                    enabled: body.isNotEmpty,
-                    onTap: () => onCopy(body),
-                  ),
-                  MoonswingMenuEntry(
-                    label: 'Delete',
-                    icon: MoonswingGlyph.trash,
-                    enabled: canDelete,
-                    onTap: onDelete,
-                  ),
+                  if (link != null) copyLinkEntry(link, onCopy),
+                  if (item != null) ...[
+                    MoonswingMenuEntry(
+                      label: 'Copy title',
+                      icon: MoonswingGlyph.copy,
+                      enabled: title.isNotEmpty,
+                      onTap: () => onCopy(title),
+                    ),
+                    MoonswingMenuEntry(
+                      label: 'Copy description',
+                      icon: MoonswingGlyph.alignLeft,
+                      enabled: body.isNotEmpty,
+                      onTap: () => onCopy(body),
+                    ),
+                    MoonswingMenuEntry(
+                      label: 'Delete',
+                      icon: MoonswingGlyph.trash,
+                      enabled: canDelete,
+                      onTap: onDelete,
+                    ),
+                  ],
                 ],
               ),
             ),
