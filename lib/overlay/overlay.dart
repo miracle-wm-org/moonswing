@@ -35,6 +35,7 @@ import 'package:moonswing/segmented_tabs.dart';
 import 'package:moonswing_core/tab_focus_traversal.dart';
 import 'package:moonswing_host/moonswing_host.dart';
 import 'package:moonkan/todo/todo_board.dart';
+import 'package:moonswing/overlay/todo_header_search.dart';
 import 'package:moonswing/kanban/kanban_services.dart';
 import 'package:moonswing/shell_host.dart';
 
@@ -136,8 +137,8 @@ const double _kCloseButtonSize = 32;
 const double kOverviewHeaderGap = 12;
 
 /// The least the header's leading slot is given, which is room for the settings
-/// search to say what it is. Reserved on every tab, so the tab strip does not
-/// move as the field comes and goes.
+/// search (or the board's) to say what it is. Reserved on every tab, so the tab
+/// strip does not move as the field comes and goes.
 const double kOverviewHeaderLeadingMinWidth = 170;
 
 const List<_OverlayTab> _tabs = [
@@ -228,6 +229,11 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
   // Owned here so Ctrl+F from anywhere in the panel reaches the field, which
   // is the shortcut the file picker's own search box already answers to.
   final FocusNode _searchFocus = FocusNode();
+
+  // The Kanban tab's search, drawn in the header where the settings search is
+  // rather than heading the board. Owned here because the header outlives a
+  // tab switch and the board is built only once its tab is first shown.
+  final TodoSearchController _todoSearch = TodoSearchController();
 
   // The animated panel lives inside an Overlay so descendants (e.g. the theme
   // color pickers) can float OverlayPortal popups. Overlay does not rebuild its
@@ -409,6 +415,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
     _offset.dispose();
     _focusNode.dispose();
     _searchFocus.dispose();
+    _todoSearch.dispose();
     _highlight.dispose();
     super.dispose();
   }
@@ -447,16 +454,21 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                   _requestClose();
                   return;
                 }
-                // Ctrl+F focuses the settings search, which is the binding
+                // Ctrl+F focuses the header's search, which is the binding
                 // `file_picker.dart` already answers to for its own search box.
                 // Read here rather than on the field because this listener is
                 // the panel's root, so it sees the key wherever the pointer and
-                // the focus happen to be; it is gated on the tab because the
-                // search bar is the Settings tab's alone.
+                // the focus happen to be; it is gated on the tab because only
+                // Settings and Kanban have a search. The board answers it
+                // itself while it has the keyboard, so this is the rest.
                 if (event.logicalKey == LogicalKeyboardKey.keyF &&
-                    HardwareKeyboard.instance.isControlPressed &&
-                    _selectedTab == OverviewTab.settings) {
-                  _searchFocus.requestFocus();
+                    HardwareKeyboard.instance.isControlPressed) {
+                  switch (_selectedTab) {
+                    case OverviewTab.settings:
+                      _searchFocus.requestFocus();
+                    case OverviewTab.todo:
+                      _todoSearch.focus();
+                  }
                 }
               },
               // Every popup this window opens paints opaque, whatever alpha
@@ -632,34 +644,40 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
     );
   }
 
-  /// The settings search, the tab strip and the close button.
+  /// The tab's search, the tab strip and the close button.
   ///
   /// The strip is centred on the panel where there is room, and it never moves
   /// when the search comes and goes: the search's slot is reserved on every tab
   /// (see [OverviewHeaderLayout]). It scales down rather than overflow when a
   /// large `font_size` makes it wider than the narrowest panel.
   Widget _buildHeader(ThemeConfig theme) {
-    final searching = _selectedTab == OverviewTab.settings;
     final fade = theme.overlayEffect == OverlayEffect.none
         ? Duration.zero
         : ShellDurations.fast;
     return OverviewHeaderLayout(
-      // Only the Settings tab has anything to search, so the field is there
-      // and nowhere else. Built afresh each time the tab is shown: a query is
-      // a moment's question, not something to come back to.
+      // Settings and Kanban have something to search, so a field is there on
+      // those and nowhere else. The settings search is built afresh each time
+      // its tab is shown: a query is a moment's question, not something to
+      // come back to. The board's is the filter the board is showing, so it
+      // stays as it was left, as the board does.
       leading: AnimatedSwitcher(
         duration: fade,
         layoutBuilder: (current, previous) => Stack(
           alignment: Alignment.centerLeft,
           children: [...previous, ?current],
         ),
-        child: searching
-            ? SettingsSearchBar(
-                key: const ValueKey('search'),
-                focusNode: _searchFocus,
-                onJump: _jumpToSetting,
-              )
-            : const SizedBox.shrink(key: ValueKey('none')),
+        child: switch (_selectedTab) {
+          OverviewTab.settings => SettingsSearchBar(
+            key: const ValueKey('search'),
+            focusNode: _searchFocus,
+            onJump: _jumpToSetting,
+          ),
+          OverviewTab.todo => TodoHeaderSearch(
+            key: const ValueKey('todo search'),
+            controller: _todoSearch,
+          ),
+          _ => const SizedBox.shrink(key: ValueKey('none')),
+        },
       ),
       tabs: FittedBox(
         fit: BoxFit.scaleDown,
@@ -736,6 +754,8 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             active: active,
             sync: todoCalDavSync,
             onOpenAccounts: () => _openSettingsPage(SettingsRoute.accounts),
+            // The search is the header's, beside the tab strip.
+            searchController: _todoSearch,
           ),
         );
       case OverviewTab.code:

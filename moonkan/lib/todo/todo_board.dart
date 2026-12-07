@@ -58,6 +58,52 @@ const double kTodoSearchWidth = 320;
 /// the way of reading them.
 const Duration kTodoCardTooltipDelay = Duration(milliseconds: 1000);
 
+/// The board's search, for an embedding that draws the field in a header of
+/// its own — the overview, whose header holds it where the Settings tab has
+/// the settings search — rather than heading the board with it.
+///
+/// The embedder owns it and disposes it, and draws a field over [text] and
+/// [focusNode] that reports each edit to [changed] and passes the keys it
+/// declines through [handleKey], so Escape backs out of the board one layer at
+/// a time from the field as it does from anywhere on the board. Until a
+/// [TodoBoard] is given it, every call is a no-op.
+class TodoSearchController {
+  final TextEditingController text = TextEditingController();
+  final FocusNode focusNode = FocusNode(debugLabel: 'todo search');
+
+  /// How many cards the search leaves showing; null while nothing is searched.
+  ValueListenable<int?> get matches => _matches;
+  final ValueNotifier<int?> _matches = ValueNotifier(null);
+
+  _TodoBoardState? _board;
+
+  /// The field's text changed to [value].
+  void changed(String value) => _board?._onSearchChanged(value);
+
+  /// Empties the field and shows every card again.
+  void clear() => _board?._clearSearch();
+
+  /// Gives the field the keyboard with its text selected — Ctrl+F.
+  void focus() => _board?._focusSearch();
+
+  /// The board's own key handling, for the keys the field lets through.
+  KeyEventResult handleKey(FocusNode node, KeyEvent event) =>
+      _board?._onKey(node, event) ?? KeyEventResult.ignored;
+
+  void dispose() {
+    text.dispose();
+    focusNode.dispose();
+    _matches.dispose();
+  }
+}
+
+/// How the board says how many cards a search left showing.
+String describeTodoMatches(int count) => switch (count) {
+  0 => 'No matches',
+  1 => '1 match',
+  _ => '$count matches',
+};
+
 /// What the editor was opened for: an existing item, or a new one in a column.
 @immutable
 class _EditRequest {
@@ -137,9 +183,15 @@ class TodoBoard extends StatefulWidget {
     this.onOpenLink,
     this.copy,
     this.title,
+    this.searchController,
   });
 
   final ValueNotifier<bool> closingNotifier;
+
+  /// The search, where the embedding draws its field (see
+  /// [TodoSearchController]); the board then has no search row of its own.
+  /// Null draws the field on the board, or in the header [title] names.
+  final TodoSearchController? searchController;
 
   /// The window's title, where the board is a window of its own (Moonkan):
   /// drawn in the header every Moonswing app has, with the board's search at
@@ -202,7 +254,16 @@ class _TodoBoardState extends State<TodoBoard> {
     widget.closingNotifier.addListener(_onClosing);
     _view.addListener(_onView);
     _sidebarCollapsed.addListener(_onSidebarCollapsed);
+    widget.searchController?._board = this;
+    _search.addListener(_onSearch);
     if (widget.active) _focusSearchSoon();
+  }
+
+  /// Keeps [TodoSearchController.matches] to what the search left showing.
+  void _onSearch() {
+    widget.searchController?._matches.value = _search.active
+        ? _search.matches?.length ?? 0
+        : null;
   }
 
   @override
@@ -273,9 +334,13 @@ class _TodoBoardState extends State<TodoBoard> {
     skipTraversal: true,
   );
 
-  /// The search field's, owned here so the key handler can read and clear it.
-  final TextEditingController _searchText = TextEditingController();
-  final FocusNode _searchFocus = FocusNode(debugLabel: 'todo search');
+  /// The search field's, owned here so the key handler can read and clear it
+  /// — or the embedding's, where it draws the field.
+  late final TextEditingController _searchText =
+      widget.searchController?.text ?? TextEditingController();
+  late final FocusNode _searchFocus =
+      widget.searchController?.focusNode ??
+      FocusNode(debugLabel: 'todo search');
   late final TodoBoardSearch _search = TodoBoardSearch(_store);
 
   /// What the board rebuilds on. Merged once, here: a merge built in `build`
@@ -318,6 +383,7 @@ class _TodoBoardState extends State<TodoBoard> {
       folds: _folds,
       searchField: _buildSearchField(context),
       title: widget.title,
+      searchRow: widget.title == null && widget.searchController == null,
       editing: _editing,
       onEditorDone: _closeEditor,
       opened: _opened,
@@ -414,14 +480,16 @@ class _TodoBoardState extends State<TodoBoard> {
       controller: _searchText,
       focusNode: _searchFocus,
       hint: 'Search todos',
-      onChanged: (value) {
-        _search.query = value;
-        // In a window's header the field is there on every page; what it
-        // searches is the board.
-        if (_view.value != TodoView.board) _view.value = TodoView.board;
-      },
+      onChanged: _onSearchChanged,
     ),
   );
+
+  void _onSearchChanged(String value) {
+    _search.query = value;
+    // In a header the field is there on every page; what it searches is the
+    // board.
+    if (_view.value != TodoView.board) _view.value = TodoView.board;
+  }
 
   void _clearSearch() {
     _searchText.clear();
@@ -483,8 +551,14 @@ class _TodoBoardState extends State<TodoBoard> {
   void dispose() {
     widget.closingNotifier.removeListener(_onClosing);
     _focusNode.dispose();
-    _searchFocus.dispose();
-    _searchText.dispose();
+    final controller = widget.searchController;
+    if (controller == null) {
+      _searchFocus.dispose();
+      _searchText.dispose();
+    } else if (controller._board == this) {
+      controller._board = null;
+    }
+    _search.removeListener(_onSearch);
     _folds.dispose();
     _search.dispose();
     _editing.dispose();
@@ -536,6 +610,7 @@ class _TodoPanel extends StatelessWidget {
     required this.folds,
     required this.searchField,
     required this.title,
+    required this.searchRow,
     required this.editing,
     required this.onEditorDone,
     required this.opened,
@@ -576,6 +651,10 @@ class _TodoPanel extends StatelessWidget {
   /// [TodoBoard.title]: where there is one, the search is in the window's
   /// header rather than heading the board.
   final String? title;
+
+  /// Whether the search heads the board: neither in the window's header nor
+  /// in the embedding's (see [TodoBoard.searchController]).
+  final bool searchRow;
   final ValueNotifier<_EditRequest?> editing;
   final VoidCallback onEditorDone;
   final ValueListenable<String?> opened;
@@ -730,7 +809,7 @@ class _TodoPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (title == null) ...[
+        if (searchRow) ...[
           _Header(search: search, searchField: searchField),
           Container(height: 1, color: theme.divider),
         ],
@@ -903,19 +982,13 @@ class _MatchCount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-    _describeMatches(search.matches?.length ?? 0),
+    describeTodoMatches(search.matches?.length ?? 0),
     style: TextStyle(
       fontSize: MoonswingFontSizes.secondary,
       color: MoonswingStyle.of(context).popupForeground.withValues(alpha: 0.6),
     ),
   );
 }
-
-String _describeMatches(int count) => switch (count) {
-  0 => 'No matches',
-  1 => '1 match',
-  _ => '$count matches',
-};
 
 /// One column: its heading, its add button, and its cards — and the drop
 /// target for the space below the last card.
