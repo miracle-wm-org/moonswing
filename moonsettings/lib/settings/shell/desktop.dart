@@ -11,7 +11,7 @@ import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing_core/launcher/app_index.dart';
 import 'package:moonswing_core/news/news_config.dart';
 import 'package:moonswing_core/news/news_source.dart';
-import 'package:moonsettings/file_picker/file_picker.dart';
+import 'package:moonfile/picker.dart';
 import 'package:moonsettings/settings/controls.dart';
 import 'package:moonsettings/settings/settings_catalog.dart';
 import 'package:moonswing_core/shared_scopes.dart';

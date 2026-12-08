@@ -1,25 +1,17 @@
-// How the monitor spells its figures — shared with the shell's bar module and
-// its file picker, which borrow the byte formatter.
+// How the monitor spells its figures — shared with the shell's bar module.
+// The byte formatter is every app's (`package:moonswing_host/format.dart`,
+// which the file manager's size column uses too) and is re-exported here for
+// the sources (`df`, `/proc/net/dev`) that report bytes rather than KiB.
+
+import 'package:moonswing_host/format.dart';
+
+export 'package:moonswing_host/format.dart' show formatBytes;
 
 /// Formats a KiB count the way `/proc` hands them to us.
 String formatBytesKb(int kb) {
   if (kb >= 1024 * 1024) return '${(kb / 1024 / 1024).toStringAsFixed(1)}G';
   if (kb >= 1024) return '${(kb / 1024).toStringAsFixed(1)}M';
   return '${kb}K';
-}
-
-/// Formats a byte count, for the sources (`df`, `/proc/net/dev`) that report
-/// bytes rather than KiB.
-String formatBytes(int bytes) {
-  const units = ['B', 'K', 'M', 'G', 'T'];
-  var value = bytes.toDouble();
-  var unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit++;
-  }
-  final digits = unit == 0 || value >= 100 ? 0 : 1;
-  return '${value.toStringAsFixed(digits)}${units[unit]}';
 }
 
 /// Formats a transfer rate.

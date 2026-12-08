@@ -34,7 +34,7 @@ import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing_core/theme/tokens.dart';
-import 'package:moonsettings/file_picker/file_picker.dart';
+import 'package:moonfile/picker.dart';
 import 'package:moonsettings/settings/controls.dart';
 import 'package:moonsettings/settings/settings_catalog.dart';
 import 'package:moonsettings/settings/settings_highlight.dart';

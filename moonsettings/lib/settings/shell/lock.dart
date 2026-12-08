@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 
 import 'package:moonswing_core/config_store.dart';
-import 'package:moonsettings/file_picker/file_picker.dart';
+import 'package:moonfile/picker.dart';
 import 'package:moonsettings/settings/controls.dart';
 import 'package:moonsettings/settings/settings_catalog.dart';
 import 'package:moonswing_core/shared_scopes.dart';

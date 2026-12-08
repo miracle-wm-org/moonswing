@@ -71,6 +71,12 @@ FontGlyph? materialGlyph(ShellGlyph glyph, IconPack style) => switch (glyph) {
     Symbols.content_copy_rounded,
     Symbols.content_copy_sharp,
   ),
+  ShellGlyph.cut => _m(
+    style,
+    Symbols.content_cut,
+    Symbols.content_cut_rounded,
+    Symbols.content_cut_sharp,
+  ),
   ShellGlyph.duplicate => _filled(
     style,
     Symbols.content_copy,
@@ -639,6 +645,12 @@ FontGlyph? materialGlyph(ShellGlyph glyph, IconPack style) => switch (glyph) {
     Symbols.folder_open,
     Symbols.folder_open_rounded,
     Symbols.folder_open_sharp,
+  ),
+  ShellGlyph.home => _m(
+    style,
+    Symbols.home,
+    Symbols.home_rounded,
+    Symbols.home_sharp,
   ),
   ShellGlyph.clipboard => _m(
     style,

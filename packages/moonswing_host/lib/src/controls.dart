@@ -128,12 +128,17 @@ class MoonswingIconButton extends StatelessWidget {
     required this.icon,
     required this.onTap,
     this.enabled = true,
+    this.active = false,
     this.tooltip,
   });
 
   final MoonswingGlyph icon;
   final VoidCallback onTap;
   final bool enabled;
+
+  /// Drawn in the accent whether or not the pointer is on it: a toggle that
+  /// is on, or the one of a pair that is chosen.
+  final bool active;
   final String? tooltip;
 
   @override

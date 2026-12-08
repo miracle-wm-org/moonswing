@@ -7,7 +7,7 @@ import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing_core/loading_indicator.dart';
-import 'package:moonsettings/file_picker/file_picker.dart';
+import 'package:moonfile/picker.dart';
 import 'package:moonsettings/settings/controls.dart';
 import 'package:moonsettings/settings/settings_catalog.dart';
 import 'package:moonswing_core/hover_region.dart';

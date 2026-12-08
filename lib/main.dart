@@ -25,8 +25,9 @@ import 'package:moonswing/desktop/desktop_surface.dart';
 import 'package:moonswing/desktop_cursor.dart';
 import 'package:moonswing/display_provider.dart';
 import 'package:moonswing/docked_panel.dart';
-import 'package:moonsettings/file_picker/file_picker.dart';
-import 'package:moonsettings/file_picker/file_picker_controller.dart';
+import 'package:moonfile/picker.dart';
+import 'package:moonswing/file_chooser/file_chooser_service.dart';
+import 'package:moonswing/file_picker_controller.dart';
 import 'package:moonsettings/settings/settings_route.dart';
 import 'package:moonswing_core/config.dart';
 import 'package:moonswing/control/live_shell_control.dart';
@@ -426,6 +427,11 @@ void _startShellServices({
   } else {
     services.skip(ShellService.inputCapture);
   }
+
+  // Serves the FileChooser portal on that name too, so an application asking
+  // the desktop for a file is shown Moonfile. Whether one is routed here is
+  // portals.conf's to say, so this has no switch of its own.
+  services.run(ShellService.fileChooser, startFileChooserService);
 
   // Registers the shell as this session's polkit authentication agent, so a
   // privileged operation gets a prompt instead of a flat `AccessDenied`. A

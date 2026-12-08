@@ -1,0 +1,27 @@
+name: moonfile
+description: "Moonfile: the file manager — browse, open, rename, move, copy and trash — a standalone app, the file chooser other apps open, and the package the shell and Moonsettings embed their picker from."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  # The shell's floor, which this shares a Flutter with.
+  sdk: ^3.11.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # How the browser reaches whatever it runs in — the shell's theme and
+  # controls when embedded, the standalone host here.
+  moonswing_host:
+    path: ../packages/moonswing_host
+  # libc's chmod and getuid, which dart:io has no word for: a copy keeps its
+  # source's permissions, and a volume's trash is named for the user.
+  ffi: ^2.1.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: false

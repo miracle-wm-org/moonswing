@@ -40,6 +40,12 @@ dependencies:
   # tab does the dashboard.
   moonmonitor:
     path: moonmonitor
+  # The file manager, whose browser is the chooser the shell's own surfaces
+  # ask for a file with (`package:moonfile/picker.dart`) and which is also the
+  # standalone Moonfile app — started with `--pick`, what the FileChooser
+  # portal answers every other application with.
+  moonfile:
+    path: moonfile
   # Every setting — the overview's Settings tab, its pages, controls,
   # catalogue and search — which is also the standalone Moonsettings app. The
   # tab embeds it as the Kanban tab does the board, and the shell's own

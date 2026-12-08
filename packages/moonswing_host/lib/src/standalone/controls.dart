@@ -441,9 +441,11 @@ class StandaloneIconButton extends StatelessWidget {
           child: MoonswingIcon(
             spec.icon,
             size: 12,
-            color: theme.popupForeground.withValues(
-              alpha: hovered && spec.enabled ? 0.95 : 0.7,
-            ),
+            color: spec.active
+                ? theme.accentText
+                : theme.popupForeground.withValues(
+                    alpha: hovered && spec.enabled ? 0.95 : 0.7,
+                  ),
           ),
         ),
       ),

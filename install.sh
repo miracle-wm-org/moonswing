@@ -263,6 +263,9 @@ $SUDO snap alias moonswing.moonmonitor moonmonitor >/dev/null 2>&1 ||
 # Moonsettings, every setting as an app of its own, likewise.
 $SUDO snap alias moonswing.moonsettings moonsettings >/dev/null 2>&1 ||
     warn "could not alias moonsettings; run it as moonswing.moonsettings."
+# Moonfile, the file manager and file chooser, likewise.
+$SUDO snap alias moonswing.moonfile moonfile >/dev/null 2>&1 ||
+    warn "could not alias moonfile; run it as moonswing.moonfile."
 
 if [ "$MIRACLE_AUTOSTART" = 1 ]; then
     add_miracle_autostart
@@ -300,7 +303,8 @@ Screen sharing and the lock screen work out of the box. The todo board is
 also an app of its own, Moonkan — in your launcher, or run `moonkan` — and so
 are the code dashboard, Moonlab (`moonlab`), which shares the shell's GitHub
 and GitLab accounts, the system monitor, Moonmonitor (`moonmonitor`), and the
-settings, Moonsettings (`moonsettings`).
+settings, Moonsettings (`moonsettings`). Moonfile (`moonfile`) is the file
+manager, and the file chooser other applications are shown.
 
 To remove:
 

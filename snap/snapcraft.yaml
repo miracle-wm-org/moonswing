@@ -31,6 +31,10 @@ description: |
   its own icon). It edits the same files the shell's Settings tab does, and a
   change made in either is live in the other.
 
+  Moonfile, the file manager, comes with it as `moonswing.moonfile` (with a
+  launcher entry and its own icon). It is also the file chooser: the shell's
+  own, and the one an application asking the desktop for a file is shown.
+
   One thing a snap cannot install for you: the PAM service file.
   `/etc/pam.d/moonswing` needs root, so the lock screen falls back to the
   system `login` service — it still authenticates.
@@ -127,6 +131,17 @@ apps:
     environment:
       LD_LIBRARY_PATH: $SNAP/moonsettings/lib:$SNAP/usr/lib/x86_64-linux-gnu:$SNAP/usr/lib/x86_64-linux-gnu/blas:$SNAP/usr/lib/x86_64-linux-gnu/lapack:$SNAP/usr/lib/x86_64-linux-gnu/pulseaudio:$LD_LIBRARY_PATH
 
+  # `moonswing.moonfile`: the file manager (moonfile/), and with `--pick` the
+  # file chooser. Its bundle is in moonfile/ for Moonkan's reason. No
+  # `environment:` here, alone among the apps: the shell starts this one
+  # itself, for the FileChooser portal (lib/file_chooser/), by running
+  # bin/moonfile directly — which snapd's per-app environment never reaches. So
+  # its loader path is set where both ways in pass through, in
+  # snap/local/moonfile-wrapper.
+  moonfile:
+    command: bin/moonfile
+    desktop: share/applications/moonfile.desktop
+
 parts:
   moonswing:
     plugin: flutter
@@ -171,6 +186,10 @@ parts:
              "${CRAFT_PART_SRC}/moonsettings/.dart_tool" \
              "${CRAFT_PART_SRC}/moonsettings/linux/flutter/ephemeral" \
              "${CRAFT_PART_SRC}/moonsettings/.flutter-plugins-dependencies" \
+             "${CRAFT_PART_SRC}/moonfile/build" \
+             "${CRAFT_PART_SRC}/moonfile/.dart_tool" \
+             "${CRAFT_PART_SRC}/moonfile/linux/flutter/ephemeral" \
+             "${CRAFT_PART_SRC}/moonfile/.flutter-plugins-dependencies" \
              "${CRAFT_PART_SRC}/packages/caldav/.dart_tool" \
              "${CRAFT_PART_SRC}/packages/moonswing_accounts/.dart_tool" \
              "${CRAFT_PART_SRC}/packages/moonswing_core/.dart_tool" \
@@ -200,6 +219,10 @@ parts:
              "${CRAFT_PART_BUILD}/moonsettings/.dart_tool" \
              "${CRAFT_PART_BUILD}/moonsettings/linux/flutter/ephemeral" \
              "${CRAFT_PART_BUILD}/moonsettings/.flutter-plugins-dependencies" \
+             "${CRAFT_PART_BUILD}/moonfile/build" \
+             "${CRAFT_PART_BUILD}/moonfile/.dart_tool" \
+             "${CRAFT_PART_BUILD}/moonfile/linux/flutter/ephemeral" \
+             "${CRAFT_PART_BUILD}/moonfile/.flutter-plugins-dependencies" \
              "${CRAFT_PART_BUILD}/packages/caldav/.dart_tool" \
              "${CRAFT_PART_BUILD}/packages/moonswing_accounts/.dart_tool" \
              "${CRAFT_PART_BUILD}/packages/moonswing_core/.dart_tool" \
@@ -273,6 +296,16 @@ parts:
       install -D -m 644 \
         "${CRAFT_PART_BUILD}/moonsettings/linux/icons/org.moonswing.Moonsettings.svg" \
         "${CRAFT_PART_INSTALL}/share/icons/hicolor/scalable/apps/org.moonswing.Moonsettings.svg"
+      # Moonfile (the `moonfile` app below), the same way and into moonfile/,
+      # with its icon beside Moonlab's.
+      (cd "${CRAFT_PART_BUILD}/moonfile" && flutter pub get && \
+        flutter build linux --release)
+      mkdir -p "${CRAFT_PART_INSTALL}/moonfile"
+      cp -r "${CRAFT_PART_BUILD}/moonfile/build/linux/x64/release/bundle/." \
+        "${CRAFT_PART_INSTALL}/moonfile/"
+      install -D -m 644 \
+        "${CRAFT_PART_BUILD}/moonfile/linux/icons/org.moonswing.Moonfile.svg" \
+        "${CRAFT_PART_INSTALL}/share/icons/hicolor/scalable/apps/org.moonswing.Moonfile.svg"
     build-packages:
       - libgtk-3-dev
       - libgtk-layer-shell-dev
@@ -402,7 +435,8 @@ parts:
     prime:
       - usr/lib/*/libeis.so*
 
-  # The portal backend files (ScreenCast and InputCapture). They are *staged*, not installed:
+  # The portal backend files (ScreenCast, InputCapture and FileChooser). They
+  # are *staged*, not installed:
   # xdg-desktop-portal reads them from a search path a snap cannot write at
   # build time, so they are copied out at run time instead — machine-wide by
   # snap/hooks/install (via bin/moonswing-portal-setup below) and per-user
@@ -429,12 +463,14 @@ parts:
       moonlab-wrapper: bin/moonlab
       moonmonitor-wrapper: bin/moonmonitor
       moonsettings-wrapper: bin/moonsettings
+      moonfile-wrapper: bin/moonfile
       pixbuf-env: bin/moonswing-pixbuf-env
       portal-setup: bin/moonswing-portal-setup
       moonkan.desktop: share/applications/moonkan.desktop
       moonlab.desktop: share/applications/moonlab.desktop
       moonmonitor.desktop: share/applications/moonmonitor.desktop
       moonsettings.desktop: share/applications/moonsettings.desktop
+      moonfile.desktop: share/applications/moonfile.desktop
 
   # Resolved by shippedDataFile() in lib/config.dart, which looks under
   # /snap/<name>/current — not $SNAP, whose revisioned path would go dead in the

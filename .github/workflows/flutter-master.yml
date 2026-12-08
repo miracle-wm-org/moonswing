@@ -105,8 +105,9 @@ jobs:
         run: flutter --version
 
       # The shell, the standalone todo board (`moonkan`), code dashboard
-      # (`moonlab`), system monitor (`moonmonitor`) and settings
-      # (`moonsettings`), all of which the shell also embeds, and the packages
+      # (`moonlab`), system monitor (`moonmonitor`), settings (`moonsettings`)
+      # and file manager (`moonfile`, whose chooser the shell and the settings
+      # show), all of which the shell also embeds, and the packages
       # they share — CalDAV, the accounts, the shell's model layer, and the host
       # interface a client is drawn through — each resolved so its own analysis
       # and tests can run.
@@ -117,6 +118,7 @@ jobs:
           (cd moonlab && flutter pub get)
           (cd moonmonitor && flutter pub get)
           (cd moonsettings && flutter pub get)
+          (cd moonfile && flutter pub get)
           (cd packages/caldav && dart pub get)
           (cd packages/moonswing_accounts && flutter pub get)
           (cd packages/moonswing_core && flutter pub get)
@@ -141,6 +143,7 @@ jobs:
           (cd moonlab && flutter test)
           (cd moonmonitor && flutter test)
           (cd moonsettings && flutter test)
+          (cd moonfile && flutter test)
           (cd packages/caldav && dart test)
           (cd packages/moonswing_accounts && flutter test)
           (cd packages/moonswing_host && flutter test)
@@ -152,3 +155,4 @@ jobs:
           (cd moonlab && flutter build linux --release)
           (cd moonmonitor && flutter build linux --release)
           (cd moonsettings && flutter build linux --release)
+          (cd moonfile && flutter build linux --release)

@@ -29,6 +29,11 @@ MONBUNDLE := moonmonitor/build/linux/x64/release/bundle
 SETDIR  := $(PREFIX)/lib/moonsettings
 SETBUNDLE := moonsettings/build/linux/x64/release/bundle
 
+# Moonfile, the file manager (moonfile/) — and the file chooser the shell, the
+# settings and every application asking the desktop for a file are shown.
+FILEDIR := $(PREFIX)/lib/moonfile
+FILEBUNDLE := moonfile/build/linux/x64/release/bundle
+
 PAMDIR  ?= /etc/pam.d
 
 # The portal backend is discovered through XDG_DATA_HOME / XDG_CONFIG_HOME,
@@ -39,11 +44,12 @@ XDG_CONFIG_HOME ?= $(HOME)/.config
 PORTALDIR    := $(XDG_DATA_HOME)/xdg-desktop-portal/portals
 PORTALCONFDIR := $(XDG_CONFIG_HOME)/xdg-desktop-portal
 
-.PHONY: all build build-mcp build-moonkan build-moonlab build-moonmonitor \
-	build-moonsettings install install-moonkan install-moonlab \
-	install-moonmonitor install-moonsettings install-pam install-portal \
-	uninstall uninstall-moonkan uninstall-moonlab uninstall-moonmonitor \
-	uninstall-moonsettings uninstall-pam uninstall-portal clean
+.PHONY: all build build-mcp build-moonfile build-moonkan build-moonlab \
+	build-moonmonitor build-moonsettings install install-moonfile \
+	install-moonkan install-moonlab install-moonmonitor install-moonsettings \
+	install-pam install-portal uninstall uninstall-moonfile uninstall-moonkan \
+	uninstall-moonlab uninstall-moonmonitor uninstall-moonsettings \
+	uninstall-pam uninstall-portal clean
 
 all: build
 
@@ -68,8 +74,11 @@ build-moonmonitor:
 build-moonsettings:
 	cd moonsettings && flutter build linux --release
 
+build-moonfile:
+	cd moonfile && flutter build linux --release
+
 install: build build-mcp install-portal install-moonkan install-moonlab \
-		install-moonmonitor install-moonsettings
+		install-moonmonitor install-moonsettings install-moonfile
 	install -d $(BINDIR) $(APPDIR) $(DATADIR)
 	install -m 755 $(BUNDLE)/moonswing $(APPDIR)/moonswing
 	cp -r $(BUNDLE)/lib/. $(APPDIR)/lib/
@@ -139,6 +148,21 @@ install-moonsettings: build-moonsettings
 	install -m 644 moonsettings/linux/icons/org.moonswing.Moonsettings.svg \
 		$(ICONDIR)/org.moonswing.Moonsettings.svg
 
+# The file manager, its desktop entry, and its icon. Beside the shell's bundle
+# on purpose: that is where the shell's file chooser portal looks for it
+# (lib/file_chooser/moonfile_launcher.dart) before it tries PATH.
+install-moonfile: build-moonfile
+	install -d $(BINDIR) $(FILEDIR) $(APPSDIR) $(ICONDIR)
+	install -m 755 $(FILEBUNDLE)/moonfile $(FILEDIR)/moonfile
+	cp -r $(FILEBUNDLE)/lib/. $(FILEDIR)/lib/
+	cp -r $(FILEBUNDLE)/data/. $(FILEDIR)/data/
+	@printf '#!/bin/sh\nexec "$(FILEDIR)/moonfile" "$$@"\n' > $(BINDIR)/moonfile
+	chmod 755 $(BINDIR)/moonfile
+	sed 's|@BINDIR@|$(BINDIR)|' moonfile/linux/org.moonswing.Moonfile.desktop.in \
+		> $(APPSDIR)/org.moonswing.Moonfile.desktop
+	install -m 644 moonfile/linux/icons/org.moonswing.Moonfile.svg \
+		$(ICONDIR)/org.moonswing.Moonfile.svg
+
 # Separate target because it writes outside PREFIX and needs root. Without it
 # the lock screen still works, falling back to the `login` PAM service.
 install-pam:
@@ -146,18 +170,19 @@ install-pam:
 	install -m 644 pam/moonswing $(PAMDIR)/moonswing
 	@echo "Installed PAM service to $(PAMDIR)/moonswing."
 
-# Registers the shell as the ScreenCast and InputCapture portal backend. No
-# D-Bus activation file: the shell owns the name from session start, and screen
-# or input sharing should not be able to start the shell.
+# Registers the shell as the ScreenCast, InputCapture and FileChooser portal
+# backend. No D-Bus activation file: the shell owns the name from session
+# start, and screen or input sharing should not be able to start the shell.
 install-portal:
 	install -d $(PORTALDIR) $(PORTALCONFDIR)
 	install -m 644 portal/moonswing.portal $(PORTALDIR)/moonswing.portal
 	@if [ -f $(PORTALCONFDIR)/mir-portals.conf ]; then \
 		echo "Kept existing $(PORTALCONFDIR)/mir-portals.conf — to use the"; \
-		echo "shell's screen-share picker and input capture it needs:"; \
+		echo "shell's screen-share picker, input capture and file chooser it needs:"; \
 		echo "  [preferred]"; \
 		echo "  org.freedesktop.impl.portal.ScreenCast=moonswing"; \
 		echo "  org.freedesktop.impl.portal.InputCapture=moonswing"; \
+		echo "  org.freedesktop.impl.portal.FileChooser=moonswing"; \
 	else \
 		install -m 644 portal/moonswing-portals.conf \
 			$(PORTALCONFDIR)/mir-portals.conf; \
@@ -166,7 +191,7 @@ install-portal:
 	@echo "Run 'systemctl --user restart xdg-desktop-portal' to pick this up."
 
 uninstall: uninstall-portal uninstall-moonkan uninstall-moonlab \
-		uninstall-moonmonitor uninstall-moonsettings
+		uninstall-moonmonitor uninstall-moonsettings uninstall-moonfile
 	rm -f $(BINDIR)/moonswing $(BINDIR)/moonswing-mcp
 	rm -rf $(APPDIR) $(DATADIR)
 
@@ -190,6 +215,11 @@ uninstall-moonsettings:
 		$(ICONDIR)/org.moonswing.Moonsettings.svg
 	rm -rf $(SETDIR)
 
+uninstall-moonfile:
+	rm -f $(BINDIR)/moonfile $(APPSDIR)/org.moonswing.Moonfile.desktop \
+		$(ICONDIR)/org.moonswing.Moonfile.svg
+	rm -rf $(FILEDIR)
+
 uninstall-pam:
 	rm -f $(PAMDIR)/moonswing
 
@@ -203,3 +233,4 @@ clean:
 	cd moonlab && flutter clean
 	cd moonmonitor && flutter clean
 	cd moonsettings && flutter clean
+	cd moonfile && flutter clean

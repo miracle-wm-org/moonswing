@@ -110,6 +110,9 @@ class ShellMoonswingHost extends MoonswingHost {
         icon: kShellGlyphOf[spec.icon]!,
         onTap: spec.onTap,
         enabled: spec.enabled,
+        // On stays accented off the pointer too, as the settings pages' own
+        // toggles do.
+        color: spec.active ? ThemeScope.of(context).accentText : null,
         tooltip: spec.tooltip,
       );
 

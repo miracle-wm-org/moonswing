@@ -22,9 +22,13 @@ dependencies:
   # `[code]`, edited under Shell › Code Dashboard, and `[modules.github]`.
   moonlab:
     path: ../moonlab
-  # `[modules.system_monitor]`'s defaults, and the file picker's byte sizes.
+  # `[modules.system_monitor]`'s defaults.
   moonmonitor:
     path: ../moonmonitor
+  # The chooser every page that asks for a file floats: a wallpaper, a
+  # calendar file, a VPN profile.
+  moonfile:
+    path: ../moonfile
   # The CalDAV account's discovery, under Settings › Accounts.
   caldav:
     path: ../packages/caldav

@@ -12,8 +12,8 @@ import 'package:moonswing_core/config.dart';
 
 /// The last path segment of [path], tolerant of a trailing slash.
 ///
-/// Deliberately not `basenameOf` from `overlay/file_picker.dart`: that lives in
-/// a Flutter file, and importing it would drag widgets into this layer.
+/// Deliberately not Moonfile's `basenameOf`: this package is below every
+/// app, and may import none of them.
 String desktopBasename(String path) {
   var trimmed = path;
   while (trimmed.length > 1 && trimmed.endsWith('/')) {

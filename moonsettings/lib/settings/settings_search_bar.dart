@@ -189,7 +189,7 @@ class _SettingsSearchBarState extends State<SettingsSearchBar> {
       case LogicalKeyboardKey.escape:
         // Only an Escape with something to end is taken. With the field
         // already empty it goes on up to the overlay's own handler and closes
-        // the panel, which is `file_picker.dart`'s rule for the same key.
+        // the panel, which is the file browser's rule for the same key.
         if (_controller.text.isEmpty) return KeyEventResult.ignored;
         _clear();
         return KeyEventResult.handled;

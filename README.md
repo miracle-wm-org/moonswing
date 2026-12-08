@@ -220,6 +220,22 @@ make install-moonsettings
 Name a page to open it there: `moonsettings audio`, `moonsettings shell Wallpaper`. See
 [the website](https://miracle-wm-org.github.io/moonswing/start/moonsettings/) for more.
 
+## Moonfile, the file manager
+
+[`moonfile/`](moonfile/) is the file manager: browse folders, open a file with its default
+application, copy, move, rename, trash and restore. It is also the file chooser — the one the
+shell and Moonsettings open, and, through the shell's FileChooser portal backend, the one any
+application asking the desktop for a file is shown. `moonfile --pick` is the same chooser for
+a script. The snap includes it (`moonfile`, or `moonswing.moonfile`); from source,
+`make install` installs it beside the shell, or on its own:
+
+```sh
+make install-moonfile
+```
+
+See [the website](https://miracle-wm-org.github.io/moonswing/start/moonfile/) for its keys and
+options.
+
 ## Running in development
 
 ```sh

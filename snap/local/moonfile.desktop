@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Moonfile
+GenericName=File manager
+Comment=Browse, open, move, copy and rename files
+Exec=moonswing.moonfile %U
+Icon=${SNAP}/share/icons/hicolor/scalable/apps/org.moonswing.Moonfile.svg
+Categories=System;FileTools;FileManager;
+Keywords=files;folders;file manager;explorer;browse;trash;
+MimeType=inode/directory;
+StartupWMClass=org.moonswing.Moonfile
+Terminal=false
