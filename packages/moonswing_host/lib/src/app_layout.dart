@@ -47,12 +47,21 @@ const EdgeInsets kMoonswingAppHeaderPadding = EdgeInsets.fromLTRB(
   12,
 );
 
+/// How much of the foreground an app window's header is washed with, over the
+/// window's own fill — twice a section card's, so the header is the heaviest
+/// surface in the window on a dark palette and a light one alike.
+const double kMoonswingAppHeaderWash = 0.07;
+
+/// The thickness of the rule under an app window's header.
+const double kMoonswingAppHeaderRule = 1;
+
 /// An app's window: [header] across the top (none where the embedding has
 /// one of its own — the shell's overview), and under it [sidebar] beside
 /// [body], with a hairline between.
 ///
-/// No rule under the header: the sidebar's divider and the page's own
-/// sections set the chrome apart.
+/// The header sets itself apart from what is under it ([MoonswingAppHeader]:
+/// a band of its own fill, closed by a rule), so nothing here draws a line
+/// between them.
 ///
 /// Given [minBodyWidth], a [MoonswingSidebar] in [sidebar] is held folded,
 /// its fold button inert, while opening it would leave the page narrower than
@@ -112,6 +121,13 @@ class MoonswingAppScaffold extends StatelessWidget {
 
 /// An app window's header: its [title], and [trailing] at the far end — the
 /// app's search, where it has one.
+///
+/// It is a band of its own: washed with the foreground
+/// ([kMoonswingAppHeaderWash]) and closed by a rule in the theme's divider,
+/// so the window's chrome never reads as the first row of the page under it.
+/// A wash rather than a palette key, because no theme key is a second surface
+/// on every palette — `control_surface` is a white field on one and a dark
+/// tint on another. The rule is part of the header's own height.
 class MoonswingAppHeader extends StatelessWidget {
   const MoonswingAppHeader({super.key, required this.title, this.trailing});
 
@@ -122,7 +138,18 @@ class MoonswingAppHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = MoonswingStyle.of(context);
     final trailing = this.trailing;
-    return Padding(
+    // A `Container`, which insets its child by the border: the rule is under
+    // the padding, never painted across it.
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.popupForeground.withValues(alpha: kMoonswingAppHeaderWash),
+        border: Border(
+          bottom: BorderSide(
+            color: theme.divider,
+            width: kMoonswingAppHeaderRule,
+          ),
+        ),
+      ),
       padding: kMoonswingAppHeaderPadding,
       child: Row(
         children: [

@@ -107,6 +107,57 @@ void main() {
     expect(find.text('Collapse'), findsNothing);
   });
 
+  testWidgets('the header is a band of its own, closed by a rule, across the '
+      'whole window', (tester) async {
+    await pump(tester);
+    final style = MoonswingSettings.defaults.style;
+    final header = find.byType(MoonswingAppHeader);
+    final band =
+        tester
+                .widget<DecoratedBox>(
+                  find
+                      .descendant(
+                        of: header,
+                        matching: find.byType(DecoratedBox),
+                      )
+                      .first,
+                )
+                .decoration
+            as BoxDecoration;
+    // Its own fill over the window's, so it is not the page's first row…
+    expect(
+      band.color,
+      style.popupForeground.withValues(alpha: kMoonswingAppHeaderWash),
+    );
+    expect(band.color, isNot(style.popupBackground));
+    // …and a rule under it, and under it alone.
+    final border = band.border! as Border;
+    expect(
+      border.bottom,
+      BorderSide(color: style.divider, width: kMoonswingAppHeaderRule),
+    );
+    expect(border.top, BorderSide.none);
+
+    // The band runs edge to edge, and the sidebar and the page start where
+    // its rule ends.
+    final rect = tester.getRect(header);
+    expect(rect.left, 0);
+    expect(rect.right, 1400);
+    expect(
+      tester.getRect(find.byType(MoonswingSidebar<String>)).top,
+      rect.bottom,
+    );
+    // The rule is part of the header's height, under its padding.
+    final row = tester.getRect(
+      find.descendant(of: header, matching: find.byType(Row)).first,
+    );
+    expect(
+      row.bottom,
+      rect.bottom - kMoonswingAppHeaderPadding.bottom - kMoonswingAppHeaderRule,
+    );
+    expect(row.top, rect.top + kMoonswingAppHeaderPadding.top);
+  });
+
   testWidgets('a row given a reason is inert, and the reason is its tooltip', (
     tester,
   ) async {
