@@ -89,29 +89,38 @@ class _BrowserPickerFooterState extends State<BrowserPickerFooter> {
                 // A button that floats a menu, not the host's dropdown: its
                 // list opens downwards, and this is the foot of the window.
                 Builder(
-                  builder: (context) => MoonswingActionButton(
-                    label: filter.label,
-                    icon: MoonswingGlyph.chevronUp,
-                    onTap: () {
-                      final box = context.findRenderObject();
-                      if (box is! RenderBox) return;
-                      widget.onFilterMenu(
-                        box.localToGlobal(
-                          Offset(0, -6 - 30.0 * request.filters.length),
-                        ),
-                      );
-                    },
+                  builder: (context) => _FooterButton(
+                    child: MoonswingActionButton(
+                      label: filter.label,
+                      icon: MoonswingGlyph.chevronUp,
+                      onTap: () {
+                        final box = context.findRenderObject();
+                        if (box is! RenderBox) return;
+                        widget.onFilterMenu(
+                          box.localToGlobal(
+                            Offset(0, -6 - 30.0 * request.filters.length),
+                          ),
+                        );
+                      },
+                    ),
                   ),
                 ),
               ],
               const SizedBox(width: 8),
-              MoonswingActionButton(label: 'Cancel', onTap: widget.onCancel),
+              _FooterButton(
+                child: MoonswingActionButton(
+                  label: 'Cancel',
+                  onTap: widget.onCancel,
+                ),
+              ),
               const SizedBox(width: 8),
-              MoonswingActionButton(
-                label: label,
-                primary: true,
-                enabled: enabled,
-                onTap: widget.onAccept,
+              _FooterButton(
+                child: MoonswingActionButton(
+                  label: label,
+                  primary: true,
+                  enabled: enabled,
+                  onTap: widget.onAccept,
+                ),
               ),
             ],
           );
@@ -120,3 +129,25 @@ class _BrowserPickerFooterState extends State<BrowserPickerFooter> {
     );
   }
 }
+
+/// The least a footer button is: a host's button is sized by its label, and a
+/// short one ("Select", "Cancel") beside a window's worth of browser reads as
+/// cramped — more so in a host whose button pads only above and below.
+class _FooterButton extends StatelessWidget {
+  const _FooterButton({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(
+      minWidth: kFooterButtonMinWidth,
+      minHeight: kFooterButtonMinHeight,
+    ),
+    child: child,
+  );
+}
+
+/// The footer buttons' least width and height.
+const double kFooterButtonMinWidth = 88;
+const double kFooterButtonMinHeight = 34;
