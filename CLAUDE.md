@@ -414,7 +414,7 @@ A directory marked † is `packages/moonswing_core/lib/` now, wholly; many other
 |---|---|
 | `modules/` | Bar modules — one file per `[modules.<key>]` strip |
 | `desktop/` | Desktop grid: layout maths, store, surface, icons, menus, `widgets/` |
-| `overlay/` | The overview (calendar, monitor, system info; the Settings tab is Moonsettings' `SettingsView`), the shell host's date picker |
+| `overlay/` | The overview (calendar, monitor; the Settings tab is Moonsettings' `SettingsView`), the shell host's date picker |
 | `miracle_config/`† | The compositor's own configuration: the store behind Moonsettings' `settings/miracle/`, the keysym key table, enum labels |
 | `theme/`† | `ThemeConfig`, `ThemeStore`, `ThemeProvider`, built-in themes, tokens, fonts |
 | `icons/`† | The interface icons: `ShellGlyph`, `ShellIcon`, the resolver, and one table per icon pack in `packs/` — the only place a font's icon constants are named |
