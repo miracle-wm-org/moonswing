@@ -69,6 +69,7 @@ enum MoonswingGlyph {
   logOut,
   magic,
   merge,
+  microchip,
   music,
   pin,
   pullRequest,

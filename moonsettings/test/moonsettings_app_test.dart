@@ -51,6 +51,7 @@ void main() {
       'Accounts',
       'Shell',
       'Window Manager',
+      'My Computer',
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }

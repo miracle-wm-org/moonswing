@@ -157,7 +157,6 @@ void main() {
     expect(kControlOverviewTabs, [
       OverviewTab.calendar,
       OverviewTab.system,
-      OverviewTab.systemInfo,
       OverviewTab.settings,
       OverviewTab.todo,
       OverviewTab.code,

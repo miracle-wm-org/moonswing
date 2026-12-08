@@ -35,6 +35,13 @@ void main() {
     );
   });
 
+  test('a page id may be spelled with a dash', () {
+    expect(
+      routeFromArguments(const ['my-computer']),
+      const SettingsRoute(category: 'my_computer'),
+    );
+  });
+
   test('an id that is no page opens the app anyway', () {
     expect(routeFromArguments(const ['bogus']), isNull);
   });

@@ -28,7 +28,6 @@ import 'package:moonswing/overlay/sticky_notes/floating_timer_layer.dart';
 import 'package:moonswing/overlay/sticky_notes/overview_actions.dart';
 import 'package:moonswing/overlay/sticky_notes/sticky_note_layer.dart';
 import 'package:moonmonitor/monitor/monitor_view.dart';
-import 'package:moonswing/overlay/system_info/system_info_tab.dart';
 import 'package:moonswing_core/hover_region.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing/segmented_tabs.dart';
@@ -156,11 +155,6 @@ const List<_OverlayTab> _tabs = [
     id: OverviewTab.system,
     label: 'Monitor',
     icon: ShellGlyph.microchip,
-  ),
-  _OverlayTab(
-    id: OverviewTab.systemInfo,
-    label: 'System Info',
-    icon: ShellGlyph.info,
   ),
   // The board and the cheat sheet used to be full-screen windows of their
   // own, opened by their bar buttons. They are tabs so that the overview is
@@ -731,13 +725,6 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
         return MoonswingHostScope(
           host: const ShellMoonswingHost(),
           child: MonitorView(active: active),
-        );
-      case OverviewTab.systemInfo:
-        // Its cards are the Monitor tab's (`package:moonmonitor`), drawn
-        // through the shell's host.
-        return const MoonswingHostScope(
-          host: ShellMoonswingHost(),
-          child: SystemInfoTab(),
         );
       case OverviewTab.settings:
         return _buildSettingsBody(theme);

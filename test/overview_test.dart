@@ -53,7 +53,6 @@ void main() {
     for (final tab in [
       OverviewTab.calendar,
       OverviewTab.system,
-      OverviewTab.systemInfo,
       OverviewTab.settings,
       OverviewTab.todo,
       OverviewTab.code,
