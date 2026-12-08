@@ -332,8 +332,12 @@ void main() {
   });
 
   test('every glyph has its own Font Awesome face', () {
+    // A face is a code point *in a font*: Font Awesome's regular and solid
+    // weights share code points, so `folder` and `folderFilled` are one code
+    // point in two families.
     final faces = {
-      for (final glyph in MoonswingGlyph.values) fontAwesomeOf(glyph).codePoint,
+      for (final glyph in MoonswingGlyph.values)
+        (fontAwesomeOf(glyph).codePoint, fontAwesomeOf(glyph).fontFamily),
     };
     expect(faces, hasLength(MoonswingGlyph.values.length));
   });
