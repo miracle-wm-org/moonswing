@@ -39,8 +39,9 @@ const GridSpan _max = (columns: 4, rows: 3);
 void main() {
   group('geometry', () {
     test('a span swallows the gutters it crosses', () {
+      // 4x3 cells exactly, so the centred grid still starts at the corner.
       final spaced = computeGridGeometry(
-        const Size(400, 300),
+        const Size(390, 290),
         const DesktopConfig(
           cellWidth: 90,
           cellHeight: 90,

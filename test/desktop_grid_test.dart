@@ -117,7 +117,8 @@ void main() {
       await pumpGrid(tester, store, panels: const {
         'top': PanelConfig(anchor: 'top', height: 40),
       });
-      expect(tester.getTopLeft(tileFor(fileA)), const Offset(0, 40));
+      // 260 high leaves two rows and 60 spare, half above them: 40 + 30.
+      expect(tester.getTopLeft(tileFor(fileA)), const Offset(0, 70));
     });
   });
 

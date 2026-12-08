@@ -1484,7 +1484,7 @@ row = 0
 | `cell_width`  | number  | `96`    | Cell width in logical pixels (minimum 32)    |
 | `cell_height` | number  | `96`    | Cell height (minimum 32)                     |
 | `spacing`     | number  | `12`    | Gap between cells (minimum 0)                |
-| `padding`     | number  | `24`    | Inset from the screen edges inside the panels (minimum 0) |
+| `padding`     | number  | `24`    | Least inset from the screen edges inside the panels; the grid is centred in what is left (minimum 0) |
 | `icon_size`   | number  | `48`    | Icon size within a cell (minimum 8)          |
 | `show_labels` | boolean | `true`  | Draw each icon's name                        |
 
