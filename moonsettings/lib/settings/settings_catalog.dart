@@ -1975,28 +1975,45 @@ abstract final class SettingsCatalog {
     'Calendar',
     'Google calendars',
     description:
-        "Which of each linked Google account's calendars the shell reads.",
-    tags: const ['google', 'calendar', 'calendars', 'events', 'shared'],
+        "Which of each linked Google account's calendars show on the "
+        'Calendar tab, and which put their meetings on the todo board.',
+    tags: const [
+      'google',
+      'calendar',
+      'calendars',
+      'events',
+      'shared',
+      'agenda',
+      'meetings',
+      'todo',
+      'kanban',
+      'board',
+      'sync',
+    ],
   );
 
-  static final googleShowInCalendar = shellField(
-    'google.show_in_calendar',
-    'Show events in the calendar',
-    section: 'Calendar',
+  // Calendars with no account behind them: a file exported from anywhere.
+  static final calendarFiles = _shellPane(
+    'Calendar',
+    'Calendar files',
     description:
-        'Draw your events on the Calendar tab, with Month, Week and Day '
-        'views; click one for its details and join link.',
-    tags: const ['google', 'events', 'agenda', 'meetings', 'week', 'day'],
-  );
-
-  static final googleTodoSync = shellField(
-    'google.todo_sync',
-    "Put today's meetings on the todo board",
-    section: 'Calendar',
-    description:
-        'Each timed event today becomes a card with its join link, and moves '
-        'from Todo to In Progress to Finished as the meeting comes and goes.',
-    tags: const ['google', 'todo', 'kanban', 'meetings', 'board', 'sync'],
+        'Calendars read from a file — an .ics or CSV exported from another '
+        'calendar — with no account to link.',
+    tags: const [
+      'calendar',
+      'file',
+      'files',
+      'ics',
+      'ical',
+      'icalendar',
+      'csv',
+      'import',
+      'upload',
+      'export',
+      'outlook',
+      'events',
+      'todo',
+    ],
   );
 
   static final googleRefreshMinutes = shellField(
@@ -3353,9 +3370,8 @@ abstract final class SettingsCatalog {
     powerInhibitLogind,
     calendarWeekStart,
     googleCalendars,
-    googleShowInCalendar,
-    googleTodoSync,
     googleRefreshMinutes,
+    calendarFiles,
     caldavCalendars,
     caldavShowInCalendar,
     caldavRefreshMinutes,

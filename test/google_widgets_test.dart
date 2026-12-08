@@ -8,6 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:moonswing_core/caldav/caldav_account_store.dart';
 import 'package:moonswing_core/caldav/caldav_calendar_store.dart';
 import 'package:moonswing_core/caldav/caldav_config.dart';
+import 'package:moonswing_core/calendar_files/calendar_file_config.dart';
+import 'package:moonswing_core/calendar_files/calendar_file_import.dart';
+import 'package:moonswing_core/calendar_files/calendar_file_reader.dart';
+import 'package:moonswing_core/calendar_files/calendar_file_store.dart';
 import 'package:moonswing_core/config.dart';
 import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing_accounts/github_account_store.dart';
@@ -253,6 +257,8 @@ void main() {
 
       expect(find.text('Week starts on'), findsOneWidget);
       expect(find.byType(SettingsToggle), findsNothing);
+      // A calendar file needs no account, so its list is here all the same.
+      expect(find.text('Add a calendar file…'), findsOneWidget);
       await tester.tap(find.text('Link an account in Accounts'));
       await tester.pump();
       expect(jumps, [SettingsCatalog.googleAccount]);
@@ -282,24 +288,130 @@ void main() {
       expect(find.text('me@example.com'), findsOneWidget);
       expect(find.text('Me (primary)'), findsOneWidget);
       expect(find.text('Team'), findsOneWidget);
-      expect(
-        find.text("Put today's meetings on the todo board"),
-        findsOneWidget,
-      );
 
-      // The primary calendar is on by default; switching Team on adds it.
-      final toggles = tester
-          .widgetList<SettingsToggle>(find.byType(SettingsToggle))
-          .toList();
-      expect(toggles[0].value, isTrue);
-      expect(toggles[1].value, isFalse);
-      await tester.tap(find.byType(SettingsToggle).at(1));
+      // Two switches a calendar: the Calendar tab's, then the todo board's.
+      List<bool> values() => [
+        for (final t in tester.widgetList<SettingsToggle>(
+          find.byType(SettingsToggle),
+        ))
+          t.value,
+      ];
+      // The primary calendar is on the tab by default, and nothing is on the
+      // board until asked.
+      expect(values(), [true, false, false, false]);
+
+      // Switching Team on for the tab adds it there, and writes down what the
+      // board had — which read as the tab's list until now.
+      await tester.tap(find.byType(SettingsToggle).at(2));
       await tester.pumpAndSettle();
       expect(store.get<List>(['google', 'calendars']), [
         'primary',
         'team@group.calendar.google.com',
       ]);
+      expect(store.get<List>(['google', 'todo_calendars']), ['primary']);
+      expect(values(), [true, false, true, false]);
+
+      // Team's meetings on the board: the board's list starts from that
+      // calendar alone, and the sync comes on with it.
+      await tester.tap(find.byType(SettingsToggle).at(3));
+      await tester.pumpAndSettle();
+      expect(store.get<List>(['google', 'todo_calendars']), [
+        'team@group.calendar.google.com',
+      ]);
+      expect(store.get<bool>(['google', 'todo_sync']), isTrue);
+      expect(values(), [true, false, true, true]);
+
+      // And off the tab again, which the board does not follow.
+      await tester.tap(find.byType(SettingsToggle).at(2));
+      await tester.pumpAndSettle();
+      expect(store.get<List>(['google', 'calendars']), ['primary']);
+      expect(values(), [true, false, false, true]);
       // The write's debounce is a pending timer; `flush` settles it.
+      await tester.runAsync(store.flush);
+    });
+
+    testWidgets('a calendar file: added, named, switched and removed', (
+      tester,
+    ) async {
+      final account = await accountWith(tester, const []);
+      final store = await config(tester, '');
+      final picked = <String?>['/downloads/club.ics', '/downloads/notes.txt'];
+      final requests = <CalendarFileImportRequest>[];
+      await tester.pumpWidget(
+        _host(
+          SettingsHighlightScope(
+            controller: SettingsHighlightController(),
+            child: CustomScrollView(
+              slivers: [
+                CalendarSection(
+                  store: store,
+                  account: account,
+                  calendar: GoogleCalendarStore.forTesting(account: account),
+                  caldav: await caldavWith(tester),
+                  pickCalendarFile: (_) async => picked.removeAt(0),
+                  importCalendarFile: (request) async {
+                    requests.add(request);
+                    if (request.source.endsWith('.txt')) {
+                      throw const CalendarFileException('Not a calendar');
+                    }
+                    return const ImportedCalendarFile(
+                      path: '/data/calendars/club.ics',
+                      suggestedName: 'Sailing club',
+                      eventCount: 12,
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Add a calendar file…'));
+      await tester.pumpAndSettle();
+      expect(requests.single.source, '/downloads/club.ics');
+      // Named by the file itself, in the first free colour, on the tab.
+      expect(store.get<List>(['calendar', 'files']), [
+        {
+          'path': '/data/calendars/club.ics',
+          'name': 'Sailing club',
+          'color': kCalendarFileColors.first,
+        },
+      ]);
+      expect(find.text('Sailing club'), findsOneWidget);
+
+      // Its two switches: the tab's is on, the board's is its own.
+      await tester.tap(find.byType(SettingsToggle).last);
+      await tester.pumpAndSettle();
+      expect(
+        (store.get<List>(['calendar', 'files'])!.single as Map)['todo_sync'],
+        isTrue,
+      );
+      await tester.tap(find.byType(SettingsToggle).first);
+      await tester.pumpAndSettle();
+      final entry = store.get<List>(['calendar', 'files'])!.single as Map;
+      expect(entry['show_in_calendar'], isFalse);
+      expect(entry['todo_sync'], isTrue);
+
+      // A file that is no calendar is refused, with the reason, and adds
+      // nothing.
+      await tester.tap(find.text('Add a calendar file…'));
+      await tester.pumpAndSettle();
+      expect(find.text('Could not add that file'), findsOneWidget);
+      expect(find.text('Not a calendar'), findsOneWidget);
+      expect(store.get<List>(['calendar', 'files']), hasLength(1));
+
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is SettingsIconButton && w.tooltip == 'Remove calendar',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(store.get<List>(['calendar', 'files']), isNull);
       await tester.runAsync(store.flush);
     });
 
@@ -343,12 +455,12 @@ void main() {
       expect(find.text('Work (primary)'), findsOneWidget);
 
       // Both primaries are on under `primary`; switching the work one off
-      // spells the other out.
-      await tester.tap(find.byType(SettingsToggle).at(1));
+      // the tab (each calendar's first switch) spells the other out.
+      await tester.tap(find.byType(SettingsToggle).at(2));
       await tester.pumpAndSettle();
       expect(store.get<List>(['google', 'calendars']), ['me@example.com']);
       // And back on folds them into `primary` again.
-      await tester.tap(find.byType(SettingsToggle).at(1));
+      await tester.tap(find.byType(SettingsToggle).at(2));
       await tester.pumpAndSettle();
       expect(store.get<List>(['google', 'calendars']), ['primary']);
       await tester.runAsync(store.flush);
@@ -679,6 +791,86 @@ void main() {
       await tester.pump();
       expect(find.text('Home calendar'), findsOneWidget);
       expect(find.text('Main Street'), findsOneWidget);
+      expect(find.text('Open in Google Calendar'), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a calendar file is drawn with no account linked at all', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1100, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final now = DateTime.now();
+      String local(DateTime t) {
+        String two(int n) => n.toString().padLeft(2, '0');
+        return '${t.year}${two(t.month)}${two(t.day)}T'
+            '${two(t.hour)}${two(t.minute)}00';
+      }
+
+      final start = DateTime(now.year, now.month, now.day, 14);
+      final dir = Directory.systemTemp.createTempSync('moonswing-tabfile');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      String write(String name, String summary) {
+        final path = '${dir.path}/$name';
+        File(path).writeAsStringSync(
+          'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:$name\r\n'
+          'DTSTART:${local(start)}\r\n'
+          'DTEND:${local(start.add(const Duration(hours: 1)))}\r\n'
+          'SUMMARY:$summary\r\nLOCATION:Boathouse\r\n'
+          'END:VEVENT\r\nEND:VCALENDAR\r\n',
+        );
+        return path;
+      }
+
+      final files = CalendarFileStore.forTesting(
+        files: [
+          CalendarFileConfig(
+            path: write('club.ics', 'Practice'),
+            name: 'Sailing club',
+          ),
+          // On the board only: the tab never draws it.
+          CalendarFileConfig(
+            path: write('work.ics', 'Review'),
+            showInCalendar: false,
+            todoSync: true,
+          ),
+        ],
+      );
+      addTearDown(files.dispose);
+      final google = await accountWith(tester, const []);
+
+      await tester.pumpWidget(
+        _host(
+          CalendarTab(
+            active: true,
+            weekStart: DateTime.monday,
+            worldClocks: const [],
+            google: GoogleCalendarStore.forTesting(account: google),
+            showGoogleEvents: true,
+            files: files,
+            minuteClock: MinuteClockStore.forTesting(clock: () => now),
+          ),
+        ),
+      );
+      for (var i = 0; i < 5 && files.events.isEmpty; i++) {
+        await tester.pump();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+      }
+      await tester.pump();
+      expect(files.events, isNotEmpty);
+      expect(find.text('14:00 Practice'), findsOneWidget);
+      expect(find.text('14:00 Review'), findsNothing);
+
+      await tester.tap(find.text('14:00 Practice'));
+      await tester.pump();
+      expect(find.text('Sailing club'), findsOneWidget);
+      expect(find.text('Boathouse'), findsOneWidget);
       expect(find.text('Open in Google Calendar'), findsNothing);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pump();

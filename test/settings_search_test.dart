@@ -155,8 +155,10 @@ void main() {
         expect(field.id, startsWith('miracle.'));
       }
       expect(
-        rankSettings(SettingsCatalog.searchable, 'action key')
-            .map((f) => f.label),
+        rankSettings(
+          SettingsCatalog.searchable,
+          'action key',
+        ).map((f) => f.label),
         contains('Action Key'),
       );
       expect(
@@ -197,6 +199,8 @@ void main() {
           // and one per CalDAV account.
           'Google calendars',
           'CalDAV calendars',
+          // A list of files, each with its own switches.
+          'Calendar files',
           // The Window Manager pane's collections: a list of key bindings or
           // of startup applications is not a row anything can scroll to.
           'Animated events',
@@ -209,7 +213,7 @@ void main() {
           'Plugins',
         ]),
       );
-      expect(unhighlightable, hasLength(26));
+      expect(unhighlightable, hasLength(27));
     });
 
     // `modules.dart` builds each row's config path by splitting the id on its

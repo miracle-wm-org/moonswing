@@ -14,7 +14,7 @@ import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing_core/google/google_account_store.dart';
 import 'package:moonswing_core/google/google_calendar_store.dart';
 import 'package:moonswing_core/google/google_config.dart';
-import 'package:moonswing/google/google_todo_sync.dart';
+import 'package:moonswing/calendar/calendar_todo_sync.dart';
 
 /// Reads `[google]` off the live config.
 GoogleConfig readGoogleConfig() => GoogleConfig.fromMap(
@@ -28,7 +28,7 @@ void startGoogleService() {
   void apply() {
     final config = readGoogleConfig();
     GoogleCalendarStore.instance.configure(config);
-    GoogleTodoSync.instance.configure(config);
+    CalendarTodoSync.instance.configure(config);
   }
 
   apply();

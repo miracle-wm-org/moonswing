@@ -16,6 +16,7 @@ import 'package:moonswing_host/config_reader.dart';
 import 'package:moonswing_core/default_config.dart';
 import 'package:moonswing_core/desktop/desktop_config.dart';
 import 'package:moonswing_core/caldav/caldav_config.dart';
+import 'package:moonswing_core/calendar_files/calendar_file_config.dart';
 import 'package:moonswing_core/control/control_config.dart';
 import 'package:moonswing_core/google/google_config.dart';
 import 'package:moonswing_core/input_trigger/keysym.dart';
@@ -311,8 +312,9 @@ class WorldClock {
   int get hashCode => Object.hash(zone, label);
 }
 
-/// The `[calendar]` section: the month grid's own presentation plus the clocks
-/// shown beside it. The Google events it can also show are `[google]`'s.
+/// The `[calendar]` section: the month grid's own presentation, the clocks
+/// shown beside it, and the calendars read from files. The Google and CalDAV
+/// events it can also show are `[google]`'s and `[caldav]`'s.
 class CalendarConfig {
   /// A [DateTime] weekday constant: [DateTime.sunday] or [DateTime.monday].
   final int weekStart;
@@ -321,9 +323,14 @@ class CalendarConfig {
   /// the order they are drawn in.
   final List<WorldClock> worldClocks;
 
+  /// The `[[calendar.files]]` list: calendars read from a file, no account
+  /// behind them.
+  final List<CalendarFileConfig> files;
+
   const CalendarConfig({
     this.weekStart = DateTime.sunday,
     this.worldClocks = const <WorldClock>[],
+    this.files = const <CalendarFileConfig>[],
   });
 
   factory CalendarConfig.fromMap(Map<String, dynamic>? map) {
@@ -334,6 +341,7 @@ class CalendarConfig {
     return CalendarConfig(
       weekStart: weekStart == 'monday' ? DateTime.monday : DateTime.sunday,
       worldClocks: WorldClock.parseList(map['world_clocks']),
+      files: CalendarFileConfig.parseList(map['files']),
     );
   }
 
@@ -342,10 +350,12 @@ class CalendarConfig {
       identical(this, other) ||
       other is CalendarConfig &&
           other.weekStart == weekStart &&
-          listEquals(other.worldClocks, worldClocks);
+          listEquals(other.worldClocks, worldClocks) &&
+          listEquals(other.files, files);
 
   @override
-  int get hashCode => Object.hash(weekStart, Object.hashAll(worldClocks));
+  int get hashCode =>
+      Object.hash(weekStart, Object.hashAll(worldClocks), Object.hashAll(files));
 }
 
 /// The on-screen indicator shown when volume, microphone volume, or screen

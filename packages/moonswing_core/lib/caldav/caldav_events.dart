@@ -9,28 +9,27 @@
 // A recurring event is normally expanded by the server — the query asks for
 // `<c:expand>`, and Radicale, Baïkal, Nextcloud, iCloud and Fastmail all
 // answer each occurrence as its own `VEVENT` with a `RECURRENCE-ID`. For one
-// that does not, [expandRecurrence] reads the common shapes of `RRULE`
-// (daily, weekly on given days, monthly on a day of the month, yearly, with an
-// interval, a count or an end) and `EXDATE`; a rule it cannot read shows its
-// first occurrence rather than nothing.
+// that does not, and for a calendar *file*, which has no server to ask,
+// [expandRecurrence] (`ical_recurrence.dart`) reads the `RRULE`, and `EXDATE`
+// and `RDATE` are applied here; a rule it cannot read shows its first
+// occurrence rather than nothing.
 //
 // Times: UTC is converted to local; a `TZID` goes through the converter the
-// caller passes (the store hands in the IANA database), and a zone it does not
-// know is read as local wall-clock time, as is a floating time.
+// caller passes (the store hands in the IANA database), then — for a name the
+// database does not know, which is every zone Outlook writes — through the
+// `VTIMEZONE` the calendar itself carries (`ical_timezone.dart`). A zone
+// neither knows is read as local wall-clock time, as is a floating time.
 //
 // Flutter-free, for `test/caldav_events_test.dart`.
 
 import 'package:caldav/ical.dart';
+import 'package:moonswing_core/caldav/ical_recurrence.dart';
+import 'package:moonswing_core/caldav/ical_timezone.dart';
 import 'package:moonswing_core/google/google_api.dart';
 
-/// Turns a wall-clock time in the zone named [tzid] into local time, or null
-/// when the zone is unknown.
-typedef ZoneConverter = DateTime? Function(DateTime wallClock, String tzid);
-
-/// The most occurrences one recurring event is expanded into, and the most
-/// it is stepped through on the way to the window.
-const int _kMaxOccurrences = 1000;
-const int _kMaxSteps = 100000;
+export 'package:moonswing_core/caldav/ical_recurrence.dart'
+    show expandRecurrence;
+export 'package:moonswing_core/caldav/ical_timezone.dart' show ZoneConverter;
 
 /// The events in [data] — one calendar resource — that overlap [from]–[to],
 /// drawn from the collection [calendarId] of the account [account].
@@ -44,6 +43,34 @@ List<GoogleEvent> eventsFromICalendar(
 }) {
   final calendar = parseICalendar(data);
   if (calendar == null) return const [];
+  return eventsFromCalendar(
+    calendar,
+    calendarId: calendarId,
+    account: account,
+    from: from,
+    to: to,
+    zone: zone,
+  );
+}
+
+/// [eventsFromICalendar] for a calendar already parsed — a calendar file is
+/// parsed once and asked for one window after another.
+List<GoogleEvent> eventsFromCalendar(
+  ICalComponent calendar, {
+  required String calendarId,
+  required String account,
+  required DateTime from,
+  required DateTime to,
+  ZoneConverter? zone,
+}) {
+  // The calendar's own definition of a zone the caller's converter cannot
+  // name.
+  final own = ICalTimeZones(calendar);
+  if (!own.isEmpty) {
+    final outer = zone;
+    zone = (wallClock, tzid) =>
+        outer?.call(wallClock, tzid) ?? own.toLocal(wallClock, tzid);
+  }
   final vevents = [
     if (calendar.name == 'VEVENT') calendar,
     ...calendar.childrenNamed('VEVENT'),
@@ -65,26 +92,44 @@ List<GoogleEvent> eventsFromICalendar(
     final length = _lengthOf(v, start, zone);
     final rid = _when(v.property('RECURRENCE-ID'), zone);
     final rule = v.property('RRULE')?.value;
+    // Dates added to the set by hand. A `PERIOD` is read for its start.
+    final extra = <DateTime>{
+      if (rid == null)
+        for (final p in v.all('RDATE'))
+          for (final part in p.value.split(','))
+            ?_when(
+              ICalProperty('RDATE', part.split('/').first.trim(), p.params),
+              zone,
+            )?.at,
+    }..remove(start.at);
     final List<DateTime> starts;
-    if (rid == null && rule != null) {
+    if (rid == null && (rule != null || extra.isNotEmpty)) {
       final skip = {
         for (final p in v.all('EXDATE'))
           for (final part in p.value.split(','))
             ?_when(ICalProperty('EXDATE', part.trim(), p.params), zone)?.at,
         ...?overridden[uid],
       };
+      // An occurrence that starts before the window may still run into it.
+      final after = from.subtract(length);
+      final all = <DateTime>{
+        if (rule == null)
+          start.at
+        else
+          ...expandRecurrence(
+            start.at,
+            rule,
+            until: to,
+            after: after,
+            allDay: start.allDay,
+          ),
+        for (final s in extra)
+          if (s.isBefore(to) && !s.isBefore(after)) s,
+      };
       starts = [
-        for (final s in expandRecurrence(
-          start.at,
-          rule,
-          until: to,
-          // An occurrence that starts before the window may still run into it.
-          after: from.subtract(length),
-          allDay: start.allDay,
-          zone: zone,
-        ))
+        for (final s in all)
           if (!skip.contains(s)) s,
-      ];
+      ]..sort();
     } else {
       starts = [start.at];
     }
@@ -95,7 +140,9 @@ List<GoogleEvent> eventsFromICalendar(
       final event = _event(
         v,
         uid: uid,
-        occurrence: rid != null || rule != null ? (rid?.at ?? s) : null,
+        occurrence: rid != null || rule != null || extra.isNotEmpty
+            ? (rid?.at ?? s)
+            : null,
         start: s,
         end: end,
         allDay: start.allDay,
@@ -229,137 +276,4 @@ Duration? parseICalDuration(String? value) {
     seconds: n(6),
   );
   return match[1] == '-' ? -d : d;
-}
-
-const Map<String, int> _weekdays = {
-  'MO': DateTime.monday,
-  'TU': DateTime.tuesday,
-  'WE': DateTime.wednesday,
-  'TH': DateTime.thursday,
-  'FR': DateTime.friday,
-  'SA': DateTime.saturday,
-  'SU': DateTime.sunday,
-};
-
-/// The starts of a recurring event whose first is [start], by the `RRULE`
-/// [rule], up to (not including) [until], leaving out those before [after]
-/// (which still count towards a `COUNT`). A rule this does not understand
-/// yields [start] alone; one with no occurrence left in the span, none.
-///
-/// Wall-clock arithmetic: each occurrence keeps [start]'s time of day across a
-/// daylight-saving change, as a calendar does.
-List<DateTime> expandRecurrence(
-  DateTime start,
-  String rule, {
-  required DateTime until,
-  DateTime? after,
-  bool allDay = false,
-  ZoneConverter? zone,
-}) {
-  final parts = <String, String>{
-    for (final part in rule.split(';'))
-      if (part.split('=') case [final k, final v])
-        k.trim().toUpperCase(): v.trim().toUpperCase(),
-  };
-  final freq = parts['FREQ'];
-  final interval = int.tryParse(parts['INTERVAL'] ?? '1') ?? 1;
-  final count = int.tryParse(parts['COUNT'] ?? '');
-  final end = switch (parts['UNTIL']) {
-    final u? => _when(ICalProperty('UNTIL', u), zone)?.at,
-    null => null,
-  };
-  if (interval < 1 ||
-      !const {'DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'}.contains(freq)) {
-    return [start];
-  }
-  final byDayText = parts['BYDAY'];
-  final byDay = <int?>[
-    if (byDayText != null)
-      for (final d in byDayText.split(',')) _weekdays[d.trim()],
-  ];
-  // Only plain weekdays on a weekly rule; "2MO" and the like on a monthly one
-  // are not read, and the first occurrence stands in for them.
-  if (byDayText != null &&
-      (freq != 'WEEKLY' || byDay.isEmpty || byDay.contains(null))) {
-    return [start];
-  }
-  if (parts.keys.any(
-    (k) => const {
-      'BYMONTHDAY',
-      'BYMONTH',
-      'BYSETPOS',
-      'BYYEARDAY',
-      'BYWEEKNO',
-      'BYHOUR',
-      'BYMINUTE',
-      'BYSECOND',
-    }.contains(k),
-  )) {
-    return [start];
-  }
-
-  DateTime at(int year, int month, int day) => allDay
-      ? DateTime(year, month, day)
-      : DateTime(year, month, day, start.hour, start.minute, start.second);
-
-  final out = <DateTime>[];
-  var seen = 0;
-  var steps = 0;
-  bool take(DateTime s) {
-    if (!s.isBefore(until)) return false;
-    if (end != null && s.isAfter(end)) return false;
-    if (count != null && seen >= count) return false;
-    if (out.length >= _kMaxOccurrences || ++steps > _kMaxSteps) return false;
-    if (s.isBefore(start)) return true;
-    seen++;
-    if (after == null || !s.isBefore(after)) out.add(s);
-    return true;
-  }
-
-  switch (freq) {
-    case 'DAILY':
-      for (var i = 0; ; i += interval) {
-        if (!take(at(start.year, start.month, start.day + i))) break;
-      }
-    case 'WEEKLY':
-      final days = byDay.isEmpty
-          ? [start.weekday]
-          : (byDay.whereType<int>().toSet().toList()..sort());
-      // The Monday of [start]'s week, as the rule's default `WKST` has it.
-      final monday = start.day - (start.weekday - DateTime.monday);
-      outer:
-      for (var week = 0; ; week += interval) {
-        for (final d in days) {
-          final s = at(
-            start.year,
-            start.month,
-            monday + week * 7 + (d - DateTime.monday),
-          );
-          if (s.isBefore(start)) continue;
-          if (!take(s)) break outer;
-        }
-      }
-    case 'MONTHLY':
-      for (var i = 0; ; i += interval) {
-        final month = DateTime(start.year, start.month + i);
-        // A month without the day (the 31st of April) has no occurrence.
-        if (start.day > DateTime(month.year, month.month + 1, 0).day) {
-          if (month.isAfter(until)) break;
-          continue;
-        }
-        if (!take(at(month.year, month.month, start.day))) break;
-      }
-    case 'YEARLY':
-      for (var i = 0; ; i += interval) {
-        final year = start.year + i;
-        if (start.month == 2 &&
-            start.day == 29 &&
-            DateTime(year, 3, 0).day != 29) {
-          if (year > until.year) break;
-          continue;
-        }
-        if (!take(at(year, start.month, start.day))) break;
-      }
-  }
-  return out;
 }

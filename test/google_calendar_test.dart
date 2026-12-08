@@ -2,12 +2,14 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:moonswing_core/calendar_files/calendar_file_config.dart';
+import 'package:moonswing_core/calendar_files/calendar_file_store.dart';
 import 'package:moonswing_core/google/google_account_file.dart';
 import 'package:moonswing_core/google/google_account_store.dart';
 import 'package:moonswing_core/google/google_api.dart';
 import 'package:moonswing_core/google/google_calendar_store.dart';
 import 'package:moonswing_core/google/google_config.dart';
-import 'package:moonswing/google/google_todo_sync.dart';
+import 'package:moonswing/calendar/calendar_todo_sync.dart';
 import 'package:moonkan/todo/todo_model.dart';
 import 'package:moonkan/todo/todo_store.dart';
 
@@ -309,7 +311,7 @@ void main() {
     });
   });
 
-  group('GoogleTodoSync', () {
+  group('CalendarTodoSync', () {
     test('today\'s timed meetings land on the board while it is on', () async {
       final now = DateTime(2026, 9, 25, 10, 5);
       client.calendars = const [
@@ -336,21 +338,29 @@ void main() {
       addTearDown(calendar.dispose);
       final todo = TodoStore.forTesting(now: () => now, items: const []);
       addTearDown(todo.dispose);
-      final sync = GoogleTodoSync(
+      final files = CalendarFileStore.forTesting();
+      addTearDown(files.dispose);
+      final sync = CalendarTodoSync(
         account: account,
         calendar: calendar,
+        files: files,
         todo: todo,
         now: () => now,
         autoTimers: false,
       );
       addTearDown(sync.dispose);
+      // As the service does: one `[google]` for the store and the sync.
+      void configure(GoogleConfig config) {
+        calendar.configure(config);
+        sync.configure(config);
+      }
 
-      sync.configure(const GoogleConfig());
+      configure(const GoogleConfig());
       await settle();
       expect(sync.active, isFalse);
       expect(client.eventCalls, 0, reason: 'off means no requests at all');
 
-      sync.configure(const GoogleConfig(todoSync: true));
+      configure(const GoogleConfig(todoSync: true));
       await settle();
       expect(sync.active, isTrue);
       expect(todo.itemsIn(TodoColumn.inProgress).map((i) => i.title), [
@@ -365,7 +375,7 @@ void main() {
       expect(card.calendar, 'Me');
       expect(card.color, '#123456');
 
-      sync.configure(const GoogleConfig());
+      configure(const GoogleConfig());
       expect(sync.active, isFalse);
       expect(calendar.leaseCount, 0);
     });
@@ -373,7 +383,10 @@ void main() {
     test('a failed fetch abandons nothing', () async {
       final now = DateTime(2026, 9, 25, 9);
       client.eventsError = const GoogleException('offline');
-      final calendar = GoogleCalendarStore.forTesting(account: account);
+      final calendar = GoogleCalendarStore.forTesting(
+        account: account,
+        config: const GoogleConfig(todoSync: true),
+      );
       addTearDown(calendar.dispose);
       final existing = TodoItem(
         id: 'm',
@@ -391,9 +404,12 @@ void main() {
       );
       final todo = TodoStore.forTesting(now: () => now, items: [existing]);
       addTearDown(todo.dispose);
-      final sync = GoogleTodoSync(
+      final files = CalendarFileStore.forTesting();
+      addTearDown(files.dispose);
+      final sync = CalendarTodoSync(
         account: account,
         calendar: calendar,
+        files: files,
         todo: todo,
         now: () => now,
         autoTimers: false,
@@ -424,25 +440,236 @@ void main() {
           'primary': [invite('p1', 'primary')],
           'team': [invite('t1', 'team')],
         };
+      const config = GoogleConfig(
+        calendars: ['primary', 'team'],
+        todoSync: true,
+      );
       final calendar = GoogleCalendarStore.forTesting(
         account: account,
-        config: const GoogleConfig(calendars: ['primary', 'team']),
+        config: config,
       );
       addTearDown(calendar.dispose);
       final todo = TodoStore.forTesting(now: () => now, items: const []);
       addTearDown(todo.dispose);
-      final sync = GoogleTodoSync(
+      final files = CalendarFileStore.forTesting();
+      addTearDown(files.dispose);
+      final sync = CalendarTodoSync(
         account: account,
         calendar: calendar,
+        files: files,
         todo: todo,
         now: () => now,
         autoTimers: false,
       );
       addTearDown(sync.dispose);
-      sync.configure(const GoogleConfig(todoSync: true));
+      sync.configure(config);
       await settle();
       expect(calendar.eventsOn(DateTime(2026, 9, 25)), hasLength(2));
       expect(todo.items.map((i) => i.title), ['Planning']);
     });
+
+    test('a calendar is on the tab, the board, both or neither', () async {
+      final now = DateTime(2026, 9, 25, 9);
+      final day = DateTime(2026, 9, 25);
+      client
+        ..calendars = const [
+          GoogleCalendar(id: 'me@example.com', summary: 'Me', primary: true),
+          GoogleCalendar(id: 'team', summary: 'Team'),
+          GoogleCalendar(id: 'gym', summary: 'Gym'),
+          GoogleCalendar(id: 'noise', summary: 'Noise'),
+        ]
+        ..events = {
+          'primary': [event('mine', DateTime(2026, 9, 25, 10))],
+          'team': [
+            event('standup', DateTime(2026, 9, 25, 11), calendar: 'team'),
+          ],
+          'gym': [event('spin', DateTime(2026, 9, 25, 18), calendar: 'gym')],
+          'noise': [
+            event('spam', DateTime(2026, 9, 25, 12), calendar: 'noise'),
+          ],
+        };
+      // Mine on both, Team on the board alone, Gym on the tab alone.
+      const config = GoogleConfig(
+        calendars: ['primary', 'gym'],
+        todoCalendars: ['primary', 'team'],
+        todoSync: true,
+      );
+      final calendar = GoogleCalendarStore.forTesting(
+        account: account,
+        config: config,
+      );
+      addTearDown(calendar.dispose);
+      final todo = TodoStore.forTesting(now: () => now, items: const []);
+      addTearDown(todo.dispose);
+      final files = CalendarFileStore.forTesting();
+      addTearDown(files.dispose);
+      final sync = CalendarTodoSync(
+        account: account,
+        calendar: calendar,
+        files: files,
+        todo: todo,
+        now: () => now,
+        autoTimers: false,
+      );
+      addTearDown(sync.dispose);
+      sync.configure(config);
+      // The tab's own lease, as it would hold while open.
+      calendar.acquire(day, DateTime(2026, 9, 26));
+      await settle();
+
+      expect(calendar.eventsOn(day).map((e) => e.id), ['mine', 'spin']);
+      expect(calendar.todoEventsOn(day).map((e) => e.id), ['mine', 'standup']);
+      expect(todo.items.map((i) => i.title).toSet(), {
+        'Event mine',
+        'Event standup',
+      });
+      expect(
+        {for (final j in calendar.plan()) j.calendar},
+        {'primary', 'team', 'gym'},
+        reason: 'a calendar on neither list is never requested',
+      );
+
+      // Moving Team from the board to the tab needs no request: its events
+      // are already here.
+      final calls = client.eventCalls;
+      calendar.configure(
+        const GoogleConfig(
+          calendars: ['primary', 'gym', 'team'],
+          todoCalendars: ['primary'],
+          todoSync: true,
+        ),
+      );
+      expect(calendar.eventsOn(day).map((e) => e.id), [
+        'mine',
+        'standup',
+        'spin',
+      ]);
+      expect(calendar.todoEventsOn(day).map((e) => e.id), ['mine']);
+      await settle();
+      expect(client.eventCalls, calls);
+    });
+
+    test('a list whose switch is off asks for nothing', () async {
+      client.calendars = const [
+        GoogleCalendar(id: 'me@example.com', summary: 'Me', primary: true),
+        GoogleCalendar(id: 'team', summary: 'Team'),
+      ];
+      final calendar = GoogleCalendarStore.forTesting(
+        account: account,
+        config: const GoogleConfig(
+          calendars: ['primary'],
+          todoCalendars: ['team'],
+          showInCalendar: false,
+        ),
+      );
+      addTearDown(calendar.dispose);
+      calendar.acquire(DateTime(2026, 9, 25), DateTime(2026, 9, 26));
+      await settle();
+      expect(calendar.plan(), isEmpty);
+      expect(client.eventCalls, 0);
+    });
+
+    test(
+      'a calendar file feeds the board, and answers only for itself',
+      () async {
+        final now = DateTime(2026, 9, 25, 9);
+        final ics = File('${tempDir.path}/club.ics')
+          ..writeAsStringSync(
+            [
+              'BEGIN:VCALENDAR',
+              'BEGIN:VEVENT',
+              'UID:practice',
+              'SUMMARY:Practice',
+              'DTSTART:20260925T170000',
+              'DTEND:20260925T180000',
+              'END:VEVENT',
+              'BEGIN:VEVENT',
+              'UID:fete',
+              'SUMMARY:Fete',
+              'DTSTART;VALUE=DATE:20260925',
+              'END:VEVENT',
+              'END:VCALENDAR',
+            ].join('\r\n'),
+          );
+        // Google cannot answer today; its card must stay where it is.
+        client.eventsError = const GoogleException('offline');
+        const config = GoogleConfig(todoSync: true);
+        final calendar = GoogleCalendarStore.forTesting(
+          account: account,
+          config: config,
+        );
+        addTearDown(calendar.dispose);
+        final google = TodoItem(
+          id: 'g',
+          title: 'Event standup',
+          body: '',
+          column: TodoColumn.todo,
+          created: now,
+          external: TodoExternal(
+            source: TodoExternal.googleCalendar,
+            key: 'me@example.com/standup',
+            title: 'Event standup',
+            start: DateTime(2026, 9, 25, 10),
+            end: DateTime(2026, 9, 25, 10, 30),
+          ),
+        );
+        final stale = TodoItem(
+          id: 'f',
+          title: 'Old practice',
+          body: '',
+          column: TodoColumn.todo,
+          created: now,
+          external: TodoExternal(
+            source: TodoExternal.googleCalendar,
+            key: 'file:${ics.path}/gone',
+            title: 'Old practice',
+            start: DateTime(2026, 9, 25, 12),
+            end: DateTime(2026, 9, 25, 13),
+          ),
+        );
+        final todo = TodoStore.forTesting(
+          now: () => now,
+          items: [google, stale],
+        );
+        addTearDown(todo.dispose);
+        final files = CalendarFileStore.forTesting(
+          files: [
+            CalendarFileConfig(
+              path: ics.path,
+              name: 'Club',
+              color: '#33b679',
+              todoSync: true,
+            ),
+          ],
+        );
+        addTearDown(files.dispose);
+        final sync = CalendarTodoSync(
+          account: account,
+          calendar: calendar,
+          files: files,
+          todo: todo,
+          now: () => now,
+          autoTimers: false,
+        );
+        addTearDown(sync.dispose);
+        sync.configure(config);
+        await settle();
+
+        final practice = todo.items.singleWhere((i) => i.title == 'Practice');
+        expect(practice.column, TodoColumn.todo);
+        expect(practice.external!.calendar, 'Club');
+        expect(practice.external!.color, '#33b679');
+        expect(todo.items.any((i) => i.title == 'Fete'), isFalse);
+        // The file answered whole, so its missing meeting is abandoned…
+        expect(todo.item('f')!.column, TodoColumn.abandoned);
+        // …and Google did not, so its card is left alone.
+        expect(todo.item('g')!.column, TodoColumn.todo);
+
+        // Switching the file off the board drops the lease.
+        files.configure([CalendarFileConfig(path: ics.path, name: 'Club')]);
+        await settle();
+        expect(files.leaseCount, 0);
+      },
+    );
   });
 }
