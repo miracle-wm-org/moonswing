@@ -14,6 +14,7 @@ import 'package:moonsettings/settings/default_apps.dart';
 import 'package:moonsettings/settings/display.dart';
 import 'package:moonsettings/settings/keyboard.dart';
 import 'package:moonsettings/settings/miracle.dart';
+import 'package:moonsettings/settings/my_computer.dart';
 import 'package:moonsettings/settings/network.dart';
 import 'package:moonsettings/settings/power.dart';
 import 'package:moonsettings/settings/settings_route.dart';
@@ -69,6 +70,7 @@ const List<SettingsPage> kSettingsPages = [
   SettingsPage('accounts', 'Accounts', MoonswingGlyph.user),
   SettingsPage('shell', 'Shell', MoonswingGlyph.settings),
   SettingsPage('miracle', 'Window Manager', MoonswingGlyph.magic),
+  SettingsPage('my_computer', 'My Computer', MoonswingGlyph.microchip),
 ];
 
 /// The sidebar and the page it has selected, laid out as every Moonswing app
@@ -153,6 +155,8 @@ class _SettingsViewState extends State<SettingsView> {
         return const DefaultAppsSettingsPage();
       case 'accounts':
         return const AccountsSettingsPage();
+      case 'my_computer':
+        return const MyComputerSettingsPage();
       case 'shell':
         final route = widget.route;
         return ShellSettingsPage(

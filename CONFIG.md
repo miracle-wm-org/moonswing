@@ -195,7 +195,7 @@ duration = "3m"
 
 #### The overview
 
-Clicking the clock opens the **overview** on the clicked bar's screen: one panel with tabs for **Calendar**, **Settings**, **Monitor**, **System Info**, **Kanban**, **Code** and **Shortcuts**. The todo and keyboard-shortcut buttons open the same panel on their own tab.
+Clicking the clock opens the **overview** on the clicked bar's screen: one panel with tabs for **Calendar**, **Settings**, **Monitor**, **Kanban**, **Code** and **Shortcuts**. What the machine is — the old System Info tab — is Settings › **My Computer**. The todo and keyboard-shortcut buttons open the same panel on their own tab.
 
 - Pressing a button whose tab is showing closes the overview; pressing another switches tab.
 - **Escape** or **✕** closes it.

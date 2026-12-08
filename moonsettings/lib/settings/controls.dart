@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:moonswing_core/config.dart' show ThemeConfig;
 import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing_core/editable_text_mouse.dart';
+import 'package:moonswing_core/emoji/emoji_clipboard.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing_core/root_modal.dart';
@@ -3096,6 +3097,142 @@ class SettingsIconButton extends StatelessWidget {
                   ? (hoverColor ?? theme.accentText)
                   : (color ?? theme.popupForeground.withValues(alpha: 0.6)),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Copyable text
+// ---------------------------------------------------------------------------
+
+/// How wide a [SettingsCopyableText] grows before its text wraps: what is left
+/// of a page's column beside the label column, so a long value wraps inside its
+/// row rather than overflowing it.
+const double kSettingsCopyableTextMaxWidth = 400;
+
+/// How long a [SettingsCopyableText] shows its tick after a copy.
+const Duration kSettingsCopiedFlash = Duration(milliseconds: 1500);
+
+/// A read-only value that is copied by clicking it: the text, and a copy icon
+/// beside it that turns to a tick once the copy has landed.
+///
+/// A copy that did not land turns the icon to a warning and says why in the
+/// tooltip — a missing helper names the *package* — and keeps saying so until
+/// the next try, since an empty clipboard tells the user nothing. The whole
+/// value is the target, not only the icon: the text is what the user means to
+/// copy, so it is what they reach for.
+class SettingsCopyableText extends StatefulWidget {
+  const SettingsCopyableText(
+    this.text, {
+    super.key,
+    this.copy = copyTextToClipboard,
+    this.maxWidth = kSettingsCopyableTextMaxWidth,
+  });
+
+  final String text;
+
+  /// How the text is copied; a test records instead of forking `wl-copy`.
+  final Future<ClipboardResult> Function(String text) copy;
+
+  final double maxWidth;
+
+  @override
+  State<SettingsCopyableText> createState() => _SettingsCopyableTextState();
+}
+
+class _SettingsCopyableTextState extends State<SettingsCopyableText> {
+  /// What the last copy did. Null before the first, and again once a
+  /// successful one's tick has had its moment.
+  ClipboardResult? _result;
+
+  /// Puts the copy icon back after a tick. One-shot, and only while a tick is
+  /// showing: nothing here runs at rest.
+  Timer? _settle;
+
+  @override
+  void didUpdateWidget(SettingsCopyableText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // What was copied is no longer what is shown.
+    if (oldWidget.text != widget.text) {
+      _settle?.cancel();
+      _result = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _settle?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _copy() async {
+    final text = widget.text;
+    final result = await widget.copy(text);
+    if (!mounted || text != widget.text) return;
+    _settle?.cancel();
+    _settle = result == ClipboardResult.copied
+        ? Timer(kSettingsCopiedFlash, () {
+            if (mounted) setState(() => _result = null);
+          })
+        : null;
+    setState(() => _result = result);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ThemeScope.of(context);
+    final result = _result;
+    final (glyph, tooltip) = switch (result) {
+      null => (ShellGlyph.copy, 'Copy'),
+      ClipboardResult.copied => (ShellGlyph.check, 'Copied'),
+      ClipboardResult.unavailable => (
+        ShellGlyph.warning,
+        'Install $kClipboardPackage to copy it',
+      ),
+      ClipboardResult.failed => (
+        ShellGlyph.warning,
+        '$kClipboardCommand could not copy it',
+      ),
+    };
+    final failed = result != null && result != ClipboardResult.copied;
+    return SettingsTooltip(
+      message: tooltip,
+      child: HoverRegion(
+        onTap: _copy,
+        builder: (context, hovered) => ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: widget.maxWidth,
+            minHeight: ShellSizes.minTapTarget,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  widget.text,
+                  style: TextStyle(
+                    fontSize: ShellFontSizes.body,
+                    fontFamily: theme.fontFamily,
+                    color: hovered
+                        ? theme.accentText
+                        : theme.popupForeground.withValues(alpha: 0.9),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              ShellIcon(
+                glyph,
+                size: 12,
+                color: failed
+                    ? kErrorColor
+                    : hovered || result == ClipboardResult.copied
+                    ? theme.accentText
+                    : theme.popupForeground.withValues(alpha: 0.35),
+              ),
+            ],
           ),
         ),
       ),

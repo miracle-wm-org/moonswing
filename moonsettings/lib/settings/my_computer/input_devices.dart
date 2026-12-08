@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:moonmonitor/system/file_read.dart';
 
-/// What a device is, as far as a person reading the System Info page is
+/// What a device is, as far as a person reading the My Computer page is
 /// concerned.
 ///
 /// Declaration order is display order: the things somebody types and points with

@@ -85,6 +85,7 @@ FaIconData fontAwesomeOf(MoonswingGlyph glyph) => switch (glyph) {
   MoonswingGlyph.logOut => FontAwesomeIcons.arrowRightFromBracket,
   MoonswingGlyph.magic => FontAwesomeIcons.wandMagicSparkles,
   MoonswingGlyph.merge => FontAwesomeIcons.codeMerge,
+  MoonswingGlyph.microchip => FontAwesomeIcons.microchip,
   MoonswingGlyph.music => FontAwesomeIcons.music,
   MoonswingGlyph.pin => FontAwesomeIcons.thumbtack,
   MoonswingGlyph.pullRequest => FontAwesomeIcons.codePullRequest,

@@ -20,7 +20,6 @@ const String kCodeSettingsCategory = 'Code Dashboard';
 abstract final class OverviewTab {
   static const String calendar = 'calendar';
   static const String system = 'system';
-  static const String systemInfo = 'systeminfo';
   static const String settings = 'settings';
   static const String todo = 'todo';
   static const String code = 'code';
@@ -63,7 +62,7 @@ class SettingsRoute {
 
   /// One of the settings sidebar ids: `network`, `bluetooth`, `display`,
   /// `audio`, `keyboard`, `power`, `miracle`, `default_apps`, `accounts`,
-  /// `shell`.
+  /// `shell`, `my_computer`.
   final String category;
 
   /// A `_ShellCategory.title` inside the Shell pane, e.g. `Wallpaper`. Null

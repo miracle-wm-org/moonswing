@@ -6,8 +6,11 @@ sidebar:
 ---
 
 Moonsettings is the overview's **Settings** tab in a window of its own: Network, Bluetooth,
-Display, Audio, Keyboard, Power, Default Apps, Accounts, Shell and Window Manager, with the
-same search (<kbd>Ctrl</kbd>+<kbd>F</kbd>). The shell does not have to be running.
+Display, Audio, Keyboard, Power, Default Apps, Accounts, Shell, Window Manager and My Computer,
+with the same search (<kbd>Ctrl</kbd>+<kbd>F</kbd>). The shell does not have to be running.
+
+**My Computer** says what the machine is — hardware, input devices, operating system and
+desktop session. Click any value to copy it.
 
 ## Install and run
 
@@ -30,7 +33,7 @@ moonsettings miracle "Gaps & Borders"
 ```
 
 The pages are `network`, `bluetooth`, `display`, `audio`, `keyboard`, `power`,
-`default_apps`, `accounts`, `shell` and `miracle` (Window Manager).
+`default_apps`, `accounts`, `shell`, `miracle` (Window Manager) and `my_computer`.
 
 ## What it shares with the shell
 

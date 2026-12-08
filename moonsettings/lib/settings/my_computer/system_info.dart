@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:moonswing_core/host_process.dart';
 import 'package:moonmonitor/system/file_read.dart';
 import 'package:moonmonitor/system/format.dart';
-import 'package:moonswing/system/input_devices.dart';
+import 'package:moonsettings/settings/my_computer/input_devices.dart';
 import 'package:moonmonitor/system/proc_reader.dart';
 
 /// A one-shot snapshot of the machine's static identity: hardware, software, and
@@ -55,18 +55,18 @@ class SystemInfo {
   final List<InputDevice> inputDevices;
 }
 
-/// One labelled value on the System Info page. [value] is null where the
+/// One labelled value on the My Computer page. [value] is null where the
 /// machine did not report it.
 typedef SystemInfoRow = ({String label, String? value});
 
 /// One titled group of [SystemInfoRow]s.
 typedef SystemInfoSection = ({String title, List<SystemInfoRow> rows});
 
-/// [info] as the System Info page lays it out: its sections, in order, each
+/// [info] as the My Computer page lays it out: its sections, in order, each
 /// with its rows in order.
 ///
-/// The one spelling of the page's shape, read by both the page and
-/// [systemInfoPlainText], so what is copied cannot drift from what is shown.
+/// The one spelling of the page's shape, kept apart from the widgets so a test
+/// can read it without pumping the page.
 List<SystemInfoSection> systemInfoSections(SystemInfo info) => [
   (
     title: 'Hardware',
@@ -111,34 +111,6 @@ List<SystemInfoSection> systemInfoSections(SystemInfo info) => [
     ],
   ),
 ];
-
-/// Every section of [info] as plain text, for pasting into a bug report or a
-/// chat: a heading per section, one `Label: value` line per row, a blank line
-/// between sections, and the page's em dash for anything not reported.
-///
-/// The labels are padded to one column across the whole text, so the values
-/// line up wherever it is pasted in a monospaced font and read no worse where
-/// it is not.
-String systemInfoPlainText(SystemInfo info) {
-  final sections = systemInfoSections(info);
-  var width = 0;
-  for (final section in sections) {
-    for (final row in section.rows) {
-      if (row.label.length > width) width = row.label.length;
-    }
-  }
-  final out = StringBuffer();
-  for (final (index, section) in sections.indexed) {
-    if (index > 0) out.writeln();
-    out.writeln(section.title);
-    for (final row in section.rows) {
-      out.writeln(
-        '  ${'${row.label}:'.padRight(width + 1)} ${row.value ?? '—'}',
-      );
-    }
-  }
-  return out.toString();
-}
 
 /// Gathers a [SystemInfo] from `/proc`, `/etc`, the environment, and a couple of
 /// best-effort shell-outs.

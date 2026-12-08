@@ -581,7 +581,7 @@ List<McpTool> _shellTools(ShellBusClient shell) {
       name: 'shell_open_overview',
       title: 'Open the overview',
       description: 'Opens the overview — the shell\'s full-screen panel — on '
-          'a tab: calendar, system (resource monitor), systeminfo, settings, '
+          'a tab: calendar, system (resource monitor), settings, '
           'todo (the kanban board), code (review requests and pull requests), '
           'shortcuts (the key-binding cheat sheet). Never closes it.',
       properties: {

@@ -105,7 +105,6 @@ enum ShellAction {
 const List<String> kControlOverviewTabs = [
   'calendar',
   'system',
-  'systeminfo',
   'settings',
   'todo',
   'code',
@@ -125,6 +124,7 @@ const List<String> kControlSettingsCategories = [
   'default_apps',
   'accounts',
   'shell',
+  'my_computer',
 ];
 
 /// The todo board's columns as the interface spells them — `TodoColumn`'s wire
