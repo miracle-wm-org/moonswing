@@ -1807,7 +1807,9 @@ class SettingsActionButton extends StatelessWidget {
         return Container(
           padding: compact
               ? const EdgeInsets.symmetric(horizontal: 12, vertical: 6)
-              : const EdgeInsets.symmetric(vertical: 10),
+              // Horizontal room as well, for a button sized by its label (one
+              // in a row): stretched under a form, `Center` hides it.
+              : const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(ShellRadii.control),
