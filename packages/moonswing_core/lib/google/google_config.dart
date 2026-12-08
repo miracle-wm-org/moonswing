@@ -11,22 +11,38 @@ import 'package:moonswing_host/config_reader.dart';
 class GoogleConfig {
   const GoogleConfig({
     this.calendars = const ['primary'],
+    List<String>? todoCalendars,
     this.showInCalendar = true,
     this.todoSync = false,
     this.refreshMinutes = 5,
-  });
+  }) : todoCalendars = todoCalendars ?? calendars;
 
-  /// The calendar ids read, as the calendar list spells them. `primary` is
-  /// Google's own alias for an account's main calendar, and here means every
-  /// signed-in account's. Calendar ids are unique across accounts (a primary
-  /// calendar's id is the account's address), so one list serves them all.
+  /// The calendars the Calendar tab shows, by id as the calendar list spells
+  /// them. `primary` is Google's own alias for an account's main calendar, and
+  /// here means every signed-in account's. Calendar ids are unique across
+  /// accounts (a primary calendar's id is the account's address), so one list
+  /// serves them all.
   final List<String> calendars;
 
-  /// Whether the Calendar tab shows the account's events.
+  /// The calendars whose meetings the todo board takes, spelt as [calendars]
+  /// is and chosen apart from it: a calendar may be on either, both or
+  /// neither. A config that does not say reads as [calendars], which is what
+  /// the board took before the two could differ.
+  final List<String> todoCalendars;
+
+  /// Whether the Calendar tab shows [calendars]' events.
   final bool showInCalendar;
 
-  /// Whether today's timed events become cards on the todo board.
+  /// Whether [todoCalendars]' timed events today become cards on the todo
+  /// board.
   final bool todoSync;
+
+  /// The calendars the Calendar tab draws: [calendars] while it shows events
+  /// at all.
+  List<String> get shownCalendars => showInCalendar ? calendars : const [];
+
+  /// The calendars the todo board takes: [todoCalendars] while the sync is on.
+  List<String> get syncedCalendars => todoSync ? todoCalendars : const [];
 
   /// How often events are re-read while something is showing them.
   final int refreshMinutes;
@@ -36,14 +52,19 @@ class GoogleConfig {
 
   factory GoogleConfig.fromMap(Map<String, dynamic>? map) {
     if (map == null) return const GoogleConfig();
-    final calendars = map
-        .stringListOr('calendars', const ['primary'])
+    List<String> ids(List<String> raw) => raw
         .map((id) => id.trim())
         .where((id) => id.isNotEmpty)
         .toSet()
         .toList();
+    final calendars = ids(map.stringListOr('calendars', const ['primary']));
     return GoogleConfig(
       calendars: calendars,
+      // Absent, or not a list at all, is "the same calendars": only a list
+      // that is there, even an empty one, is a choice of its own.
+      todoCalendars: map['todo_calendars'] is List
+          ? ids(map.stringListOr('todo_calendars', const []))
+          : calendars,
       showInCalendar: map.boolOr('show_in_calendar', true),
       todoSync: map.boolOr('todo_sync', false),
       refreshMinutes: map.intOr(
@@ -60,6 +81,7 @@ class GoogleConfig {
       identical(this, other) ||
       other is GoogleConfig &&
           _listEquals(other.calendars, calendars) &&
+          _listEquals(other.todoCalendars, todoCalendars) &&
           other.showInCalendar == showInCalendar &&
           other.todoSync == todoSync &&
           other.refreshMinutes == refreshMinutes;
@@ -67,6 +89,7 @@ class GoogleConfig {
   @override
   int get hashCode => Object.hash(
     Object.hashAll(calendars),
+    Object.hashAll(todoCalendars),
     showInCalendar,
     todoSync,
     refreshMinutes,
@@ -131,4 +154,34 @@ List<String> toggleCalendar(
     next = folded;
   }
   return next;
+}
+
+/// What a calendar's own switch writes for one of its two uses — the Calendar
+/// tab (`calendars` under `show_in_calendar`) or the todo board
+/// (`todo_calendars` under `todo_sync`): the use's list with the calendar [id]
+/// switched [on] or off, and whether the use as a whole is on.
+///
+/// A row's switch shows what is in effect, so a calendar reads as off while
+/// its use is off whatever the list holds. Switching one on then starts the
+/// list again from that calendar alone, and turns the use on: the user asked
+/// for this calendar, not for every one the list happened to keep.
+({List<String> selected, bool enabled}) toggleCalendarUse(
+  List<String> selected, {
+  required bool enabled,
+  required String id,
+  required bool primary,
+  required bool on,
+  required List<String> primaries,
+}) {
+  if (!enabled && !on) return (selected: selected, enabled: false);
+  return (
+    selected: toggleCalendar(
+      enabled ? selected : const [],
+      id: id,
+      primary: primary,
+      on: on,
+      primaries: primaries,
+    ),
+    enabled: true,
+  );
 }

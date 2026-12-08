@@ -5,7 +5,8 @@
 // Pure, like `spawnRecurring`, and for the same reason: the store calls it at
 // start-up, on every calendar refresh and at each event's start and end, and a
 // test can step the clock through a whole day without a timer. It knows nothing
-// about Google. The sync above it turns events into [CalendarCardSource]s.
+// about where an event came from — a Google calendar or a calendar file. The
+// sync above it turns events into [CalendarCardSource]s.
 //
 // Rules, each one a thing the user would otherwise have to undo by hand:
 //
@@ -118,6 +119,12 @@ bool _overlapsDay(DateTime start, DateTime end, DateTime day) {
 /// Returns the new board, or null when nothing changed, so the caller neither
 /// writes nor notifies. [dismissed] holds the keys whose cards the user deleted.
 /// Those are not made again.
+///
+/// [answersFor] is for a board fed by more than one calendar source, each of
+/// which may fail on its own: it says, by a card's key, whether [sources] is
+/// the whole answer for the source that card came from. A card it does not
+/// answer for is never abandoned for being missing — an unreachable calendar
+/// is not a day of cancelled meetings. Null answers for every card.
 List<TodoItem>? syncCalendarCards(
   List<TodoItem> items,
   List<CalendarCardSource> sources, {
@@ -125,6 +132,7 @@ List<TodoItem>? syncCalendarCards(
   required DateTime now,
   required String Function() newId,
   Set<String> dismissed = const {},
+  bool Function(String key)? answersFor,
 }) {
   final byKey = <String, TodoItem>{
     for (final item in items)
@@ -226,6 +234,7 @@ List<TodoItem>? syncCalendarCards(
     final e = item.external!;
     if (wanted.containsKey(entry.key) ||
         wantedLegacy.contains(entry.key) ||
+        (answersFor != null && !answersFor(entry.key)) ||
         e.manual ||
         !item.column.isOpen ||
         !_overlapsDay(e.start, e.end, day)) {

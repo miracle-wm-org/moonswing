@@ -66,7 +66,8 @@ import 'package:moonswing/code/code_service.dart';
 import 'package:moonswing/google/google_service.dart';
 import 'package:moonswing/news/news_service.dart';
 import 'package:moonswing/news/news_store.dart';
-import 'package:moonswing/google/google_todo_sync.dart';
+import 'package:moonswing/calendar/calendar_file_service.dart';
+import 'package:moonswing/calendar/calendar_todo_sync.dart';
 import 'package:moonswing/input_trigger/input_trigger_service.dart';
 import 'package:moonswing/input_trigger/input_trigger_store.dart';
 import 'package:moonswing/keybinds/keybind_store.dart';
@@ -360,6 +361,9 @@ void _startShellServices({
   // The CalDAV calendars the Calendar tab can show: reads `[caldav]`, and
   // fetches nothing until the tab is open with a calendar chosen.
   startCalDavCalendarService();
+  // The calendars read from files: hands `[[calendar.files]]` to their store,
+  // which reads nothing until the tab is open or a file is on the board.
+  startCalendarFileService();
   // The news card's feeds: reads `[news]`, and fetches nothing until a news
   // card is on the desktop.
   startNewsService();
@@ -367,7 +371,7 @@ void _startShellServices({
   // lid was shut is caught up on waking rather than an hour late.
   watchResume(() {
     TodoStore.instance.resumed();
-    GoogleTodoSync.instance.resumed();
+    CalendarTodoSync.instance.resumed();
     NewsStore.instance.resumed();
   });
   // The GitHub account, likewise: a file read and no network until a consumer

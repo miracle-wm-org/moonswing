@@ -173,6 +173,50 @@ void main() {
     expect(sync(board, const [], at(9)), isNull);
   });
 
+  test('a source that did not answer abandons none of its cards', () {
+    final fromFile = CalendarCardSource(
+      key: 'file:/calendars/club.ics/practice',
+      title: 'Practice',
+      start: at(17),
+      end: at(18),
+    );
+    var n = 0;
+    List<TodoItem>? run(
+      List<TodoItem> items,
+      List<CalendarCardSource> sources, {
+      bool Function(String key)? answersFor,
+    }) => syncCalendarCards(
+      items,
+      sources,
+      day: day,
+      now: at(8),
+      newId: () => 'card-${n++}',
+      answersFor: answersFor,
+    );
+
+    final board = run(const [], [meeting('a'), fromFile])!;
+    expect(board, hasLength(2));
+
+    // The file is unreadable this pass: only Google answers. Its meeting is
+    // gone, so that card is abandoned; the file's is left exactly as it was.
+    final next = run(
+      board,
+      const [],
+      answersFor: (key) => !key.startsWith('file:'),
+    )!;
+    TodoItem card(String key) =>
+        next.singleWhere((i) => i.external!.key == key);
+    expect(card('primary/a').column, TodoColumn.abandoned);
+    expect(
+      card(fromFile.key),
+      board.singleWhere((i) => i.external!.key == fromFile.key),
+    );
+    expect(card(fromFile.key).column, TodoColumn.todo);
+
+    // With nobody to answer for anything, there is nothing to do.
+    expect(run(board, const [], answersFor: (_) => false), isNull);
+  });
+
   test('a card the user deleted is not made again', () {
     expect(
       sync(const [], [meeting('a')], at(8), dismissed: {'primary/a'}),

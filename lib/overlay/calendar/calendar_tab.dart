@@ -8,6 +8,7 @@ import 'package:moonswing_core/accounts/accounts_scope.dart';
 import 'package:moonswing_core/accounts/calendar_event_source.dart';
 import 'package:moonswing_core/app_info.dart';
 import 'package:moonswing_core/caldav/caldav_calendar_store.dart';
+import 'package:moonswing_core/calendar_files/calendar_file_store.dart';
 import 'package:moonswing/clock/minute_clock_store.dart';
 import 'package:moonswing_core/config.dart';
 import 'package:moonswing_core/config_store.dart';
@@ -35,8 +36,9 @@ import 'package:moonswing_core/theme/tokens.dart';
 /// under Settings › Accounts and `[google] show_in_calendar` is on, the tab also
 /// holds a [GoogleCalendarStore] lease on the span on screen — and likewise a
 /// [CalDavCalendarStore] lease when a CalDAV account is signed in with a
-/// calendar chosen under `[caldav]` — and draws the events of both *on* the
-/// calendar, through one [MergedCalendarEvents]: bars in each day of the
+/// calendar chosen under `[caldav]`, and a [CalendarFileStore] lease while a
+/// `[[calendar.files]]` entry is shown — and draws the events of all three
+/// *on* the calendar, through one [MergedCalendarEvents]: bars in each day of the
 /// month, and a Week and a Day view where a timed event is a box as long as
 /// the meeting. Clicking one opens its details. The leases exist only while the
 /// tab is [active], so a closed overlay fetches nothing.
@@ -56,6 +58,7 @@ class CalendarTab extends StatefulWidget {
     this.showGoogleEvents,
     this.caldav,
     this.showCalDavEvents,
+    this.files,
     this.openUrl,
     this.minuteClock,
   });
@@ -97,6 +100,10 @@ class CalendarTab extends StatefulWidget {
   /// `[caldav]` from the store's configuration.
   final bool? showCalDavEvents;
 
+  /// Where the calendar files' events come from, or null for the shell's
+  /// store — or, for a test that injected the rest and said nothing, none.
+  final CalendarFileStore? files;
+
   /// Opens an event's page or join link, or null for the default browser.
   final bool Function(String url)? openUrl;
 
@@ -120,8 +127,11 @@ class _CalendarTabState extends State<CalendarTab> {
       widget.google ?? AccountsScope.googleCalendarOf(context);
   late final CalDavCalendarStore _caldav =
       widget.caldav ?? AccountsScope.caldavCalendarOf(context);
+  late final CalendarFileStore? _files =
+      widget.files ?? (_injected ? null : CalendarFileStore.instance);
   GoogleCalendarLease? _lease;
   CalDavCalendarLease? _caldavLease;
+  CalendarFileLease? _fileLease;
 
   /// What either source's visibility hangs on besides the config: the Google
   /// accounts and the CalDAV ones. Never the stores themselves, whose every
@@ -154,6 +164,8 @@ class _CalendarTabState extends State<CalendarTab> {
     _lease = null;
     _caldavLease?.release();
     _caldavLease = null;
+    _fileLease?.release();
+    _fileLease = null;
     super.dispose();
   }
 
@@ -181,12 +193,17 @@ class _CalendarTabState extends State<CalendarTab> {
     return _caldav.active;
   }
 
+  /// Whether a calendar file's events are on screen: a file is switched on
+  /// for the tab. No account stands behind one, so nothing else is asked.
+  bool get _filesVisible => _files?.active ?? false;
+
   /// The sources on screen, as one, or null when there are none. Equal to the
   /// last while the same sources are, so the views keep their subscriptions.
   CalendarEventSource? get _events {
     final sources = <CalendarEventSource>[
       if (_googleVisible) _google,
       if (_caldavVisible) _caldav,
+      if (_filesVisible) _files!,
     ];
     return sources.isEmpty ? null : MergedCalendarEvents(sources);
   }
@@ -198,6 +215,11 @@ class _CalendarTabState extends State<CalendarTab> {
   void _syncLease() {
     final google = widget.active && _googleVisible;
     final caldav = widget.active && _caldavVisible;
+    final files = widget.active && _filesVisible;
+    if (!files) {
+      _fileLease?.release();
+      _fileLease = null;
+    }
     if (!google) {
       _lease?.release();
       _lease = null;
@@ -206,7 +228,7 @@ class _CalendarTabState extends State<CalendarTab> {
       _caldavLease?.release();
       _caldavLease = null;
     }
-    if (!google && !caldav) return;
+    if (!google && !caldav && !files) return;
     final grid = buildMonthGrid(
       _visibleMonth.year,
       _visibleMonth.month,
@@ -232,6 +254,14 @@ class _CalendarTabState extends State<CalendarTab> {
       final lease = _caldavLease;
       if (lease == null) {
         _caldavLease = _caldav.acquire(from, to);
+      } else {
+        lease.update(from, to);
+      }
+    }
+    if (files) {
+      final lease = _fileLease;
+      if (lease == null) {
+        _fileLease = _files!.acquire(from, to);
       } else {
         lease.update(from, to);
       }

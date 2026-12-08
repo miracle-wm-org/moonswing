@@ -1613,7 +1613,7 @@ blur_sigma = 18.0
 
 ## Calendar
 
-`[calendar]` configures the Calendar tab (click the clock): a month grid beside the local time and your world clocks. It shows events only once a Google or CalDAV account is signed in under Settings › Accounts and its calendars are switched on under Settings › Shell › Calendar.
+`[calendar]` configures the Calendar tab (click the clock): a month grid beside the local time and your world clocks. It shows events once a Google or CalDAV account is signed in under Settings › Accounts and its calendars are switched on under Settings › Shell › Calendar, or once a [calendar file](#calendar-files) is added there.
 
 ```toml
 [calendar]
@@ -1654,7 +1654,34 @@ refresh_minutes = 5
 | `show_in_calendar` | bool | `true` | Show these calendars' events on the Calendar tab |
 | `refresh_minutes` | int | `5` | Re-read interval while the tab is open (1–60); nothing is fetched while it is closed |
 
-If the server doesn't expand recurring events, the shell handles simple daily, weekly, monthly and yearly rules; other rules show only the first occurrence.
+If the server doesn't expand recurring events, the shell expands daily, weekly, monthly and yearly rules itself; a rule it can't read shows only the first occurrence.
+
+### Calendar files
+
+A calendar from anywhere, with nothing to sign in to: export it as a file and add it under Settings › Shell › Calendar › **Calendar files** › **Add a calendar file…**.
+
+```toml
+[[calendar.files]]
+path = "~/.local/share/moonswing/calendars/club.ics"
+name = "Sailing club"
+color = "#33b679"
+todo_sync = true
+```
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `path` | string | — | The file. Required; an entry without one is ignored |
+| `name` | string | the file's name | What the calendar is called |
+| `color` | string | one per file | `#rrggbb` its events are drawn in |
+| `show_in_calendar` | bool | `true` | Show its events on the Calendar tab |
+| `todo_sync` | bool | `false` | Put today's timed events on the todo board, as [Google's](#meetings-on-the-todo-board) are |
+
+- **iCalendar** (`.ics`, `.ical`, `.vcs`): what Google Calendar, Outlook, Apple Calendar, Proton and most booking sites export. Recurring events repeat.
+- **CSV**: a sheet with a title column and a start date column, such as Outlook's export or Google's import format (`Subject`, `Start Date`, `Start Time`, `End Date`, `End Time`, `All Day Event`, `Description`, `Location`).
+- A file is recognised by its contents, not its extension. One that isn't a calendar is refused with the reason.
+- Adding a file in Settings keeps a copy in `~/.local/share/moonswing/calendars/`, so the download can be deleted. The upload button on its row replaces it with a newer export; removing the row deletes the copy.
+- A `path` you write yourself is read where it is and re-read whenever it changes, so a script that downloads a calendar there keeps it current.
+- A file that can't be read is named with its reason and **Retry** above the grid, and marked in Settings.
 
 ### World Clocks
 
@@ -1669,7 +1696,7 @@ An unknown zone shows "Unknown time zone" and can still be removed.
 
 ## Google Account
 
-Sign in to one or more Google accounts under Settings › **Accounts** to show their events on the Calendar tab and, optionally, today's meetings on the todo board.
+Sign in to one or more Google accounts under Settings › **Accounts** to show their events on the Calendar tab, put today's meetings on the todo board, or both — chosen per calendar.
 
 ### Signing in
 
@@ -1688,23 +1715,24 @@ Sign in to one or more Google accounts under Settings › **Accounts** to show t
 ```toml
 [google]
 calendars = ["primary", "team@group.calendar.google.com"]
-show_in_calendar = true
+todo_calendars = ["primary"]
 todo_sync = true
 refresh_minutes = 5
 ```
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `calendars` | array of strings | `["primary"]` | Calendar ids to read; `primary` means every account's main calendar |
-| `show_in_calendar` | bool | `true` | Show the events on the Calendar tab |
-| `todo_sync` | bool | `false` | Put today's timed events on the todo board |
+| `calendars` | array of strings | `["primary"]` | Calendar ids shown on the Calendar tab; `primary` means every account's main calendar |
+| `todo_calendars` | array of strings | same as `calendars` | Calendar ids whose meetings go on the todo board |
+| `show_in_calendar` | bool | `true` | `false` shows none of `calendars` on the Calendar tab |
+| `todo_sync` | bool | `false` | `true` puts `todo_calendars` on the todo board |
 | `refresh_minutes` | int | `5` | Re-read interval while anything shows the events (1–60) |
 
-One list covers every account; Settings › Shell › Calendar has a switch per calendar. Switching off one account's main calendar replaces `primary` with the other accounts' addresses.
+Settings › Shell › Calendar has two switches per calendar, **Calendar** and **Todo**, and writes all four keys for you. Each list covers every account. Switching off one account's main calendar replaces `primary` with the other accounts' addresses.
 
 ### Meetings on the todo board
 
-With `todo_sync = true`, each timed event today becomes a card with its time, its join link and a link to the event. The card moves itself: **Todo** before the meeting, **In Progress** during it, **Finished** after it.
+Each timed event today on a calendar whose **Todo** switch is on becomes a card with its time, its join link and a link to the event. The card moves itself: **Todo** before the meeting, **In Progress** during it, **Finished** after it. A [calendar file](#calendar-files) has the same switch.
 
 - A card you move, edit or delete stays that way; the sync still updates a moved card's time and link.
 - A meeting that leaves today's calendar (cancelled, declined, moved) sends its card to **Abandoned**.

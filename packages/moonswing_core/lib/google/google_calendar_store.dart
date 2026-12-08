@@ -7,10 +7,14 @@
 // fetches the span covering every live window, so two consumers are still one
 // request per calendar per interval.
 //
-// Every signed-in account is read. `[google] calendars` names calendars by id,
-// which Google keeps unique across accounts, plus `primary` for every
-// account's own; each id is read through the first account whose calendar list
-// holds it, so a calendar shared with two of them is read once.
+// Every signed-in account is read. `[google] calendars` names the calendars
+// the Calendar tab shows and `todo_calendars` the ones the todo board takes —
+// by id, which Google keeps unique across accounts, plus `primary` for every
+// account's own. A calendar on either list is read once, through the first
+// account whose calendar list holds it, and its events are handed to whichever
+// of the two asked: [eventsOn] is the tab's, [todoEventsOn] the board's. A
+// list whose switch is off (`show_in_calendar`, `todo_sync`) asks for nothing,
+// so a calendar nothing uses is never requested.
 //
 // **Each calendar is fetched on its own and fails on its own.** One that
 // answers an error — deleted, unshared, or unreachable — costs that calendar's
@@ -57,6 +61,18 @@ class GoogleCalendarLease {
   }
 }
 
+/// One calendar to read, the account to read it through, and what for: the
+/// Calendar tab ([shown]), the todo board ([todo]), or both.
+typedef GoogleCalendarJob = ({
+  GoogleAccount account,
+  String calendar,
+  String name,
+  bool shown,
+  bool todo,
+});
+
+typedef _CalendarKey = ({String account, String calendar});
+
 /// The events, the calendar list, and the poll behind both.
 class GoogleCalendarStore extends ChangeNotifier
     implements CalendarEventSource {
@@ -95,39 +111,73 @@ class GoogleCalendarStore extends ChangeNotifier
   GoogleConfig _config = const GoogleConfig();
   GoogleConfig get config => _config;
 
-  /// Applies [config]. A change to which calendars are read refetches, since
-  /// waiting out an interval reads as the setting not working; a cadence
-  /// change re-arms the timer.
+  /// Applies [config]. A change to which calendars are read, or to what each
+  /// is read for, lands at once — see [_replan]; a cadence change re-arms the
+  /// timer.
   void configure(GoogleConfig config) {
     final previous = _config;
     if (previous == config) return;
     _config = config;
-    if (!listEquals(previous.calendars, config.calendars)) {
-      _fetched = null;
-      if (_leases.isNotEmpty) unawaited(refresh());
-      // The list on screen answered a different question.
-      _publish();
+    if (!listEquals(previous.shownCalendars, config.shownCalendars) ||
+        !listEquals(previous.syncedCalendars, config.syncedCalendars)) {
+      _replan();
     } else if (previous.refreshMinutes != config.refreshMinutes) {
       if (_leases.isNotEmpty) _armTimer();
     }
-    // Everything else in the section (showing the events at all, the todo
-    // sync) is its consumers' to act on, and they rebuild on the config.
+    // Whether a consumer holds a lease at all is its own to decide from the
+    // section's switches, and it rebuilds on the config.
     notifyListeners();
+  }
+
+  /// Brings what is held in line with [plan] without waiting for an answer: a
+  /// calendar switched off goes now, and one moved between the tab and the
+  /// board changes hands now, since its events are already here. Only a
+  /// calendar not read before — or a failure that may no longer apply —
+  /// fetches, because waiting out an interval reads as the setting not
+  /// working.
+  void _replan() {
+    final uses = <_CalendarKey, ({bool shown, bool todo})>{
+      for (final job in plan())
+        (account: job.account.id, calendar: job.calendar): (
+          shown: job.shown,
+          todo: job.todo,
+        ),
+    };
+    _byCalendar.removeWhere((key, _) => !uses.containsKey(key));
+    _uses
+      ..clear()
+      ..addAll(uses);
+    _rebuildEvents();
+    if (_errors.isNotEmpty ||
+        uses.keys.any((k) => !_byCalendar.containsKey(k))) {
+      _fetched = null;
+      if (_leases.isNotEmpty) unawaited(refresh());
+    }
+    _publish();
   }
 
   // --- published state -----------------------------------------------------
 
   List<GoogleEvent> _events = const [];
+  List<GoogleEvent> _shown = const [];
+  List<GoogleEvent> _todo = const [];
 
-  /// Every fetched occurrence, cancelled ones included, in start order.
+  /// Every fetched occurrence, cancelled ones included, in start order —
+  /// whichever of the Calendar tab and the todo board its calendar is for.
   List<GoogleEvent> get events => _events;
 
+  /// The events the Calendar tab shows on [day]: those of `[google]
+  /// calendars`.
   @override
-  List<GoogleEvent> eventsOn(DateTime day) {
+  List<GoogleEvent> eventsOn(DateTime day) => _on(_shown, day);
+
+  /// The events the todo board takes on [day]: those of `[google]
+  /// todo_calendars`, in the order [eventsOn] gives.
+  List<GoogleEvent> todoEventsOn(DateTime day) => _on(_todo, day);
+
+  static List<GoogleEvent> _on(List<GoogleEvent> events, DateTime day) {
     final midnight = DateTime(day.year, day.month, day.day);
-    return _events
-        .where((e) => !e.cancelled && e.overlapsDay(midnight))
-        .toList()
+    return events.where((e) => !e.cancelled && e.overlapsDay(midnight)).toList()
       ..sort(compareForDay);
   }
 
@@ -140,7 +190,7 @@ class GoogleCalendarStore extends ChangeNotifier
   @override
   bool hasEventsOn(DateTime day) {
     final midnight = DateTime(day.year, day.month, day.day);
-    return _events.any((e) => !e.cancelled && e.overlapsDay(midnight));
+    return _shown.any((e) => !e.cancelled && e.overlapsDay(midnight));
   }
 
   final Map<String, List<GoogleCalendar>> _calendars = {};
@@ -165,9 +215,12 @@ class GoogleCalendarStore extends ChangeNotifier
   }
 
   /// Whether [event] was read from a Google calendar: a CalDAV event's
-  /// calendar is its collection's URL, which no Google calendar id is.
+  /// calendar is its collection's URL and a calendar file's is `file:` and its
+  /// path, neither of which a Google calendar id is.
   @override
-  bool owns(GoogleEvent event) => !event.calendarId.startsWith('http');
+  bool owns(GoogleEvent event) =>
+      !event.calendarId.startsWith('http') &&
+      !event.calendarId.startsWith('file:');
 
   /// The calendar's name, and the account's when more than one is linked.
   @override
@@ -235,6 +288,14 @@ class GoogleCalendarStore extends ChangeNotifier
         ..write(e.key)
         ..write(e.hashCode);
     }
+    // A calendar moved between the tab and the board changes no event.
+    for (final entry in _uses.entries) {
+      buffer
+        ..write('|')
+        ..write(entry.key.calendar)
+        ..write(entry.value.shown)
+        ..write(entry.value.todo);
+    }
     for (final entry in _calendars.entries) {
       buffer
         ..write('|')
@@ -282,6 +343,7 @@ class GoogleCalendarStore extends ChangeNotifier
     _calendars.removeWhere((id, _) => !live.contains(id));
     _calendarsErrors.removeWhere((id, _) => !live.contains(id));
     _byCalendar.removeWhere((key, _) => !live.contains(key.account));
+    _uses.removeWhere((key, _) => !live.contains(key.account));
     _rebuildEvents();
     _fetched = null;
     if (live.isEmpty) {
@@ -349,17 +411,27 @@ class GoogleCalendarStore extends ChangeNotifier
 
   /// The last good answer per calendar read, so one that fails keeps its
   /// events on screen while the others move on.
-  final Map<({String account, String calendar}), List<GoogleEvent>>
-  _byCalendar = {};
+  final Map<_CalendarKey, List<GoogleEvent>> _byCalendar = {};
+
+  /// What each calendar read is for, as the last plan applied had it.
+  final Map<_CalendarKey, ({bool shown, bool todo})> _uses = {};
 
   void _rebuildEvents() {
-    final seen = <String>{};
-    final events = <GoogleEvent>[
-      for (final list in _byCalendar.values)
-        for (final e in list)
-          if (seen.add(e.key)) e,
-    ]..sort((a, b) => a.start.compareTo(b.start));
-    _events = List.unmodifiable(events);
+    List<GoogleEvent> collect(bool Function(({bool shown, bool todo})) wanted) {
+      final seen = <String>{};
+      return List.unmodifiable(
+        <GoogleEvent>[
+          for (final entry in _byCalendar.entries)
+            if (wanted(_uses[entry.key] ?? (shown: true, todo: true)))
+              for (final e in entry.value)
+                if (seen.add(e.key)) e,
+        ]..sort((a, b) => a.start.compareTo(b.start)),
+      );
+    }
+
+    _events = collect((_) => true);
+    _shown = collect((use) => use.shown);
+    _todo = collect((use) => use.todo);
   }
 
   void _armTimer() {
@@ -377,9 +449,11 @@ class GoogleCalendarStore extends ChangeNotifier
     _timer = null;
   }
 
-  /// Which calendar each account reads, in account order: `primary` for an
-  /// account whose own calendar is selected (under either spelling), then the
-  /// selected calendars its list holds that no earlier account has claimed.
+  /// Which calendar each account reads, in account order, and what for:
+  /// `primary` for an account whose own calendar is selected (under either
+  /// spelling), then the selected calendars its list holds that no earlier
+  /// account has claimed. Selected is on either list — the Calendar tab's or
+  /// the todo board's — while that list's switch is on.
   ///
   /// A selected id no list holds — typed into `config.toml` by hand, a public
   /// calendar nobody subscribed to — is asked of every account whose list
@@ -387,45 +461,57 @@ class GoogleCalendarStore extends ChangeNotifier
   /// first account: a readable calendar then shows, and one that is gone says
   /// so by name.
   @visibleForTesting
-  List<({GoogleAccount account, String calendar, String name})> plan() {
-    final selected = _config.calendars;
+  List<GoogleCalendarJob> plan() {
+    final shown = _config.shownCalendars;
+    final todo = _config.syncedCalendars;
     final claimed = <String>{};
-    final jobs = <({GoogleAccount account, String calendar, String name})>[];
+    final jobs = <GoogleCalendarJob>[];
     final unlisted = <GoogleAccount>[];
     for (final account in _account.accounts) {
       final list = _calendars[account.id];
       if (list == null) {
         unlisted.add(account);
-        if (selected.contains('primary') ||
-            (account.email.isNotEmpty && selected.contains(account.email))) {
+        bool own(List<String> selected) =>
+            selected.contains('primary') ||
+            (account.email.isNotEmpty && selected.contains(account.email));
+        if (own(shown) || own(todo)) {
           claimed.add(account.email);
           jobs.add((
             account: account,
             calendar: 'primary',
             name: account.label,
+            shown: own(shown),
+            todo: own(todo),
           ));
         }
         continue;
       }
       for (final c in list) {
-        final on =
-            selected.contains(c.id) ||
-            (c.primary && selected.contains('primary'));
-        if (!on || !claimed.add(c.id)) continue;
+        final forTab = isCalendarSelected(shown, id: c.id, primary: c.primary);
+        final forBoard = isCalendarSelected(todo, id: c.id, primary: c.primary);
+        if (!(forTab || forBoard) || !claimed.add(c.id)) continue;
         jobs.add((
           account: account,
           calendar: c.primary ? 'primary' : c.id,
           name: c.summary,
+          shown: forTab,
+          todo: forBoard,
         ));
       }
     }
     final accounts = _account.accounts;
-    for (final id in selected) {
+    for (final id in {...shown, ...todo}) {
       if (id == 'primary' || claimed.contains(id) || accounts.isEmpty) {
         continue;
       }
       for (final account in unlisted.isEmpty ? [accounts.first] : unlisted) {
-        jobs.add((account: account, calendar: id, name: id));
+        jobs.add((
+          account: account,
+          calendar: id,
+          name: id,
+          shown: shown.contains(id),
+          todo: todo.contains(id),
+        ));
       }
     }
     return jobs;
@@ -463,11 +549,13 @@ class GoogleCalendarStore extends ChangeNotifier
         _refetch = true;
       } else {
         final errors = <String>[];
-        final live = <({String account, String calendar})>{};
+        final live = <_CalendarKey>{};
+        _uses.clear();
         for (var i = 0; i < jobs.length; i++) {
           final job = jobs[i];
           final key = (account: job.account.id, calendar: job.calendar);
           live.add(key);
+          _uses[key] = (shown: job.shown, todo: job.todo);
           final result = results[i];
           if (result.events case final events?) {
             _byCalendar[key] = events;
@@ -495,7 +583,7 @@ class GoogleCalendarStore extends ChangeNotifier
   }
 
   Future<({List<GoogleEvent>? events, String? error})> _fetchOne(
-    ({GoogleAccount account, String calendar, String name}) job,
+    GoogleCalendarJob job,
     DateTime from,
     DateTime to,
   ) async {

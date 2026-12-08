@@ -984,9 +984,14 @@ class TodoStore extends ChangeNotifier {
   /// Brings the board's calendar cards in line with [sources], the synced
   /// calendars' timed events on [day] (see [syncCalendarCards]). A no-op
   /// while the board is not [editable], and not a write when nothing moved.
+  ///
+  /// [answersFor] says, by a card's key, whether [sources] is the whole
+  /// answer for the calendar it came from — only then is a card with no
+  /// event abandoned. Null answers for every card.
   void applyCalendarSync(
     List<CalendarCardSource> sources, {
     required DateTime day,
+    bool Function(String key)? answersFor,
   }) {
     if (!editable) return;
     final next = syncCalendarCards(
@@ -996,6 +1001,7 @@ class TodoStore extends ChangeNotifier {
       now: _now(),
       newId: _newId,
       dismissed: _dismissedCalendarKeys,
+      answersFor: answersFor,
     );
     if (next != null) _commit(next);
   }
