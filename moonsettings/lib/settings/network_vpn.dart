@@ -18,7 +18,7 @@ import 'package:moonswing_core/emoji/emoji_clipboard.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing_core/loading_indicator.dart';
-import 'package:moonsettings/file_picker/file_picker.dart';
+import 'package:moonfile/picker.dart';
 import 'package:moonsettings/settings/controls.dart';
 import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing_core/theme/theme_config.dart';

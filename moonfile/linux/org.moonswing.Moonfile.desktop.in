@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Moonfile
+GenericName=Files
+Comment=Browse, open, move, rename and delete files and folders
+Exec=@BINDIR@/moonfile %U
+Icon=org.moonswing.Moonfile
+Categories=System;FileTools;FileManager;
+Keywords=files;folders;file manager;explorer;browse;disk;trash;
+MimeType=inode/directory;
+StartupWMClass=org.moonswing.Moonfile
+Terminal=false

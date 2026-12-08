@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonsettings/file_picker/file_picker.dart';
-import 'package:moonsettings/file_picker/file_picker_controller.dart';
+import 'package:moonfile/picker.dart';
+import 'package:moonswing/file_picker_controller.dart';
 
 const FilePickerRequest _request = FilePickerRequest(
   filters: [FilePickerFilter.all],

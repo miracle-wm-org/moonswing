@@ -455,7 +455,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                   return;
                 }
                 // Ctrl+F focuses the header's search, which is the binding
-                // `file_picker.dart` already answers to for its own search box.
+                // Moonfile's browser already answers to for its own search box.
                 // Read here rather than on the field because this listener is
                 // the panel's root, so it sees the key wherever the pointer and
                 // the focus happen to be; it is gated on the tab because only
