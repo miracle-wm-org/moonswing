@@ -86,6 +86,53 @@ void main() {
     });
   });
 
+  group('workspaceClickCommand', () {
+    String? wire(MiracleCommand? command) => command?.toCommandString();
+
+    test('goes to another workspace without going back and forth', () {
+      // A press that lands before the bar has heard of the switch it asked
+      // for must not be read by the compositor as "go back".
+      expect(
+        wire(workspaceClickCommand(selector: '3', focused: false)),
+        'workspace --no-auto-back-and-forth 3',
+      );
+    });
+
+    test('leaves back and forth to the compositor on the focused workspace',
+        () {
+      expect(
+        wire(workspaceClickCommand(selector: '3', focused: true)),
+        'workspace 3',
+      );
+    });
+
+    test('drops a second press on the same button inside the window', () {
+      // A double click, or one click from a chattering switch: sent, the
+      // second press was `workspace 3` on workspace 3 — straight back again.
+      for (final focused in [false, true]) {
+        expect(
+          workspaceClickCommand(
+            selector: '3',
+            focused: focused,
+            sinceLastPress: const Duration(milliseconds: 120),
+          ),
+          isNull,
+        );
+      }
+    });
+
+    test('takes a press past the window as a new one', () {
+      expect(
+        wire(workspaceClickCommand(
+          selector: '3',
+          focused: true,
+          sinceLastPress: kWorkspaceRepeatPress,
+        )),
+        'workspace 3',
+      );
+    });
+  });
+
   group('moveWorkspaceCommands', () {
     test('is one command for the workspace that is already focused', () {
       // And *must* be: `workspace <num>` on the workspace one is already on is
