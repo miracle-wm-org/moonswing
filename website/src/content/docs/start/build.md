@@ -48,11 +48,12 @@ make install PREFIX=/usr/local  # or elsewhere
 
 This installs the bundle to `$PREFIX/lib/moonswing`, wallpapers to `$PREFIX/share/moonswing`,
 a `moonswing` launcher to `$PREFIX/bin` (put it on your `PATH`), and registers the portal
-backend. It also installs the shell's four apps of their own: [Moonkan](../moonkan/), the todo
+backend. It also installs the apps that come with the shell: [Moonkan](../moonkan/), the todo
 board, [Moonlab](../moonlab/), the code dashboard, [Moonmonitor](../moonmonitor/), the system
-monitor, and [Moonsettings](../moonsettings/), the settings. To build only: `make build` (and
-`make build-moonkan`, `make build-moonlab`, `make build-moonmonitor`,
-`make build-moonsettings`).
+monitor, [Moonsettings](../moonsettings/), the settings, and [Moonfile](../moonfile/), the file
+manager and file chooser. To build only: `make build` (and `make build-moonkan`,
+`make build-moonlab`, `make build-moonmonitor`, `make build-moonsettings`,
+`make build-moonfile`).
 
 ### Outside the prefix
 
@@ -64,9 +65,12 @@ unless you already have one. If you do, add:
 [preferred]
 org.freedesktop.impl.portal.ScreenCast=moonswing
 org.freedesktop.impl.portal.InputCapture=moonswing
+org.freedesktop.impl.portal.FileChooser=moonswing
 ```
 
-Then `systemctl --user restart xdg-desktop-portal`.
+Then `systemctl --user restart xdg-desktop-portal`. The last line makes
+[Moonfile](../moonfile/) the file chooser applications are shown; leave it out to keep the one
+you have.
 
 **PAM service** — `sudo make install-pam` writes `/etc/pam.d/moonswing`. Without it the lock
 screen uses the `login` service.

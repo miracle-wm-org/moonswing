@@ -1,4 +1,4 @@
 [portal]
 DBusName=org.freedesktop.impl.portal.desktop.moonswing
-Interfaces=org.freedesktop.impl.portal.ScreenCast;org.freedesktop.impl.portal.InputCapture;
+Interfaces=org.freedesktop.impl.portal.ScreenCast;org.freedesktop.impl.portal.InputCapture;org.freedesktop.impl.portal.FileChooser;
 UseIn=mir;miracle-wm;

@@ -49,9 +49,9 @@ note() { echo "moonswing: $*" >&2; }
 # anyway would point xdg-desktop-portal at a bus name nobody owns, which breaks
 # ScreenCast outright instead of leaving it with whatever the user chose. No
 # TOML parser in a POSIX shell, so read the one table: unreadable or absent
-# means the default, which is enabled. InputCapture rides on the same files, so
-# opting out of screen sharing here stops the snap registering either; the line
-# for it can still be added to a conf by hand.
+# means the default, which is enabled. InputCapture and FileChooser ride on the
+# same files, so opting out of screen sharing here stops the snap registering
+# any of them; a line for either can still be added to a conf by hand.
 screenshare_enabled() {
   cfg="$config_home/moonswing/config.toml"
   [ -r "$cfg" ] || return 0
@@ -61,24 +61,35 @@ screenshare_enabled() {
   return 0
 }
 
-# Confs this snap wrote before the shell served InputCapture route ScreenCast
-# alone, and a per-user conf out-ranks the machine default that now names both
-# — so without this, an existing install would never route input capture to the
-# shell. Narrow on purpose: only a file the manifest says this snap created
-# (never one the user or `make install-portal` wrote), and only when it says
-# nothing about InputCapture at all; a line naming any backend for it is a
-# choice, and stays.
-prefer_input_capture() {
+# Confs this snap wrote before the shell served InputCapture — or FileChooser,
+# which came later still — route only what it served then, and a per-user conf
+# out-ranks the machine default that now names all three — so without this, an
+# existing install would never route the newer ones to the shell. Narrow on
+# purpose: only a file the manifest says this snap created (never one the user
+# or `make install-portal` wrote), and only when it says nothing about the
+# interface at all; a line naming any backend for it is a choice, and stays.
+prefer_interface() { # <interface, dots escaped> <interface>
   for name in $conf_names; do
     f="$xdp_conf_dir/$name"
     [ -w "$f" ] || continue
     grep -qxF "$f" "$manifest" 2>/dev/null || continue
-    grep -qE '^[[:space:]]*org\.freedesktop\.impl\.portal\.InputCapture[[:space:]]*=' \
-      "$f" 2>/dev/null && continue
+    grep -qE "^[[:space:]]*$1[[:space:]]*=" "$f" 2>/dev/null && continue
     grep -qE '^[[:space:]]*\[preferred\]' "$f" 2>/dev/null || continue
-    sed -i '/^[[:space:]]*\[preferred\][[:space:]]*$/a org.freedesktop.impl.portal.InputCapture=moonswing' \
+    sed -i "/^[[:space:]]*\\[preferred\\][[:space:]]*\$/a $2=moonswing" \
       "$f" 2>/dev/null || true
   done
+}
+
+# The .portal file lists the interfaces the backend has, and a frontend routes
+# nothing to one it does not list — so the copy an earlier revision wrote hides
+# every interface added since, and the per-user one out-ranks the machine's.
+# Rewritten only where the manifest says this snap wrote it; it carries no
+# preference of the user's, which is why it may be.
+refresh_portal_file() {
+  [ -r "$portal_src/moonswing.portal" ] && [ -w "$portal_dst" ] || return 0
+  grep -qxF "$portal_dst" "$manifest" 2>/dev/null || return 0
+  cmp -s "$portal_src/moonswing.portal" "$portal_dst" && return 0
+  cp "$portal_src/moonswing.portal" "$portal_dst" 2>/dev/null || true
 }
 
 # A -portals.conf that already routes ScreenCast somewhere else is the user's
@@ -123,7 +134,8 @@ register_portal() {
     return 0
   }
 
-  install_absent "$portal_src/moonswing.portal" "$portal_dst" || true
+  install_absent "$portal_src/moonswing.portal" "$portal_dst" ||
+    refresh_portal_file
 
   if conflict=$(conflicting_conf); then
     note "$conflict already routes ScreenCast elsewhere; leaving it alone."
@@ -134,7 +146,10 @@ register_portal() {
       install_absent "$portal_src/moonswing-portals.conf" \
         "$xdp_conf_dir/$name" || true
     done
-    prefer_input_capture
+    prefer_interface 'org\.freedesktop\.impl\.portal\.InputCapture' \
+      org.freedesktop.impl.portal.InputCapture
+    prefer_interface 'org\.freedesktop\.impl\.portal\.FileChooser' \
+      org.freedesktop.impl.portal.FileChooser
   fi
 
   # xdg-desktop-portal only reads the .portal files and the preferences at

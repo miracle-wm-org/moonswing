@@ -1,0 +1,23 @@
+#!/bin/sh
+# Launcher for Moonfile, the file manager (`moonswing.moonfile`) — and, with
+# `--pick`, the file chooser.
+#
+# Two things start this: snapd, for the app and its launcher entry, and the
+# shell, which runs it for every application that asks the desktop for a file
+# (lib/file_chooser/moonfile_launcher.dart). The shell runs this file directly,
+# past the `environment:` snapd would have applied — so unlike the other
+# launchers, this one sets its own loader path, and snap/snapcraft.yaml gives
+# the app none.
+#
+# The path is Moonkan's: Moonfile's own lib/ first, since LD_LIBRARY_PATH
+# outranks the binary's $ORIGIN RUNPATH and the shell's holds a libapp.so of
+# its own, then the staged GTK it draws its window with. Programs it starts
+# for the user's files are the host's, and have the staged entries taken back
+# off by packages/moonswing_host's host_environment.dart.
+set -eu
+
+export LD_LIBRARY_PATH="$SNAP/moonfile/lib:$SNAP/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+. "$SNAP/bin/moonswing-pixbuf-env"
+
+exec "$SNAP/moonfile/moonfile" "$@"

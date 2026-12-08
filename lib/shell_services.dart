@@ -50,6 +50,10 @@ enum ShellService {
   /// backend's bus name.
   inputCapture,
 
+  /// The xdg-desktop-portal FileChooser backend on that same name: other
+  /// applications' file dialogs, answered with Moonfile.
+  fileChooser,
+
   /// The polkit authentication agent: the registration that lets anything on
   /// the desktop ask for administrator rights at all.
   polkit,

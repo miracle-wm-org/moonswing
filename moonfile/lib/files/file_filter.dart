@@ -28,6 +28,34 @@ class FilePickerFilter {
   bool get matchesEverything =>
       extensions.isEmpty && globs.isEmpty && mimeTypes.isEmpty;
 
+  /// Two filters naming the same files under the same label are one filter:
+  /// a request's own equality, and a chooser telling which filter it is on,
+  /// both compare them.
+  @override
+  bool operator ==(Object other) =>
+      other is FilePickerFilter &&
+      other.label == label &&
+      other.extensions.length == extensions.length &&
+      other.extensions.containsAll(extensions) &&
+      _sameList(other.globs, globs) &&
+      _sameList(other.mimeTypes, mimeTypes);
+
+  @override
+  int get hashCode => Object.hash(
+    label,
+    extensions.length,
+    Object.hashAll(globs),
+    Object.hashAll(mimeTypes),
+  );
+
+  static bool _sameList(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
   /// Whether [path] passes this filter, judged by its name alone.
   bool matches(String path) {
     if (matchesEverything) return true;
