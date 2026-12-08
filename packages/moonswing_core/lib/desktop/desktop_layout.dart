@@ -138,6 +138,11 @@ EdgeInsets panelInsetsFor(
 ///
 /// Always yields at least one column and one row: a grid with no cells has no
 /// valid drop target, and every placement helper would return null forever.
+///
+/// The grid is centred in the usable area: whatever is left over after the
+/// last whole cell is split evenly between the two sides on each axis, rather
+/// than all of it landing on the right and bottom. Halved down to a whole
+/// logical pixel, so a cell's edge never lands between two.
 DesktopGridGeometry computeGridGeometry(
   Size surface,
   DesktopConfig config, {
@@ -155,12 +160,20 @@ DesktopGridGeometry computeGridGeometry(
       math.max(1, ((usableWidth + config.spacing) / columnPitch).floor());
   final rows = math.max(1, ((usableHeight + config.spacing) / rowPitch).floor());
 
+  // Negative when even one cell does not fit; centring then overhangs both
+  // edges equally, which is still the middle of the usable area.
+  final spareWidth = usableWidth - (columns * columnPitch - config.spacing);
+  final spareHeight = usableHeight - (rows * rowPitch - config.spacing);
+
   return DesktopGridGeometry(
     columns: columns,
     rows: rows,
     cellSize: Size(config.cellWidth, config.cellHeight),
     spacing: config.spacing,
-    origin: Offset(insets.left + config.padding, insets.top + config.padding),
+    origin: Offset(
+      insets.left + config.padding + (spareWidth / 2).floorToDouble(),
+      insets.top + config.padding + (spareHeight / 2).floorToDouble(),
+    ),
   );
 }
 

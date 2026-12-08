@@ -88,9 +88,31 @@ void main() {
         insets: const EdgeInsets.fromLTRB(0, 100, 0, 0),
       );
       // Width 1000 - 2*20 = 960 -> 9 columns; height 500 - 100 - 40 = 360 -> 3.
+      // 60px spare on each axis, split evenly: 20 + 30, and 100 + 20 + 30.
       expect(g.columns, 9);
       expect(g.rows, 3);
-      expect(g.origin, const Offset(20, 120));
+      expect(g.origin, const Offset(50, 150));
+    });
+
+    // What does not fill a whole cell used to land entirely on the right and
+    // bottom; the grid sits in the middle of the usable area instead.
+    test('centres the grid in the usable area', () {
+      final g = computeGridGeometry(
+        const Size(1050, 530),
+        _plain,
+        insets: const EdgeInsets.fromLTRB(40, 30, 0, 0),
+      );
+      // 1010 wide -> 10 columns, 10 spare; 500 high -> 5 rows, none spare.
+      expect((g.columns, g.rows), (10, 5));
+      expect(g.origin, const Offset(45, 30));
+      final last = g.cellRect(g.columns - 1, g.rows - 1);
+      expect(1050 - last.right, g.origin.dx - 40);
+      expect(530 - last.bottom, g.origin.dy - 30);
+    });
+
+    test('halves an odd spare down to a whole pixel', () {
+      final g = computeGridGeometry(const Size(1005, 503), _plain);
+      expect(g.origin, const Offset(2, 1));
     });
 
     // A grid with no cells has no valid drop target and every placement helper
@@ -108,9 +130,10 @@ void main() {
         spacing: 10,
         padding: 5,
       );
+      // 1990 usable: 18 columns take 1970 and 22 rows 1970, 10 spare a side.
       final g = computeGridGeometry(const Size(2000, 2000), config);
-      expect(g.cellRect(0, 0), const Rect.fromLTWH(5, 5, 100, 80));
-      expect(g.cellRect(2, 3), const Rect.fromLTWH(225, 275, 100, 80));
+      expect(g.cellRect(0, 0), const Rect.fromLTWH(15, 15, 100, 80));
+      expect(g.cellRect(2, 3), const Rect.fromLTWH(235, 285, 100, 80));
     });
   });
 
@@ -136,7 +159,8 @@ void main() {
         spacing: 20,
         padding: 0,
       );
-      final gapped = computeGridGeometry(const Size(1000, 1000), spaced);
+      // 9 columns take exactly 9*120 - 20 = 1060, so there is nothing to centre.
+      final gapped = computeGridGeometry(const Size(1060, 1060), spaced);
       expect(cellAt(gapped, const Offset(110, 50)), isNull);
       expect(cellAt(gapped, const Offset(50, 110)), isNull);
       expect(cellAt(gapped, const Offset(130, 50)), (column: 1, row: 0));
