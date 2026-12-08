@@ -87,9 +87,9 @@ String outputMenuLabel(OutputResult output) {
 /// - **`--no-auto-back-and-forth` on every hop this builds**, for the same
 ///   reason one step down: the restore hop names the workspace the user was on,
 ///   and a compositor with that option set would read it as "go back" and land
-///   somewhere else again. The workspace button's own left-click deliberately
-///   does *not* pass it — going back and forth is what a second click on the
-///   focused workspace is for.
+///   somewhere else again. The workspace button's own left-click leaves it off
+///   only on the workspace already focused — going back and forth is what a
+///   click there is for; see [workspaceClickCommand].
 /// - **Focus is put back where it was.** The user right-clicked a button that is
 ///   not the one they are working on; being dragged to another monitor because
 ///   of it is the shell taking a liberty. [restore] is the workspace to return
@@ -109,6 +109,38 @@ List<MiracleCommand> moveWorkspaceCommands({
       if (!focused && restore != null)
         MiracleCommand.workspace(restore, noAutoBackAndForth: true),
     ];
+
+/// How soon a second press on the same workspace button is taken as part of
+/// the first: GTK's own default double-click time.
+const Duration kWorkspaceRepeatPress = Duration(milliseconds: 400);
+
+/// What a left-click on the button for the workspace [selector] sends, or null
+/// when the press is to be dropped.
+///
+/// `workspace <n>` on the workspace already focused is what miracle's
+/// `workspace_back_and_forth` turns into "go back", so a double click — or one
+/// click from a mouse whose switch chatters — on another workspace's button
+/// went there and straight back. Two rules close that:
+///
+/// - **A press within [kWorkspaceRepeatPress] of the last press on the same
+///   button is dropped** ([sinceLastPress], null when the last press was on
+///   another button or there was none). Dropped, not sent without the option:
+///   a double click on the focused button would otherwise go back and then
+///   return.
+/// - **Back and forth is asked for only on the [focused] workspace**, as the
+///   bar last heard it. Clicking any other button means "go there", and a press
+///   that lands before the bar has heard of the switch must not be read by the
+///   compositor as "go back".
+MiracleCommand? workspaceClickCommand({
+  required String selector,
+  required bool focused,
+  Duration? sinceLastPress,
+}) {
+  if (sinceLastPress != null && sinceLastPress < kWorkspaceRepeatPress) {
+    return null;
+  }
+  return MiracleCommand.workspace(selector, noAutoBackAndForth: !focused);
+}
 
 // ---------------------------------------------------------------------------
 // The menu

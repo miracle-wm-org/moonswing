@@ -501,6 +501,30 @@ class WorkspacesState extends State<Workspaces>
     );
   }
 
+  /// Monotonic, for telling a repeated press from a new one; see
+  /// [workspaceClickCommand].
+  final Stopwatch _pressClock = Stopwatch()..start();
+  String? _lastPressed;
+  Duration _lastPressedAt = Duration.zero;
+
+  /// A left-click on the button for [selector]. Every press is recorded,
+  /// dropped ones too, so a burst of them is one press however long it runs.
+  void _press(
+    MiracleConnection connection,
+    String selector, {
+    required bool focused,
+  }) {
+    final now = _pressClock.elapsed;
+    final command = workspaceClickCommand(
+      selector: selector,
+      focused: focused,
+      sinceLastPress: selector == _lastPressed ? now - _lastPressedAt : null,
+    );
+    _lastPressed = selector;
+    _lastPressedAt = now;
+    if (command != null) unawaited(connection.run(command));
+  }
+
   Widget _dotFor(
     BuildContext context,
     MiracleConnection connection,
@@ -533,9 +557,7 @@ class WorkspacesState extends State<Workspaces>
       urgentPeriod: urgentPeriod,
       onPressed: selector == null
           ? null
-          : () => unawaited(
-                connection.run(MiracleCommand.workspace(selector)),
-              ),
+          : () => _press(connection, selector, focused: workspace.focused),
       // The right-click menu. Built on demand rather than eagerly: a bar with
       // eight workspaces on it would otherwise be building eight menus it will
       // never show on every `GET_WORKSPACES` reply.
