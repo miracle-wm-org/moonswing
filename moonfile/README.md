@@ -34,4 +34,4 @@ moonfile --help
 | `lib/app/` | The standalone window and its command line |
 
 Everything is drawn through `package:moonswing_host`, so the browser looks like
-the window it is in: Moonfile's own, Moonsettings', or the shell's overview.
+the window it is in: Moonfile's own, Moonsettings', or a shell surface's.

@@ -9,8 +9,8 @@
 // inbox the shell's bar module also polls, and the board's grouping, ordering
 // and staleness are the pure `buildCodeBoard` in `code_model.dart`. Everything
 // it is drawn with — palette, icons, controls — is asked of the
-// `MoonswingHost` it runs under, so it is the shell's own look in the overview
-// and the same look in Moonlab's window.
+// `MoonswingHost` it runs under, so Moonlab's window is drawn in the shell's
+// theme.
 //
 // The layout is a summary strip over two columns: the work (reviews, changes,
 // issues) on the left, the inbox and the shipped list on the right, or all of
@@ -41,10 +41,9 @@ const double kCodeSideColumnWidth = 360;
 
 /// The dashboard.
 ///
-/// **It must be told when it is visible**, as the Monitor tab is: the
-/// overview's `IndexedStack` keeps a visited tab alive, and [active] is what
-/// holds the leases — so neither forge is read while the user is on another
-/// tab. Moonlab's window is always active.
+/// **It must be told when it is visible**, as the monitor is: a page kept
+/// alive behind another is still built, and [active] is what holds the leases
+/// — so neither forge is read while the user is on another page.
 class CodeDashboard extends StatefulWidget {
   const CodeDashboard({
     super.key,

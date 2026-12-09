@@ -386,7 +386,6 @@ const Map<String, ShellGlyph> _kModuleIcons = {
   'scratchpad': ShellGlyph.layers,
   'sound_control': ShellGlyph.volumeHigh,
   'system': ShellGlyph.power,
-  'todo': ShellGlyph.listCheck,
 };
 
 /// A module's name as a person reads it: its settings page's title where it

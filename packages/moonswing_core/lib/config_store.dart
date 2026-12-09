@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -30,6 +31,10 @@ import 'package:moonswing_core/config.dart';
 class ConfigStore extends ChangeNotifier {
   ConfigStore._(this._path, this._root, this._onDisk) {
     _startupRestartSignature = _restartSignature();
+    final shortcuts = _root['shortcuts'];
+    _startupShortcuts = shortcuts is Map
+        ? {for (final entry in shortcuts.entries) '${entry.key}': entry.value}
+        : const {};
   }
 
   final String _path;
@@ -50,6 +55,10 @@ class ConfigStore extends ChangeNotifier {
   /// Signature of the restart-only fields captured when the store loaded, used
   /// by [needsRestart] to decide whether the "restart to apply" banner shows.
   late final String _startupRestartSignature;
+
+  /// `[shortcuts]` as the store loaded it: what the shell registers its
+  /// global shortcuts from, once, and so what they stay until it restarts.
+  late final Map<String, dynamic> _startupShortcuts;
 
   Timer? _saveDebounce;
   bool _disposed = false;
@@ -263,16 +272,16 @@ class ConfigStore extends ChangeNotifier {
       return _restartSignature() != _startupRestartSignature;
     }
     final baseline = _shellBaseline;
-    final shell = _shellPid;
-    if (baseline == null || shell == null) return false;
-    // A baseline left behind by a shell that has since gone.
-    if (!Directory('/proc/$shell').existsSync()) return false;
+    // No baseline, or one left behind by a shell that has since gone.
+    if (baseline == null || !_shellAlive) return false;
     return _restartSignature() != baseline;
   }
 
-  /// Where the running shell publishes the restart signature it started from:
-  /// its pid, a newline, the signature. In the session's runtime directory, so
-  /// it goes with the session.
+  /// Where the running shell publishes what it started from: one line of JSON
+  /// holding its pid, the restart signature, the `[shortcuts]` table it
+  /// registered its global shortcuts from, and — once the compositor has
+  /// answered — whether it could register any. In the session's runtime
+  /// directory, so it goes with the session.
   static String restartBaselinePath([Map<String, String>? environment]) {
     final env = environment ?? Platform.environment;
     final runtime = env['XDG_RUNTIME_DIR'];
@@ -283,24 +292,77 @@ class ConfigStore extends ChangeNotifier {
   }
 
   /// Publishes the signature this store loaded with, for Moonsettings'
-  /// [needsRestart]. The shell's, called once at start-up. [path] is for
-  /// tests.
-  Future<void> publishRestartBaseline({String? path}) async {
-    final target = path ?? restartBaselinePath();
+  /// [needsRestart], and the shortcuts it loaded with, for its shortcut
+  /// sheet. The shell's, called once at start-up. [path] is for tests.
+  Future<void> publishRestartBaseline({String? path}) {
+    _publishPath = path ?? restartBaselinePath();
+    return _writeBaseline();
+  }
+
+  /// Adds to the published baseline whether the compositor let the shell
+  /// register global shortcuts at all — known only once its first burst of
+  /// globals has arrived, well after [publishRestartBaseline]. The shell's.
+  /// Nothing is written before a baseline has been published.
+  Future<void> publishGlobalShortcuts({required bool available}) {
+    if (_publishedGlobalShortcuts == available) return _baselineWrite;
+    _publishedGlobalShortcuts = available;
+    if (_publishPath == null) return _baselineWrite;
+    return _writeBaseline();
+  }
+
+  String? _publishPath;
+  bool? _publishedGlobalShortcuts;
+
+  /// The writes in order, so the later of two never lands first.
+  Future<void> _baselineWrite = Future<void>.value();
+
+  Future<void> _writeBaseline() => _baselineWrite = _baselineWrite.then((_) async {
+    final target = _publishPath;
+    if (target == null) return;
     try {
       final tmp = File('$target.$pid.tmp');
       await tmp.parent.create(recursive: true);
-      await tmp.writeAsString('$pid\n$_startupRestartSignature', flush: true);
+      await tmp.writeAsString(
+        jsonEncode({
+          'pid': pid,
+          'signature': _startupRestartSignature,
+          'shortcuts': _startupShortcuts,
+          'global_shortcuts': ?_publishedGlobalShortcuts,
+        }),
+        flush: true,
+      );
       await tmp.rename(target);
     } catch (_) {
       // Moonsettings then says nothing needs a restart; the shell still knows.
     }
-  }
+  });
 
   String? _baselinePath;
   String? _shellBaseline;
   int? _shellPid;
+  Map<String, dynamic>? _shellShortcuts;
+  bool? _shellGlobalShortcuts;
   StreamSubscription<FileSystemEvent>? _baselineWatch;
+
+  /// Whether this store answers about a shell that is some other process
+  /// ([followRestartBaseline]) rather than about itself.
+  bool get followsShell => _baselinePath != null;
+
+  /// Whether the shell whose baseline this store follows is still running.
+  bool get _shellAlive {
+    final shell = _shellPid;
+    return shell != null && Directory('/proc/$shell').existsSync();
+  }
+
+  /// The `[shortcuts]` table the running shell registered its global shortcuts
+  /// from — what the keys do right now, whatever the file says since. Null
+  /// with no shell running, or one that published none.
+  Map<String, dynamic>? get shellShortcuts =>
+      _shellAlive ? _shellShortcuts : null;
+
+  /// Whether the running shell could register global shortcuts at all, or
+  /// null while that is not known — no shell, or one still starting.
+  bool? get shellGlobalShortcuts => _shellAlive ? _shellGlobalShortcuts : null;
 
   /// Makes [needsRestart] answer against the running shell's baseline rather
   /// than this store's own load, and follows it as the shell restarts.
@@ -330,15 +392,42 @@ class ConfigStore extends ChangeNotifier {
   void _readBaseline() {
     _shellBaseline = null;
     _shellPid = null;
+    _shellShortcuts = null;
+    _shellGlobalShortcuts = null;
+    final String text;
     try {
-      final text = File(_baselinePath!).readAsStringSync();
-      final newline = text.indexOf('\n');
-      if (newline < 0) return;
-      _shellPid = int.tryParse(text.substring(0, newline));
-      _shellBaseline = text.substring(newline + 1);
+      text = File(_baselinePath!).readAsStringSync();
     } catch (_) {
       // No shell has published one.
+      return;
     }
+    try {
+      final json = jsonDecode(text);
+      if (json is Map) {
+        final shellPid = json['pid'];
+        final signature = json['signature'];
+        if (shellPid is! int || signature is! String) return;
+        _shellPid = shellPid;
+        _shellBaseline = signature;
+        if (json['shortcuts'] case final Map shortcuts) {
+          _shellShortcuts = {
+            for (final entry in shortcuts.entries) '${entry.key}': entry.value,
+          };
+        }
+        if (json['global_shortcuts'] case final bool available) {
+          _shellGlobalShortcuts = available;
+        }
+        return;
+      }
+    } on FormatException {
+      // Not JSON: the two lines an older shell wrote, read below.
+    }
+    // A shell from before the baseline carried its shortcuts: its pid, a
+    // newline, the signature. Still enough for [needsRestart].
+    final newline = text.indexOf('\n');
+    if (newline < 0) return;
+    _shellPid = int.tryParse(text.substring(0, newline));
+    _shellBaseline = text.substring(newline + 1);
   }
 
   String _restartSignature() {

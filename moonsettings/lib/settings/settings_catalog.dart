@@ -479,23 +479,10 @@ abstract final class SettingsCatalog {
     'Overlay corner radius',
     section: 'Theme',
     description:
-        'How far the card of a full-screen overlay — the settings panel, the '
-        'todo board, the launcher — is rounded.',
+        'How far the card of a full-screen overlay — the launcher, the emoji '
+        'picker — is rounded.',
     tags: const [
-      'settings', 'todo', 'launcher', 'emoji', 'card', 'rounded', 'corners',
-    ],
-  );
-
-  static final overlayAspect = shellField(
-    'theme.overlay_aspect',
-    'Overview shape',
-    section: 'Theme',
-    description:
-        'The overview panel\'s width over its height: 1 is square, less is '
-        'taller, more is wider.',
-    tags: const [
-      'overview', 'settings', 'calendar', 'todo', 'panel', 'aspect', 'ratio',
-      'square', 'size', 'width', 'height',
+      'launcher', 'emoji', 'card', 'rounded', 'corners',
     ],
   );
 
@@ -1040,7 +1027,7 @@ abstract final class SettingsCatalog {
     'modules.clock.show_time',
     'Show time',
     'Puts the hour and minute in the bar. With every part off, the bar shows '
-        'a clock icon, which still opens the overview.',
+        'a clock icon, so its popup can still be opened.',
     const ['clock', 'time', 'hour', 'minute'],
   );
   static final clockShowSeconds = _module(
@@ -3325,7 +3312,6 @@ abstract final class SettingsCatalog {
     popupAnimation,
     popupAnimationDuration,
     overlayRadius,
-    overlayAspect,
     panelTexture,
     panelEndTexture,
     panelEndLength,

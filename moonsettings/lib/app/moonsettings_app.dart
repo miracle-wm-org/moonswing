@@ -1,8 +1,7 @@
-// Moonsettings' window: the shell's Settings — the same `SettingsView` the
-// overview shows on its Settings tab — under a header with the settings search,
-// in the shell's own theme. The pages edit the same files and talk to the same
-// services the shell's do, so a change made here is live in a running shell
-// and the other way round.
+// Moonsettings' window: the shell's settings (`SettingsView`) under a header
+// with the settings search, in the shell's own theme. The pages edit the files
+// the shell reads and talk to the services it talks to, so a change made here
+// is live in a running shell.
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -60,9 +59,9 @@ class _MoonsettingsHomeState extends State<MoonsettingsHome> {
   final _highlight = SettingsHighlightController();
 
   // The page lives in an Overlay so the controls' dropdowns, colour pickers,
-  // tooltips and the search results can float over it — the overview's
-  // arrangement. Overlay does not rebuild its initial entries on setState, so
-  // the entry is marked when the page changes.
+  // tooltips and the search results can float over it. Overlay does not
+  // rebuild its initial entries on setState, so the entry is marked when the
+  // page changes.
   late final OverlayEntry _entry = OverlayEntry(builder: _buildPage);
 
   late String _category = initialSettingsCategory(
@@ -106,7 +105,7 @@ class _MoonsettingsHomeState extends State<MoonsettingsHome> {
           focusNode: _focusNode,
           autofocus: true,
           onKeyEvent: (event) {
-            // Ctrl+F, the overview's binding for the same field.
+            // Ctrl+F is the search, wherever the keyboard is.
             if (event is KeyDownEvent &&
                 event.logicalKey == LogicalKeyboardKey.keyF &&
                 HardwareKeyboard.instance.isControlPressed) {
@@ -122,9 +121,8 @@ class _MoonsettingsHomeState extends State<MoonsettingsHome> {
               onJump: _jumpTo,
               child: SettingsSession(
                 notMiracle: widget.notMiracle,
-                // Everything floating over the pages paints opaque, as it does
-                // over the overview's panel: dense text under a see-through
-                // card leaves neither readable.
+                // Everything floating over the pages paints opaque: dense
+                // text under a see-through card leaves neither readable.
                 child: OpaquePopupScope(
                   child: ColoredBox(
                     color: opaquePopupFill(theme),

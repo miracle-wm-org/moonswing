@@ -11,10 +11,6 @@ import 'package:moonswing_core/request_controller.dart';
 /// service reports the press and nothing else, and the root resolves the action —
 /// which is what makes changing it in Settings take effect without a restart even
 /// though the key *binding* latched at start-up.
-///
-/// A [SignalController] rather than a second signal on [InputTriggerStore], for
-/// the reason the base class gives: that store's listener toggles the settings
-/// overlay on any notification.
 class PowerController extends SignalController {
   PowerController._();
 

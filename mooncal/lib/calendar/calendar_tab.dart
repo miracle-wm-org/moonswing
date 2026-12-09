@@ -28,9 +28,9 @@ import 'package:moonswing_core/hover_region.dart';
 import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing_core/theme/tokens.dart';
 
-/// The Calendar tab of the overlay: a month grid the user can page through,
-/// beside a column holding the local time and the world clocks. Timers are
-/// started from the overview's corner buttons, not from here.
+/// The calendar: a month grid the user can page through, beside a column
+/// holding the local time and the world clocks. Timers are the shell's, started
+/// from its clock popup, not from here.
 ///
 /// The grid itself is local date arithmetic. When a Google account is signed in
 /// under Settings › Accounts and `[google] show_in_calendar` is on, the tab also
@@ -41,16 +41,15 @@ import 'package:moonswing_core/theme/tokens.dart';
 /// *on* the calendar, through one [MergedCalendarEvents]: bars in each day of the
 /// month, and a Week and a Day view where a timed event is a box as long as
 /// the meeting. Clicking one opens its details. The leases exist only while the
-/// tab is [active], so a closed overlay fetches nothing.
+/// calendar is [active], so one that is not showing fetches nothing.
 ///
 /// The world clocks are read from and written straight back to [ConfigStore]:
 /// one consumer in one window, and adding and removing *are* the persisted
 /// events.
 ///
 /// What it shows is chosen in Settings › Shell › Calendar, and the header's ⚙
-/// goes there through [onOpenSettings] — the overview's own Settings tab. This
-/// is also the whole of Mooncal's window, whose app header has the button
-/// instead.
+/// goes there through [onOpenSettings] where one is given. This is the whole
+/// of Mooncal's window, whose app header has the button instead.
 class CalendarTab extends StatefulWidget {
   const CalendarTab({
     super.key,

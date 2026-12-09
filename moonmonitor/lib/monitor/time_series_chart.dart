@@ -117,7 +117,7 @@ class _TimeSeriesChartState extends State<TimeSeriesChart> {
     final scale = resolveChartMaxY(widget.series, widget.maxY);
 
     // Size.infinite rather than a LayoutBuilder: a LayoutBuilder reports no
-    // intrinsic dimensions, and these charts sit inside the overview's
+    // intrinsic dimensions, and these charts sit inside the Overview page's
     // IntrinsicHeight rows, which would then throw during layout. The readout
     // is positioned, so it takes no part in the stack's intrinsics either.
     return RepaintBoundary(

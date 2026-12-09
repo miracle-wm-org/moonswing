@@ -1,9 +1,9 @@
-// The compositor's effective key bindings, for the whole shell.
+// The compositor's effective key bindings, for the shortcut sheet.
 //
 // `KeyboardStore`'s singleton-with-leases shape and `WeatherStore.error`'s
-// failure shape: one `GET_KEYBINDS` round trip for the machine however many
-// bars carry the cheat sheet's icon, and a failure that is a *visible* state
-// with a retry rather than an empty sheet.
+// failure shape: one `GET_KEYBINDS` round trip however many surfaces show the
+// sheet, and a failure that is a *visible* state with a retry rather than an
+// empty sheet.
 //
 // The read is deliberately **not** cached across opens. Miracle re-reads its
 // configuration on `reload_config`, and the sheet exists to answer what a key
@@ -11,11 +11,12 @@
 // lease refreshes, and the last good answer stays on screen while it does.
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:miracle/miracle.dart';
 
-import 'package:moonswing/miracle_manager.dart';
+import 'package:moonswing_core/miracle_session.dart';
 
 /// How far along the store's view of the compositor's bindings is.
 ///
@@ -69,31 +70,59 @@ class KeybindUnsupported implements Exception {
   String toString() => kNotMiracleMessage;
 }
 
-/// The real source: miracle's IPC socket, through the shell's one connection.
-class MiracleKeybindSource implements KeybindSource {
-  const MiracleKeybindSource(this._manager);
+/// The real source: miracle's IPC socket, over a connection of the read's own.
+///
+/// One per read rather than one kept: the sheet reads when it is opened and
+/// when Retry is pressed, a handful of times a session, and a socket held
+/// between those would be one more thing to notice had died when the
+/// compositor restarted.
+class SocketKeybindSource implements KeybindSource {
+  SocketKeybindSource({
+    ValueListenable<bool>? notMiracle,
+    Map<String, String>? environment,
+    this.timeout = const Duration(seconds: 5),
+  }) : _notMiracle = notMiracle,
+       _environment = environment;
 
-  final MiracleManager _manager;
+  /// Whether the compositor is known not to be Miracle WM — the settings'
+  /// own answer, which may only be settled after the sheet opened.
+  final ValueListenable<bool>? _notMiracle;
+  final Map<String, String>? _environment;
+
+  /// How long the socket is given to connect and to answer. Never without
+  /// one: sway reads a `GET_KEYBINDS` and says nothing back.
+  final Duration timeout;
 
   @override
   Future<KeybindsResult> read() async {
-    var connection = _manager.connection;
-    if (connection == null) {
-      // The shell is allowed to start before miracle does, and the manager
-      // drops a connection whose socket died. One attempt here is what makes
-      // the cheat sheet's Retry button also a *connect* button.
-      await _manager.connect();
-      connection = _manager.connection;
+    final env = _environment ?? Platform.environment;
+    if ((_notMiracle?.value ?? false) ||
+        detectMiracleSession(env) == MiracleSession.other) {
+      throw const KeybindUnsupported();
     }
-    // Checked after the connect, which is where a session the environment
-    // could not place is settled.
-    if (_manager.unsupported) throw const KeybindUnsupported();
-    if (connection == null) {
-      throw KeybindUnavailable(
-        _manager.lastError ?? 'The shell is not connected to Miracle.',
+    final connection = MiracleConnection();
+    try {
+      await connection.connect(
+        socketPath: MiracleConnection.resolveSocketPath(env),
+        requestTimeout: timeout,
       );
+      return await connection.getKeybinds().timeout(timeout);
+    } on TimeoutException {
+      // A socket that takes the request and never answers is the mark of an
+      // i3-compatible compositor that is not miracle.
+      if (_notMiracle?.value ?? false) throw const KeybindUnsupported();
+      throw const KeybindUnavailable(
+        'Miracle did not answer the request for its key bindings.',
+      );
+    } catch (e) {
+      if (_notMiracle?.value ?? false) throw const KeybindUnsupported();
+      debugPrint('keybinds: $e');
+      throw const KeybindUnavailable('Miracle WM could not be reached.');
+    } finally {
+      try {
+        await connection.disconnect();
+      } catch (_) {}
     }
-    return connection.getKeybinds();
   }
 }
 
@@ -111,8 +140,8 @@ class KeybindStore extends ChangeNotifier {
 
   KeybindSource? _source;
 
-  /// Points the store at its source. Called once from `main()`; the shell's
-  /// [MiracleManager] is built there and nothing below can reach it.
+  /// Points the store at its source. Called once from `main()`, which knows
+  /// whether the compositor is Miracle WM and nothing below does.
   void bind(KeybindSource source) => _source = source;
 
   KeybindsResult? _result;
@@ -181,7 +210,7 @@ class KeybindStore extends ChangeNotifier {
       // No `bind` — a module built alone in a widget test, with no `main()`
       // behind it. A visible reason, not a silent empty sheet.
       _finish(
-        error: 'The shell is not connected to Miracle.',
+        error: 'Not connected to Miracle WM.',
         status: KeybindStatus.unavailable,
       );
       return;
@@ -211,11 +240,3 @@ class KeybindStore extends ChangeNotifier {
     notifyListeners();
   }
 }
-
-/// Points the shared store at the shell's miracle connection.
-///
-/// Called from `main()` beside the other store seeds. Not a `ShellService`:
-/// there is nothing to start — the first lease is what reads — and a shell with
-/// no compositor must not settle a start-up task `failed` over a cheat sheet.
-void startKeybindService(MiracleManager miracle) =>
-    KeybindStore.instance.bind(MiracleKeybindSource(miracle));

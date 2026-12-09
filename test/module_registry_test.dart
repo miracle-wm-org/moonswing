@@ -22,7 +22,6 @@ import 'package:moonswing/modules/stocks.dart';
 import 'package:moonswing/modules/system.dart';
 import 'package:moonswing/modules/system_monitor.dart';
 import 'package:moonswing/modules/system_tray.dart';
-import 'package:moonswing/modules/todo.dart';
 import 'package:moonswing/modules/weather.dart';
 import 'package:moonswing/modules/workspaces.dart';
 
@@ -52,7 +51,6 @@ void main() {
       keybindsModule,
       githubModule,
       scratchpadModule,
-      todoModule,
       stocksModule,
       clipboardModule,
       quickSettingsModule,

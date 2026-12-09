@@ -87,9 +87,8 @@ class TodoStore extends ChangeNotifier {
        _autoTimers = autoTimers,
        _backups = backups;
 
-  /// The board, for the process. One per process whatever it embeds: the
-  /// shell's bar buttons, its overview and its sticky notes all read this
-  /// one, and so does the standalone app's window.
+  /// The board, for the process. One per process: the shell's clock popup
+  /// and its sync read this one, and so does Moonkan's window.
   static final TodoStore instance = TodoStore._();
 
   /// A store over [directory] that a test drives by hand: no debounce timer and
@@ -1238,8 +1237,8 @@ class TodoStore extends ChangeNotifier {
     ]);
   }
 
-  /// Moves, recolours or resizes a note — [dx]/[dy] from the overview
-  /// panel's centre. Not an edit: [NoteItem.updated] and the order the notes
+  /// Moves, recolours or resizes a note — [dx]/[dy] from the centre of
+  /// whatever it is laid out around. Not an edit: [NoteItem.updated] and the order the notes
   /// are drawn in stay as they were. An unchanged placement is not a write.
   void restyleNote(
     String id, {

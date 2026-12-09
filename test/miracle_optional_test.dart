@@ -16,8 +16,8 @@ import 'package:moonswing/capture/capture_menu.dart';
 import 'package:moonswing/capture/selection_controller.dart';
 import 'package:moonswing_core/config.dart';
 import 'package:moonswing/input_trigger/input_trigger_service.dart';
-import 'package:moonswing/keybinds/shell_keybind_store.dart';
-import 'package:moonswing/keybinds/shell_keybinds.dart';
+import 'package:moonsettings/settings/shortcuts/shell_keybind_store.dart';
+import 'package:moonsettings/settings/shortcuts/shell_keybinds.dart';
 import 'package:moonswing/miracle_manager.dart';
 import 'package:moonswing_core/module.dart';
 import 'package:moonswing/modules/clock.dart';
@@ -268,16 +268,18 @@ void main() {
 
     test('the sheet leaves their rows out on another compositor', () {
       final store = ShellKeybindStore.forTesting(
-        miracle: MiracleManager(environment: {'XDG_CURRENT_DESKTOP': 'sway'}),
+        notMiracle: MiracleManager(
+          environment: {'XDG_CURRENT_DESKTOP': 'sway'},
+        ).unsupportedListenable,
       );
       expect(store.miracleUnsupported, isTrue);
       expect(store.shown.where((s) => s.needsMiracle), isEmpty);
       expect(store.shown, contains(ShellShortcut.openLauncher));
 
       final onMiracle = ShellKeybindStore.forTesting(
-        miracle: MiracleManager(
+        notMiracle: MiracleManager(
           environment: {'XDG_CURRENT_DESKTOP': 'mir:miracle-wm'},
-        ),
+        ).unsupportedListenable,
       );
       expect(onMiracle.shown, ShellShortcut.values);
     });

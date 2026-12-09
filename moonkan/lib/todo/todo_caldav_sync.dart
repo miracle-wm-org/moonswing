@@ -28,10 +28,11 @@
 // never.
 //
 // Only the shell runs it: the accounts it signs in with are the shell's
-// (Settings › Accounts), handed in as [TodoTaskListAccounts]. The standalone
-// app edits the same database and syncs nothing itself — a card it changed
-// differs from what the server last had, and a card it deleted leaves a
-// tombstone, so the shell's next run sends both.
+// (Settings › Accounts), handed in as [TodoTaskListAccounts]. Moonkan edits
+// the same database and syncs nothing itself — a card it changed differs from
+// what the server last had, and a card it deleted leaves a tombstone, so the
+// shell's next run sends both. What Moonkan does have is the page the link is
+// made on, which asks the shell through [TodoTaskListSync].
 
 import 'dart:async';
 
@@ -60,13 +61,12 @@ const int _kFetchBatch = 100;
 /// The most conflicts kept to show.
 const int _kMaxConflicts = 20;
 
-/// The CalDAV accounts the sync signs in with, as the embedding keeps them —
-/// the shell's Settings › Accounts. A listenable: an account signed in or
-/// out, or a list found, re-arms the sync and redraws the backups card.
-abstract interface class TodoTaskListAccounts implements Listenable {
-  /// Reads the accounts, once.
-  Future<void> load();
-
+/// The task lists a board could be linked to, as whoever asks can see them:
+/// the accounts themselves in the process that syncs, their names and lists
+/// read from that process in one that does not ([TodoTaskListSync]). A
+/// listenable: an account signed in or out, or a list found, redraws the
+/// backups card.
+abstract interface class TodoTaskLists implements Listenable {
   /// Whether any account is signed in to.
   bool get signedIn;
 
@@ -85,15 +85,71 @@ abstract interface class TodoTaskListAccounts implements Listenable {
   /// The name of the account [collection] is on, or null.
   String? accountLabelOf(Uri collection);
 
-  /// A client signed in to the account [collection] is on, or null.
-  CalDavClient? clientForCollection(Uri collection);
-
   /// Looks for task lists again.
   Future<void> refreshTaskLists();
 }
 
+/// The CalDAV accounts the sync signs in with, as the shell keeps them —
+/// Settings › Accounts. A change re-arms the sync.
+abstract interface class TodoTaskListAccounts implements TodoTaskLists {
+  /// Reads the accounts, once.
+  Future<void> load();
+
+  /// A client signed in to the account [collection] is on, or null.
+  CalDavClient? clientForCollection(Uri collection);
+}
+
+/// What the backups page asks of whatever keeps the board in step with a task
+/// list: [TodoCalDavSync] in the process that syncs — the shell — and, in
+/// Moonkan, a stand-in that asks the shell (`app/shell_task_list_sync.dart`).
+/// A listenable: a run starting or ending redraws the page.
+abstract interface class TodoTaskListSync implements Listenable {
+  /// Whether anything is there to ask. False in Moonkan while no shell is
+  /// running: the link is still said, from the database, and nothing on the
+  /// page offers to change it.
+  bool get available;
+
+  /// The task lists a board could be linked to.
+  TodoTaskLists get accounts;
+
+  /// The list the board is linked to, or null.
+  TodoRemoteLink? get link;
+
+  /// Whether an account signed in to is the one [link] is on. False is a
+  /// list nothing can sync with until somebody signs in again.
+  bool get linkSignedIn;
+
+  /// Whether a run is under way.
+  bool get running;
+
+  /// When the last run finished cleanly, or null.
+  DateTime? get lastSuccess;
+
+  /// Why the last run failed, or null.
+  String? get error;
+
+  /// "Title: field, field" for each card both sides changed since the last
+  /// run, where the server's value was kept. Shown until dismissed.
+  List<String> get conflicts;
+
+  void dismissConflicts();
+
+  /// Links the board to [list] and syncs; see [TodoCalDavSync.linkTo]. Throws
+  /// [TodoFormatException] when the board could not be linked.
+  Future<String?> linkTo(CalDavCollection list, {bool replaceLocal = false});
+
+  /// Stops syncing. The cards stay on the board, and the tasks on the server.
+  Future<void> unlink();
+
+  /// Runs a sync now, and answers [error] as the run left it.
+  Future<String?> syncNow();
+
+  /// A sync for the board being opened, unless one ran moments ago.
+  void syncIfStale();
+}
+
 /// The sync, its schedule and how the last run went.
-class TodoCalDavSync extends ChangeNotifier {
+class TodoCalDavSync extends ChangeNotifier implements TodoTaskListSync {
   TodoCalDavSync({
     required TodoStore store,
     required TodoTaskListAccounts accounts,
@@ -139,26 +195,39 @@ class TodoCalDavSync extends ChangeNotifier {
   String? _error;
   List<String> _conflicts = const [];
 
+  /// This is the sync itself.
+  @override
+  bool get available => true;
+
   /// The accounts the sync signs in with: the one the linked list is on.
+  @override
   TodoTaskListAccounts get accounts => _accounts;
 
-  /// The list the board is linked to, or null.
+  @override
   TodoRemoteLink? get link => _store.remoteLink;
 
-  /// Whether a run is under way.
+  @override
+  bool get linkSignedIn {
+    final link = this.link;
+    return link != null &&
+        _accounts.clientForCollection(Uri.parse(link.url)) != null;
+  }
+
+  @override
   bool get running => _running != null;
 
-  /// When the last run finished cleanly, or null.
+  @override
   DateTime? get lastSuccess => _lastSuccess;
 
   /// Why the last run failed, or null. The board keeps working either way;
   /// what did not reach the server goes on the next run that gets through.
+  @override
   String? get error => _error;
 
-  /// "Title: field, field" for each card both sides changed since the last
-  /// run, where the server's value was kept. Shown until dismissed.
+  @override
   List<String> get conflicts => _conflicts;
 
+  @override
   void dismissConflicts() {
     if (_conflicts.isEmpty) return;
     _conflicts = const [];
@@ -182,6 +251,7 @@ class TodoCalDavSync extends ChangeNotifier {
   /// [TodoStore.linkRemote]); otherwise both are merged — every card sent,
   /// every task brought in. Returns where the replaced board was saved, if it
   /// was.
+  @override
   Future<String?> linkTo(
     CalDavCollection list, {
     bool replaceLocal = false,
@@ -204,6 +274,7 @@ class TodoCalDavSync extends ChangeNotifier {
   }
 
   /// Stops syncing. The cards stay on the board, and the tasks on the server.
+  @override
   Future<void> unlink() async {
     await _running;
     await _store.linkRemote(null);
@@ -219,6 +290,7 @@ class TodoCalDavSync extends ChangeNotifier {
 
   /// Runs a sync now — or, when one is under way, once more after it. Answers
   /// [error] as the run left it.
+  @override
   Future<String?> syncNow() async {
     _push?.cancel();
     _push = null;
@@ -243,6 +315,7 @@ class TodoCalDavSync extends ChangeNotifier {
   /// A sync for the board being opened, unless one ran moments ago. Started
   /// from a microtask, since it is called from the board's `initState` and a
   /// run announces itself to listeners.
+  @override
   void syncIfStale() {
     if (link == null || !_accounts.signedIn || running) return;
     final last = _lastAttempt;

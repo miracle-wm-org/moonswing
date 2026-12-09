@@ -1,12 +1,10 @@
 # Moonlab
 
 The status of all of your code — everything waiting on you across GitHub and
-GitLab — as an app of its own, and the package the shell's Code tab embeds it
-from.
+GitLab.
 
 - `lib/code/` — the dashboard: the model, the GitHub (GraphQL) and GitLab
-  (REST) reads, the store, and the dashboard's widgets. Shared, unchanged, by
-  both.
+  (REST) reads, the store, and the dashboard's widgets.
 - `lib/github/` — the GitHub notification inbox, which the shell's bar module
   polls too.
 - `lib/app/` + `lib/main.dart` — the standalone app: the dashboard and an

@@ -1,17 +1,17 @@
 # Moonkan
 
-The Moonswing todo board as an app of its own — and the package the shell's
-overview embeds it from.
+The Moonswing todo board.
 
 - `lib/todo/` — the board: model, SQLite database, store, CalDAV task-list sync,
-  and the board's widgets. Shared, unchanged, by both.
-- `lib/app/` + `lib/main.dart` — the standalone app: the board in a
-  `MoonswingStandaloneApp`, and the reminder posted through its host.
+  and the board's widgets. The shell depends on the package for the store (its
+  clock popup lists today's cards) and runs the sync; it draws none of the board.
+- `lib/app/` + `lib/main.dart` — the app: the board in a
+  `MoonswingStandaloneApp`, the reminder posted through its host, and the
+  task-list page's link to a running shell (`shell_task_list_sync.dart`).
 
 Everything the board needs from around it — theme, icons, controls, clipboard,
 links, notifications — comes from `package:moonswing_host`
-(`../packages/moonswing_host`): the shell's host when embedded, the standalone
-host here.
+(`../packages/moonswing_host`).
 
 ```sh
 flutter run -d linux

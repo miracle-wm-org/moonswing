@@ -22,12 +22,11 @@ void main() {
       expect(controller.pending, isNull);
     });
 
-    test('defaults to the settings tab when no route is given', () {
+    test('defaults to the Shell page when no route is given', () {
       final controller = SettingsController.forTesting();
       addTearDown(controller.dispose);
       controller.open();
       expect(controller.pending, const SettingsRoute());
-      expect(controller.pending?.tab, 'settings');
       expect(controller.pending?.category, 'shell');
       expect(controller.pending?.shellCategory, isNull);
     });

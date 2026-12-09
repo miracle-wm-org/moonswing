@@ -67,8 +67,8 @@ class ClockConfig {
   bool get showsSeconds => showTime && showSeconds;
 
   /// Whether every part is switched off — the bar then draws a clock glyph in
-  /// their place, because this button is how the overview is opened and an
-  /// empty one would be a dead strip nobody could find to click.
+  /// their place, because this button is how the clock's popup is opened and
+  /// an empty one would be a dead strip nobody could find to click.
   bool get showsNothing =>
       !showWeekday && !showDate && !showYear && !showWeekNumber && !showTime;
 

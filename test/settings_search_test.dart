@@ -105,7 +105,6 @@ void main() {
 
     test('every route names a real destination', () {
       for (final field in SettingsCatalog.all) {
-        expect(field.route.tab, 'settings');
         expect(
           _sidebarCategories,
           contains(field.route.category),

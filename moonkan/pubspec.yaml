@@ -1,5 +1,5 @@
 name: moonkan
-description: "The Moonswing todo board: a standalone app, and the package the shell's overview embeds it from."
+description: "Moonkan: the Moonswing todo board, and the store the shell reads today's cards from."
 publish_to: "none"
 version: 1.0.0+1
 
@@ -22,10 +22,12 @@ dependencies:
   # GitHub links' titles as (the chips a card draws in their place).
   moonswing_accounts:
     path: ../packages/moonswing_accounts
-  # How the board reaches whatever it runs in — the shell's theme and
-  # controls when embedded, the standalone host here.
+  # How the board reaches whatever it runs in: the standalone host.
   moonswing_host:
     path: ../packages/moonswing_host
+  # The session bus, for asking a running shell about the task list it syncs
+  # (lib/app/shell_task_list_sync.dart).
+  dbus: ^0.7.11
 
 dev_dependencies:
   flutter_test:

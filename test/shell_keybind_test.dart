@@ -7,9 +7,9 @@ import 'package:miracle/miracle.dart';
 import 'package:moonswing_core/config.dart';
 import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing_core/input_trigger/keysym.dart';
-import 'package:moonswing/keybinds/shell_keybind_store.dart';
-import 'package:moonswing/keybinds/shell_keybinds.dart';
-import 'package:moonswing/keybinds/shortcut_capture.dart';
+import 'package:moonsettings/settings/shortcuts/shell_keybind_store.dart';
+import 'package:moonsettings/settings/shortcuts/shell_keybinds.dart';
+import 'package:moonsettings/settings/shortcuts/shortcut_capture.dart';
 
 Keybind _bind({
   BuiltInKeyCommand? action,

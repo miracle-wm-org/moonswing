@@ -5,7 +5,7 @@
 // (`ThemeScope`, which `ThemeProvider` publishes and follows), and a glyph is
 // drawn through the theme's icon pack. Without them the layout Settings shares
 // with every app (`MoonswingAppScaffold`, the sidebar, the page header) would be
-// drawn in the default theme here and in the user's in the overview.
+// drawn in the default theme, under pages drawn in the user's.
 
 import 'package:flutter/widgets.dart';
 

@@ -1,9 +1,8 @@
-// Mooncal's window: the shell's calendar — the same `CalendarTab` the
-// overview shows on its Calendar tab — under the header every Moonswing app
-// has, in the shell's own theme. Its events come through the same stores and
-// accounts the shell's do, and what it shows is chosen in Moonsettings, which
-// the header's "Calendar settings" opens on Shell › Calendar — the button the
-// overview draws as the calendar's own ⚙, named here where there is room.
+// Mooncal's window: the calendar (`CalendarTab`) under the header every
+// Moonswing app has, in the shell's own theme. Its events come through the
+// stores and accounts the shell's clock popup and todo sync read too, and
+// what it shows is chosen in Moonsettings, which the header's "Calendar
+// settings" opens on Shell › Calendar.
 
 import 'dart:async';
 
@@ -62,9 +61,9 @@ class _MooncalHomeState extends State<MooncalHome> {
   String? _problem;
 
   // The calendar lives in an Overlay so its floats — an event's details, the
-  // time zone search — have a root overlay to go into, as they do over the
-  // overview's panel. Overlay does not rebuild its initial entries on
-  // setState, so the entry is marked when the banner comes or goes.
+  // time zone search — have a root overlay to go into. Overlay does not
+  // rebuild its initial entries on setState, so the entry is marked when the
+  // banner comes or goes.
   late final OverlayEntry _entry = OverlayEntry(builder: _buildPage);
 
   Future<void> _openSettings() async {
@@ -95,8 +94,8 @@ class _MooncalHomeState extends State<MooncalHome> {
         // shell's style.
         child: MoonswingHostScope(
           host: const MoonsettingsHost(),
-          // Everything floating over the calendar paints opaque, as it does
-          // over the overview's panel.
+          // Everything floating over the calendar paints opaque: dense text
+          // under a see-through card cannot be read.
           child: OpaquePopupScope(
             child: ColoredBox(
               color: opaquePopupFill(theme),

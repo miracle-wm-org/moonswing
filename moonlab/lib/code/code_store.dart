@@ -1,11 +1,10 @@
-// Moonlab's data — and the shell's Code tab's, which is Moonlab embedded: what
-// every linked forge says is waiting on the user, read on one timer.
+// Moonlab's data: what every linked forge says is waiting on the user, read
+// on one timer.
 //
 // The singleton-`ChangeNotifier`-with-leases shape `GithubStore` has, and for
 // its reason: the reads exist only while something holds a lease, and the only
-// thing that takes one is the Code tab while it is the tab showing — an
-// overview open on the calendar, or a shell nobody has opened the tab in, never
-// touches either forge.
+// thing that takes one is the dashboard while it is the page showing — a
+// window on its Accounts page never touches either forge.
 //
 // The accounts are not here. GitHub's sign-in and token are
 // `GithubAccountStore`'s and GitLab's are `GitlabAccountStore`'s

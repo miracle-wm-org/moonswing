@@ -27,7 +27,6 @@ import 'package:flutter/widgets.dart';
 
 import 'package:moonswing_core/caldav/caldav_account_store.dart';
 import 'package:moonswing_core/caldav/caldav_calendar_store.dart';
-import 'package:moonlab/code/code_store.dart';
 import 'package:moonswing_accounts/github_link_store.dart';
 import 'package:moonlab/github/github_store.dart';
 import 'package:moonswing_accounts/gitlab_account_store.dart';
@@ -46,7 +45,6 @@ class AccountsScope extends InheritedWidget {
     this.gitlab,
     this.caldav,
     this.caldavCalendar,
-    this.code,
     required super.child,
   });
 
@@ -59,8 +57,7 @@ class AccountsScope extends InheritedWidget {
       githubLinks = GithubLinkStore.instance,
       gitlab = GitlabAccountStore.instance,
       caldav = CalDavAccountStore.instance,
-      caldavCalendar = CalDavCalendarStore.instance,
-      code = CodeStore.instance;
+      caldavCalendar = CalDavCalendarStore.instance;
 
   /// The Google accounts — any number — and the access token behind each.
   /// Null falls through to [GoogleAccountStore.instance].
@@ -87,9 +84,6 @@ class AccountsScope extends InheritedWidget {
 
   /// Every chosen calendar of every CalDAV account, leased by time window.
   final CalDavCalendarStore? caldavCalendar;
-
-  /// What every linked forge says is waiting on the user — the Code tab's.
-  final CodeStore? code;
 
   static AccountsScope? _scope(BuildContext context) =>
       context.getInheritedWidgetOfExactType<AccountsScope>();
@@ -122,11 +116,6 @@ class AccountsScope extends InheritedWidget {
   static GitlabAccountStore gitlabOf(BuildContext context) =>
       _scope(context)?.gitlab ?? GitlabAccountStore.instance;
 
-  /// The review requests, changes, issues and shipped work of every linked
-  /// forge.
-  static CodeStore codeOf(BuildContext context) =>
-      _scope(context)?.code ?? CodeStore.instance;
-
   /// The CalDAV accounts: [CalDavAccountStore.accounts], their calendars and
   /// task lists, and [CalDavAccountStore.clientFor] for a request of a
   /// module's own.
@@ -146,6 +135,5 @@ class AccountsScope extends InheritedWidget {
       githubLinks != old.githubLinks ||
       gitlab != old.gitlab ||
       caldav != old.caldav ||
-      caldavCalendar != old.caldavCalendar ||
-      code != old.code;
+      caldavCalendar != old.caldavCalendar;
 }

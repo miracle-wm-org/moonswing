@@ -1,7 +1,6 @@
 // Moonsettings: every Moonswing setting, as an app of its own.
 //
-// The pages are the shell's — the same code the overview's Settings tab runs
-// (`lib/settings/`) — over the same files and services: `config.toml` and the
+// The pages are over the files and services the shell reads: `config.toml` and the
 // theme files, which this app and a running shell each follow as the other
 // writes them, the accounts both sign in and out of, and the system services
 // (NetworkManager, BlueZ, PulseAudio, …) the pages talk to directly. The shell
@@ -28,6 +27,8 @@ import 'package:moonsettings/app/arguments.dart';
 import 'package:moonsettings/app/compositor.dart';
 import 'package:moonsettings/app/moonsettings_app.dart';
 import 'package:moonsettings/app/moonsettings_host.dart';
+import 'package:moonsettings/settings/shortcuts/keybind_store.dart';
+import 'package:moonsettings/settings/shortcuts/shell_keybind_store.dart';
 
 Future<void> main(List<String> arguments) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -76,9 +77,18 @@ Future<void> main(List<String> arguments) async {
     unawaited(account());
   }
 
+  // The Shortcuts page: the compositor's bindings over a connection of this
+  // app's own, opened per read, and the shell's as the running shell
+  // registered them — which it publishes beside its restart baseline.
+  final notMiracle = watchNotMiracle();
+  KeybindStore.instance.bind(SocketKeybindSource(notMiracle: notMiracle));
+  ShellKeybindStore.instance
+    ..bind(store)
+    ..watchNotMiracle(notMiracle);
+
   runApp(
     MoonsettingsApp(
-      notMiracle: watchNotMiracle(),
+      notMiracle: notMiracle,
       route: routeFromArguments(arguments),
     ),
   );

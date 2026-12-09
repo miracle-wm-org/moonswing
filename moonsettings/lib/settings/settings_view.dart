@@ -1,8 +1,7 @@
 // The settings themselves, as one widget: the category sidebar beside the page
-// it selects. The shell's overview hosts it as its Settings tab, under the
-// overview's own header and search; the standalone Moonsettings app hosts it in
-// a window of its own. Neither owns a page — they own the category, the route
-// they opened at and the highlight a search result publishes.
+// it selects. Moonsettings hosts it in its window, and owns no page — it owns
+// the category, the route it opened at and the highlight a search result
+// publishes.
 
 import 'package:flutter/widgets.dart';
 
@@ -21,6 +20,7 @@ import 'package:moonsettings/settings/settings_route.dart';
 import 'package:moonsettings/settings/settings_search.dart';
 import 'package:moonsettings/settings/settings_session.dart';
 import 'package:moonsettings/settings/shell.dart';
+import 'package:moonsettings/settings/shortcuts/keybind_cheatsheet.dart';
 import 'package:moonswing_core/miracle_session.dart' show kNotMiracleMessage;
 import 'package:moonswing_host/moonswing_host.dart';
 
@@ -69,14 +69,14 @@ const List<SettingsPage> kSettingsPages = [
   SettingsPage('default_apps', 'Default Apps', MoonswingGlyph.externalLink),
   SettingsPage('accounts', 'Accounts', MoonswingGlyph.user),
   SettingsPage('shell', 'Shell', MoonswingGlyph.settings),
+  SettingsPage('shortcuts', 'Shortcuts', MoonswingGlyph.key),
   SettingsPage('miracle', 'Window Manager', MoonswingGlyph.magic),
   SettingsPage('my_computer', 'My Computer', MoonswingGlyph.microchip),
 ];
 
 /// The sidebar and the page it has selected, laid out as every Moonswing app
 /// is ([MoonswingAppScaffold]): [header] across the top — Moonsettings' title
-/// and search; none in the overview, whose own header has both — and the
-/// sidebar, which folds to its icons, beside the page.
+/// and search — and the sidebar, which folds to its icons, beside the page.
 ///
 /// [category] is the embedder's state: the sidebar reports a click through
 /// [onCategorySelected], and a search result moves it the same way. [route]
@@ -101,8 +101,7 @@ class SettingsView extends StatefulWidget {
 }
 
 class _SettingsViewState extends State<SettingsView> {
-  /// Whether the sidebar was last left folded, for the rest of the session —
-  /// the overview's settings and a reopened one alike.
+  /// Whether the sidebar was last left folded, for the rest of the session.
   static bool _collapsedLast = false;
 
   late final ValueNotifier<bool> _collapsed = ValueNotifier(_collapsedLast)
@@ -157,6 +156,8 @@ class _SettingsViewState extends State<SettingsView> {
         return const AccountsSettingsPage();
       case 'my_computer':
         return const MyComputerSettingsPage();
+      case 'shortcuts':
+        return const ShortcutsSettingsPage();
       case 'shell':
         final route = widget.route;
         return ShellSettingsPage(

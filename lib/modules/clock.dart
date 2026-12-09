@@ -2,10 +2,11 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:moonswing/bar_button.dart';
+import 'package:moonswing/clock/clock_format.dart';
+import 'package:moonswing/clock/clock_popup.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing_core/module.dart';
-import 'package:moonsettings/settings/settings_route.dart';
 import 'package:moonswing/popup.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing_core/theme/theme_provider.dart';
@@ -61,31 +62,25 @@ List<String> clockParts(ClockConfig config, DateTime now) => [
 
 String _two(int n) => n.toString().padLeft(2, '0');
 
-String _formatTime(ClockConfig config, DateTime now) {
-  final seconds = config.showSeconds ? ':${_two(now.second)}' : '';
-  switch (config.hourFormat) {
-    case ClockHourFormat.h24:
-      return '${_two(now.hour)}:${_two(now.minute)}$seconds';
-    case ClockHourFormat.h12:
-      final hour = now.hour % 12 == 0 ? 12 : now.hour % 12;
-      final meridiem = now.hour < 12 ? 'AM' : 'PM';
-      return '$hour:${_two(now.minute)}$seconds $meridiem';
-  }
-}
+String _formatTime(ClockConfig config, DateTime now) =>
+    formatWallClock(now, config.hourFormat, seconds: config.showSeconds);
 
+/// The bar's date and time. A click on it — or on the timers readout beside
+/// it — opens the clock's popup (`clock/clock_popup.dart`): the month, the
+/// world clocks, today's cards and the timers.
 class Clock extends StatefulWidget {
   const Clock({
     super.key,
     required this.config,
     this.timers,
-    this.overview,
+    this.popupBuilder,
   });
 
   final ClockConfig config;
 
-  /// What a click on the date and time pokes. Defaults to the singleton the
-  /// root listens to; a widget test passes its own.
-  final SettingsController? overview;
+  /// What the popup holds, handed the callback that closes it. Defaults to
+  /// [ClockPopup] over the process's stores; a widget test passes its own.
+  final Widget Function(VoidCallback onClose)? popupBuilder;
 
   /// Where the running timers and stopwatches come from, defaulting to the
   /// singleton. Injected by widget tests, which drive a store with no ticker
@@ -102,42 +97,40 @@ class ClockState extends State<Clock> with PopupHost<Clock> {
   Timer? _timer;
   bool _hovered = false;
 
-  TimersStore get _timers => widget.timers ?? TimersStore.instance;
-
   @override
   void initState() {
     super.initState();
     _parts = clockParts(widget.config, DateTime.now());
     _scheduleNextTick();
-    _timers.addListener(_onTimersChanged);
   }
 
-  /// The last timer being stopped takes the readout out of the bar, so the
-  /// popup hanging off it has to go too — otherwise it sits there anchored to
-  /// a button that no longer exists, with nothing in it.
-  void _onTimersChanged() {
-    if (isPopupOpen && _timers.isEmpty) closePopup();
-  }
-
-  void _toggleTimersPopup(BuildContext context) {
+  /// One popup for the whole module, anchored to the whole module: the timers
+  /// readout opens the same card the date and time do, since that card is
+  /// where the timers' controls are.
+  void _togglePopup() {
     if (isPopupOpen) {
       closePopup();
       return;
     }
+    final builder = widget.popupBuilder;
     openBarPopup(
       context,
-      // Width pinned, height hugging its rows: this card rebuilds while it is
-      // open, so a content-*width* one would walk away from its button as the
-      // digits changed. Starting a timer is only possible from the calendar
-      // overlay, which dismisses this popup on its way up, so rows can leave the
-      // card while it is open but never arrive.
+      // Pinned: the card is one fixed box (see `clock_popup.dart`), so
+      // nothing it shows while open can move it off its button. The height
+      // is the card's own; the maximum is a runaway guard.
       preferredConstraints: const BoxConstraints(
-        minWidth: kTimersPopupWidth,
-        maxWidth: kTimersPopupWidth,
-        maxHeight: 320,
+        minWidth: kClockPopupWidth,
+        maxWidth: kClockPopupWidth,
+        maxHeight: 2 * kClockPopupHeight,
       ),
       child: ThemeProvider(
-        child: TimersPopupContent(store: widget.timers),
+        child: builder != null
+            ? builder(closePopup)
+            : ClockPopup(
+                config: widget.config,
+                timers: widget.timers,
+                onClose: closePopup,
+              ),
       ),
     );
   }
@@ -177,20 +170,8 @@ class ClockState extends State<Clock> with PopupHost<Clock> {
   @override
   void dispose() {
     _timer?.cancel();
-    _timers.removeListener(_onTimersChanged);
     closePopup();
     super.dispose();
-  }
-
-  /// The overview, on its calendar, on this bar's output. The root owns the
-  /// window — the clock used to host one of its own, which made it a second
-  /// overview beside the one the todo and keyboard buttons open, and tied the
-  /// panel's lifetime to this widget's.
-  void _toggleOverview(BuildContext context) {
-    (widget.overview ?? SettingsController.instance).toggle(
-      OverviewTab.calendar,
-      output: DisplayScope.of(context)?.name,
-    );
   }
 
   @override
@@ -202,18 +183,18 @@ class ClockState extends State<Clock> with PopupHost<Clock> {
     // way the bar runs.
     return BarFlex(
       children: [
-        // Only the date and time open the overlay. The timers readout beside
-        // them is its own gesture region, or stopping a timer from the bar
-        // would mean opening the calendar first.
+        // Tap-*down*, like every bar button that opens a popup: the
+        // coordinator's reopen guard is armed and consumed inside the one
+        // pointer-down.
         MouseRegion(
           onEnter: (_) => setState(() => _hovered = true),
           onExit: (_) => setState(() => _hovered = false),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTapDown: (_) => _toggleOverview(context),
+            onTapDown: (_) => _togglePopup(),
             child: Container(
               decoration: BoxDecoration(
-                color: _hovered ? theme.surfaceHover : null,
+                color: (_hovered || isPopupOpen) ? theme.surfaceHover : null,
                 borderRadius: BorderRadius.circular(6),
               ),
               padding: vertical
@@ -249,7 +230,7 @@ class ClockState extends State<Clock> with PopupHost<Clock> {
         TimerBarIndicator(
           store: widget.timers,
           active: isPopupOpen,
-          onTap: _toggleTimersPopup,
+          onTap: (_) => _togglePopup(),
         ),
       ],
     );

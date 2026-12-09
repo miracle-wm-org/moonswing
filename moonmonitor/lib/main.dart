@@ -1,9 +1,9 @@
 // Moonmonitor: the machine's CPU, memory, network, disks and every running
 // process, as an app of its own.
 //
-// The monitor is the shell's — the same code the overview's Monitor tab runs
-// (`lib/monitor/`, over the stats store in `lib/system/`). The shell need not
-// be running. `[modules.system_monitor]` is read from the shell's
+// The monitor is `lib/monitor/`, over the stats store in `lib/system/` that
+// the shell's `system_monitor` bar module leases too. The shell need not be
+// running. `[modules.system_monitor]` is read from the shell's
 // `config.toml` and followed as it changes.
 
 import 'package:flutter/widgets.dart';

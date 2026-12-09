@@ -12,7 +12,8 @@ import 'package:moonswing/mcp/compositor_client.dart';
 import 'package:moonswing/mcp/mcp_protocol.dart';
 import 'package:moonswing/mcp/moonswing_tools.dart';
 import 'package:moonswing/mcp/shell_client.dart';
-import 'package:moonsettings/settings/settings_route.dart';
+import 'package:moonsettings/settings/settings_view.dart' show kSettingsPages;
+import 'package:moonswing_host/app_launcher.dart';
 import 'package:moonkan/todo/todo_model.dart';
 
 /// `org.moonswing.Shell1` end to end: the MCP tools a model calls, over a real
@@ -43,7 +44,7 @@ class _FakeShell implements ShellControl {
   void activate(ShellAction action) => calls.add('activate ${action.id}');
 
   @override
-  void openOverview(String tab) => calls.add('overview $tab');
+  void openApp(String app) => calls.add('app $app');
 
   @override
   void openSettings(String category, String module) =>
@@ -106,9 +107,6 @@ class _FakeShell implements ShellControl {
   void deleteTodo(String id) => calls.add('delete $id');
 
   @override
-  String addNote(String title, String body) => 'note-1';
-
-  @override
   List<ControlNotification> notifications() => [
         ControlNotification(
           id: 9,
@@ -150,18 +148,39 @@ class _FakeShell implements ShellControl {
     calls.add('screenshot "$output" $maxWidth');
     return Uint8List.fromList([0x89, 0x50, 0x4e, 0x47]);
   }
+  // The task list has a round trip of its own, with Moonkan's client at the
+  // other end: `task_list_bridge_test.dart`.
+  @override
+  String taskListStatus() => '{}';
+
+  @override
+  Future<String> linkTaskList(String url, bool replace) async => '';
+
+  @override
+  Future<void> unlinkTaskList() async {}
+
+  @override
+  Future<String> syncTaskList() async => '';
+
+  @override
+  Future<void> refreshTaskLists() async {}
+
+  @override
+  void dismissTaskListConflicts() {}
+
+  @override
+  void watchTaskList(void Function() changed) {}
 }
 
 void main() {
   test('the interface\'s ids are the shell\'s', () {
-    expect(kControlOverviewTabs, [
-      OverviewTab.calendar,
-      OverviewTab.system,
-      OverviewTab.settings,
-      OverviewTab.todo,
-      OverviewTab.code,
-      OverviewTab.shortcuts,
-    ]);
+    expect(kControlApps, [for (final app in MoonswingApp.values) app.command]);
+    // Every tab the overview had still opens something, and something real.
+    expect(kControlOverviewTabApps.values.toSet().difference(kControlApps.toSet()),
+        isEmpty);
+    expect(kControlSettingsCategories.toSet(), {
+      for (final page in kSettingsPages) page.id,
+    });
     expect(kControlTodoColumns, [for (final c in TodoColumn.values) c.wireName]);
     expect(ShellAction.values.map((a) => a.id).toSet(),
         hasLength(ShellAction.values.length));
@@ -222,7 +241,7 @@ void main() {
 
     test('status, themes and a theme switch', () async {
       expect(json(await run('shell_status')),
-          {'api': 1, 'theme': 'glassy', 'do_not_disturb': false});
+          {'api': kShellControlApiVersion, 'theme': 'glassy', 'do_not_disturb': false});
       expect(json(await run('shell_list_themes')), [
         {'slug': 'glassy', 'name': 'Glassy', 'built_in': true},
         {'slug': 'dracula', 'name': 'Dracula', 'built_in': true},
@@ -239,17 +258,55 @@ void main() {
       );
     });
 
-    test('actions, the overview and settings', () async {
+    test('actions, the apps and settings', () async {
       await run('shell_run_action', {'action': 'open_launcher'});
-      await run('shell_open_overview', {'tab': 'todo'});
+      await run('shell_open_app', {'app': 'moonkan'});
       await run('shell_open_settings', {'category': 'display'});
       await run('shell_open_settings', {'module': 'clock'});
+      await run('shell_open_settings', {'category': 'shortcuts'});
       expect(fake.calls, [
         'activate open_launcher',
-        'overview todo',
+        'app moonkan',
         'settings display/',
         'settings /clock',
+        'settings shortcuts/',
       ]);
+    });
+
+    test('an app the interface does not know is refused by the shell',
+        () async {
+      await expectLater(
+        mcpSide.callShell('OpenApp', [const DBusString('moonpie')], ''),
+        throwsA(isA<McpToolException>().having(
+            (e) => e.message, 'message', contains('moonsettings'))),
+      );
+      expect(fake.calls, isEmpty);
+    });
+
+    test('the overview\'s methods still answer a client written for them',
+        () async {
+      // Each tab opens the app it became; Shortcuts is a settings page now.
+      for (final tab in kControlOverviewTabApps.keys) {
+        await mcpSide.callShell('OpenOverview', [DBusString(tab)], '');
+      }
+      expect(fake.calls, [
+        'app mooncal',
+        'app moonmonitor',
+        'app moonsettings',
+        'app moonkan',
+        'app moonlab',
+        'settings shortcuts/',
+      ]);
+      // A sticky note has nowhere to go, and says what to use instead.
+      await expectLater(
+        mcpSide.callShell(
+          'AddNote',
+          [const DBusString(''), const DBusString('milk')],
+          's',
+        ),
+        throwsA(isA<McpToolException>().having(
+            (e) => e.message, 'message', contains('AddTodo'))),
+      );
     });
 
     test('an action the interface does not know is refused by the shell',

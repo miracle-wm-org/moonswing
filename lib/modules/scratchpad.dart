@@ -15,8 +15,7 @@ import 'package:moonswing_core/config.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing_core/input_trigger/keysym.dart';
-import 'package:moonswing/keybinds/shell_keybind_store.dart';
-import 'package:moonswing/keybinds/shell_keybinds.dart';
+import 'package:moonsettings/settings/shortcuts/shell_keybinds.dart';
 import 'package:moonswing_core/module.dart';
 import 'package:moonswing/popup.dart';
 import 'package:moonswing/popup_coordinator.dart';
@@ -75,7 +74,7 @@ class _ScratchpadButtonState extends State<ScratchpadButton>
     if (isPopupOpen) return;
     final store = _store;
     final shortcuts =
-        widget.shortcuts ?? ShellKeybindStore.instance.registered;
+        widget.shortcuts ?? store.shortcuts;
     openBarPopup(
       context,
       child: ThemeProvider(

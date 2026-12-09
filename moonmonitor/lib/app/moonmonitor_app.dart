@@ -1,6 +1,5 @@
-// Moonmonitor's window: the monitor — the same one the shell's overview shows
-// on its Monitor tab — filling a `MoonswingStandaloneApp` drawn through the
-// standalone host in the shell's theme.
+// Moonmonitor's window: the monitor, filling a `MoonswingStandaloneApp` drawn
+// through the standalone host in the shell's theme.
 
 import 'package:flutter/widgets.dart';
 import 'package:moonswing_host/moonswing_host.dart';
@@ -41,7 +40,7 @@ class MoonmonitorHome extends StatelessWidget {
   Widget build(BuildContext context) => MoonswingHost.of(context).wrapSurface(
     context,
     // A window is on screen while it is open: the leases are held for the
-    // app's life, as the overview holds them while its tab shows.
+    // app's life.
     MonitorView(
       active: true,
       store: store,

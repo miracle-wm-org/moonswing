@@ -8,33 +8,19 @@ const String kModuleSettingsCategory = 'Modules';
 /// The Shell category with a tab per configured panel.
 const String kPanelsSettingsCategory = 'Panels & Layout';
 
-/// The Shell category holding `[code]` — the Code tab's staleness thresholds.
+/// The Shell category holding `[code]` — Moonlab's staleness thresholds.
 const String kCodeSettingsCategory = 'Code Dashboard';
 
-/// The overview's top tab ids, in the order the tab strip draws them.
+/// Which page of the settings to land on.
 ///
-/// The overview — the panel the clock opens — is the one window the calendar,
-/// the monitor, the settings, the todo board and the shortcut sheet live in,
-/// so a bar button that used to open a surface of its own names one of these
-/// instead (see [SettingsController.toggle]).
-abstract final class OverviewTab {
-  static const String calendar = 'calendar';
-  static const String system = 'system';
-  static const String settings = 'settings';
-  static const String todo = 'todo';
-  static const String code = 'code';
-  static const String shortcuts = 'shortcuts';
-}
-
-/// Which page of the settings overlay to land on.
-///
-/// The overlay's own tab and category are private state seeded in `initState`, so
-/// a route is a *starting point*, not a live address — reopening the overlay
-/// somewhere else builds a new one.
+/// The sidebar category and the pages' own places are state seeded in
+/// `initState`, so a route is a *starting point*, not a live address. It is
+/// also what Moonsettings' command line spells (`app/arguments.dart`), which is
+/// how the shell — which has no settings surface of its own — sends somebody
+/// to one.
 @immutable
 class SettingsRoute {
   const SettingsRoute({
-    this.tab = 'settings',
     this.category = 'shell',
     this.shellCategory,
     this.miracleCategory,
@@ -53,16 +39,9 @@ class SettingsRoute {
   const SettingsRoute.module(String key)
     : this(shellCategory: kModuleSettingsCategory, module: key);
 
-  /// One of the overview's tabs other than Settings, with the settings sidebar
-  /// left on its first category — where it would be had nothing named one.
-  const SettingsRoute.tab(String tab) : this(tab: tab, category: 'network');
-
-  /// One of the [OverviewTab] ids.
-  final String tab;
-
   /// One of the settings sidebar ids: `network`, `bluetooth`, `display`,
-  /// `audio`, `keyboard`, `power`, `miracle`, `default_apps`, `accounts`,
-  /// `shell`, `my_computer`.
+  /// `audio`, `keyboard`, `power`, `default_apps`, `accounts`, `shell`,
+  /// `shortcuts`, `miracle`, `my_computer`.
   final String category;
 
   /// A `_ShellCategory.title` inside the Shell pane, e.g. `Wallpaper`. Null
@@ -96,6 +75,13 @@ class SettingsRoute {
   /// One of the Audio page's tabs, `output` or `input`, for a route with
   /// [category] `audio`. Null lands on the first, Output.
   final String? audioTab;
+
+  /// The settings with nothing asked for: the sidebar's first page.
+  static const SettingsRoute home = SettingsRoute(category: 'network');
+
+  /// The keyboard shortcut sheet — the compositor's bindings and the shell's
+  /// own, which are edited there.
+  static const SettingsRoute shortcuts = SettingsRoute(category: 'shortcuts');
 
   /// Where "Change background…" on the desktop goes.
   static const SettingsRoute background =
@@ -152,7 +138,6 @@ class SettingsRoute {
   @override
   bool operator ==(Object other) =>
       other is SettingsRoute &&
-      other.tab == tab &&
       other.category == category &&
       other.shellCategory == shellCategory &&
       other.miracleCategory == miracleCategory &&
@@ -162,7 +147,6 @@ class SettingsRoute {
 
   @override
   int get hashCode => Object.hash(
-    tab,
     category,
     shellCategory,
     miracleCategory,
@@ -172,13 +156,13 @@ class SettingsRoute {
   );
 }
 
-/// The seam between "something deep in a surface wants the overview open at a
-/// particular page" and `_MoonswingRootState`, which owns the window.
+/// The seam between "something on a shell surface wants the settings open at
+/// a particular page" and whatever opens them.
 ///
-/// Two requests share it, because they share the window: [open] names a page
-/// and never closes anything, [toggle] is a bar button's — the clock's, the
-/// todo button's, the keyboard icon's — and the root decides from the open
-/// overview's tab whether it opens, switches or closes.
+/// The shell has no settings surface of its own: Moonsettings is an app, and
+/// the shell's listener (`lib/moonswing_apps.dart`) starts it on the page the
+/// route names. A seam rather than a call, so a widget test reads what was
+/// asked for and starts nothing.
 ///
 /// A [SignalController] with a payload. (Why not `InputTriggerStore`: see
 /// the base.)
@@ -191,53 +175,21 @@ class SettingsController extends SignalController {
   factory SettingsController.forTesting() => SettingsController._();
 
   SettingsRoute? _pending;
-  String? _pendingToggle;
-  String? _output;
 
-  /// The route the root has not acted on yet, or null.
+  /// The route nothing has acted on yet, or null.
   SettingsRoute? get pending => _pending;
 
-  /// The [OverviewTab] a bar button toggled that the root has not acted on
-  /// yet, or null.
-  String? get pendingToggle => _pendingToggle;
-
-  /// The connector name (`DP-1`) of the output the last [toggle] or [open] came from, or
-  /// null when the caller did not know it yet — the root then lets the
-  /// compositor pick the focused output, which is where a click just happened.
-  String? get output => _output;
-
-  /// Asks the shell to show the settings overlay at [route].
+  /// Asks for the settings at [route].
   ///
-  /// Unlike [LauncherController.toggle] this never closes an open overlay: it
-  /// is reached from menu items that name a destination, and a "Change
-  /// background…" that dismissed the settings would be nonsense.
-  ///
-  /// [output] is the connector of the screen the request was made on — a
-  /// right-click on a bar or the desktop — so the overlay opens there rather
-  /// than on the first monitor. Null leaves the choice to the root.
-  void open([SettingsRoute route = const SettingsRoute(), String? output]) {
+  /// Never a toggle: it is reached from menu items that name a destination,
+  /// and a "Change background…" that dismissed the settings would be nonsense.
+  void open([SettingsRoute route = const SettingsRoute()]) {
     _pending = route;
-    _pendingToggle = null;
-    _output = output;
     signal();
   }
 
-  /// A bar button's press: opens the overview at [tab] on [output] if it is
-  /// not up, switches it to [tab] if it is showing another, and closes it if
-  /// [tab] is the one showing.
-  ///
-  /// The output is the clicked bar's because the overview is a workspace
-  /// asked for by pointing at one particular screen.
-  void toggle(String tab, {String? output}) {
-    _pending = null;
-    _pendingToggle = tab;
-    _output = output;
-    signal();
-  }
-
-  /// Called by the root once it has acted on [pending] or [pendingToggle].
+  /// Called by the listener once it has acted on [pending].
   void consume() {
     _pending = null;
-    _pendingToggle = null;
   }
 }

@@ -6,10 +6,6 @@
 /// [RequestController] carries a request/response pair and hands the asker a
 /// future; [SignalController] carries a bare signal with optional payload state
 /// in the subclass.
-///
-/// Both are deliberately not `InputTriggerStore`: that store reports *compositor*
-/// triggers and its listener toggles on any notification, so a second signal
-/// there would trip the wrong handler.
 library;
 
 import 'dart:async';

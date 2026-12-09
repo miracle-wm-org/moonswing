@@ -101,11 +101,19 @@ export const PAGES = [
     sections: ['Google Account'],
   },
   {
+    slug: 'todo',
+    title: 'Todo board',
+    description:
+      'Moonkan\'s board: cards and columns, standup summaries, backups, ' +
+      'and syncing with a CalDAV task list.',
+    sections: ['Todo Board'],
+  },
+  {
     slug: 'code',
     title: 'Code dashboard',
     description:
-      'The overview\'s Code tab: review requests, your changes and issues ' +
-      'across GitHub and GitLab, staleness thresholds, and linking GitLab.',
+      'Moonlab: review requests, your changes and issues across GitHub ' +
+      'and GitLab, staleness thresholds, and linking GitLab.',
     sections: ['Code Dashboard'],
   },
   {

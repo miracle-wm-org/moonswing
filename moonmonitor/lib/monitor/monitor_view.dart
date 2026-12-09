@@ -6,9 +6,8 @@ import 'package:moonmonitor/monitor/process_table.dart';
 import 'package:moonmonitor/system/system_stats_store.dart';
 
 /// The narrowest a page of the monitor lays out: the process table's fixed
-/// columns and a name beside them, the overview's tiles. Below it the sidebar
-/// stays folded ([MoonswingAppScaffold.minBodyWidth]) — which it is at the
-/// overview's smallest panel.
+/// columns and a name beside them, the Overview page's tiles. Below it the
+/// sidebar stays folded ([MoonswingAppScaffold.minBodyWidth]).
 const double kMonitorMinPageWidth = 640;
 
 /// The monitor's two pages, in its sidebar's order.
@@ -23,23 +22,21 @@ enum MonitorPage {
 }
 
 /// The system monitor: the machine's hardware at a glance, and every process
-/// on it — Moonmonitor's window, and the overview's Monitor tab.
+/// on it — Moonmonitor's window.
 ///
 /// Laid out as every Moonswing app is ([MoonswingAppScaffold]): the pages in
-/// a sidebar that folds to its icons, beside the page; [header] over both
-/// where the monitor is a window of its own, none in the overview, whose
-/// header is its own.
+/// a sidebar that folds to its icons, beside the page, and [header] over
+/// both.
 ///
-/// **It must be told when it is visible.** The overview's [IndexedStack]
-/// keeps a tab alive once built, so this widget's `State` would happily keep
-/// polling while the user sits on Calendar. [active] gates that: the leases,
-/// and with them the per-process `/proc` walk, are held only while it shows.
+/// **It must be told when it is visible.** [active] gates the leases, and
+/// with them the per-process `/proc` walk: they are held only while it shows,
+/// so a monitor kept alive behind something else samples nothing.
 class MonitorView extends StatefulWidget {
   const MonitorView({super.key, required this.active, this.store, this.header});
 
   final bool active;
 
-  /// Moonmonitor's [MoonswingAppHeader]; null in the overview.
+  /// Moonmonitor's [MoonswingAppHeader]; null draws none.
   final Widget? header;
 
   /// Injected by tests. Null is the process-wide store.

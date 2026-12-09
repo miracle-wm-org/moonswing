@@ -1,6 +1,6 @@
-// Moonlab's window: the dashboard — the same one the shell's overview shows on
-// its Code tab — and the accounts it reads, filling a `MoonswingStandaloneApp`
-// drawn through the standalone host in the shell's theme.
+// Moonlab's window: the dashboard and the accounts it reads, filling a
+// `MoonswingStandaloneApp` drawn through the standalone host in the shell's
+// theme.
 
 import 'package:flutter/widgets.dart';
 import 'package:moonswing_host/moonswing_host.dart';

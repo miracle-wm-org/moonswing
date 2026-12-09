@@ -7,10 +7,10 @@ import 'package:moonswing_core/config.dart';
 import 'package:moonswing/control/control_api.dart';
 import 'package:moonswing/emoji/emoji_controller.dart';
 import 'package:moonswing/input_trigger/input_trigger_protocol.dart';
-import 'package:moonswing/input_trigger/input_trigger_store.dart';
 import 'package:moonswing_core/input_trigger/keysym.dart';
 import 'package:moonswing/launcher/launcher_controller.dart';
 import 'package:moonswing/lock/lock_controller.dart';
+import 'package:moonsettings/settings/settings_route.dart';
 import 'package:moonswing/notification_panel_controller.dart';
 import 'package:moonswing/power/power_controller.dart';
 import 'package:moonswing/power/power_menu_controller.dart';
@@ -66,7 +66,8 @@ const String kPowerButtonShortcut = 'moonswing.power-button';
 /// The capture and scratchpad actions are started and left to run, for the
 /// reasons given where they are registered.
 VoidCallback shellActionCallback(ShellAction action) => switch (action) {
-      ShellAction.openSettings => InputTriggerStore.instance.triggerSettings,
+      // Moonsettings, through the one seam every "open the settings" takes.
+      ShellAction.openSettings => SettingsController.instance.open,
       ShellAction.openLauncher => LauncherController.instance.toggle,
       ShellAction.openEmoji => EmojiPickerController.instance.toggle,
       ShellAction.openNotifications =>
@@ -241,8 +242,8 @@ List<InputShortcut> defaultInputShortcuts() =>
     inputShortcutsFor(const ShortcutsConfig());
 
 /// Registers the shell's global shortcuts with the compositor through the
-/// ext-input-trigger protocols and routes their activations into
-/// [InputTriggerStore].
+/// ext-input-trigger protocols and routes each activation to its action's
+/// callback ([shellActionCallback]).
 ///
 /// It binds two globals — the registration manager, to register a trigger and
 /// mint an action token, and the action manager, to subscribe to that token —

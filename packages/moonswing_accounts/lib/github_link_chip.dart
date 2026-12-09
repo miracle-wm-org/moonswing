@@ -6,7 +6,7 @@
 // to draw one at all from [GithubLinkStore.enabled]; signed out, the address is
 // the address.
 //
-// Drawn through the host, so it is the same chip in the shell's overview and
+// Drawn through the host, so it is the same chip under the shell's host and
 // in Moonkan: [GithubLinkChips] is what either host answers
 // `MoonswingHost.linkChips` with.
 

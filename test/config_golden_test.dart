@@ -91,7 +91,6 @@ void main() {
         'system_tray',
         'battery',
         'weather',
-        'todo',
         'keyboard_layout',
         'system',
       ]);

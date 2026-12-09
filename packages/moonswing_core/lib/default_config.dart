@@ -84,7 +84,7 @@ layer = "top"
 [panels.top.layout]
 left = ["workspaces"]
 center = ["clock"]
-right = ["screenshot", "screen_recorder", "sound_control", "brightness", "system_tray", "battery", "weather", "todo", "keyboard_layout", "system"]
+right = ["screenshot", "screen_recorder", "sound_control", "brightness", "system_tray", "battery", "weather", "keyboard_layout", "system"]
 
 [panels.bottom]
 height = 32

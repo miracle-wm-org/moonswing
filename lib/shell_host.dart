@@ -28,7 +28,7 @@ import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing/notification_service.dart';
 import 'package:moonsettings/settings/controls.dart';
-import 'package:moonswing/overlay/settings_date_picker.dart';
+import 'package:moonswing/settings_date_picker.dart';
 import 'package:moonsettings/settings/settings_route.dart';
 import 'package:moonswing/overlay_search_field.dart';
 import 'package:moonswing/popup.dart' show TransientScope;
@@ -124,8 +124,7 @@ class ShellMoonswingHost extends MoonswingHost {
         onTap: spec.onTap,
       );
 
-  /// The strip the overview's tabs keep their own pages under — the size the
-  /// system monitor's sub-tabs always were, which is the overview's own.
+  /// The strip a surface keeps its own pages under.
   @override
   Widget tab(BuildContext context, MoonswingTab spec) => UnderlineTab(
     label: spec.label,
@@ -255,15 +254,14 @@ class ShellMoonswingHost extends MoonswingHost {
   int weekStart(BuildContext context) =>
       LiveConfigScope.maybeOf(context)?.calendar.weekStart ?? DateTime.sunday;
 
-  /// A date picker floats in the overview's root overlay, out of the board's
-  /// reach, and registers with the coordinator as a child of the overview —
-  /// so it is the coordinator that knows it is open.
+  /// A date picker floats in its window's root overlay and registers with the
+  /// coordinator as a child of the surface it was opened from — so it is the
+  /// coordinator that knows it is open.
   @override
   bool dismissFloats(BuildContext context) => PopupCoordinator.instance
       .dismissChildren(TransientScope.maybeOf(context));
 
-  /// Asks the root to open Settings › Accounts; the overview passes its own
-  /// tab switch instead.
+  /// Opens Moonsettings on Accounts, the one place a sign-in runs.
   @override
   VoidCallback? get openAccountSettings =>
       () => SettingsController.instance.open(SettingsRoute.accounts);

@@ -1,8 +1,9 @@
 // `org.moonswing.Shell1` against the shell's own stores.
 //
 // Every method lands on the path a person's click or key already takes —
-// `shellActionCallback` for the shortcuts, `SettingsController.open` for the
-// overview, `ThemeStore.select`, `TimersStore`, `TodoStore` — so nothing an agent
+// `shellActionCallback` for the shortcuts, `MoonswingApps` for the apps,
+// `SettingsController.open` for a settings page, `ThemeStore.select`,
+// `TimersStore`, `TodoStore` — so nothing an agent
 // does here is a second implementation of anything, and nothing here keeps state
 // of its own beyond the leases it takes for the length of one call.
 
@@ -22,11 +23,14 @@ import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing/control/control_api.dart';
 import 'package:moonswing_core/control/control_config.dart';
 import 'package:moonswing/control/shell_control_server.dart';
+import 'package:moonswing/control/task_list_control.dart';
 import 'package:moonswing/input_trigger/input_trigger_service.dart';
+import 'package:moonswing/kanban/kanban_services.dart';
 import 'package:moonswing_core/launcher/app_index.dart';
 import 'package:moonswing_core/launcher/app_search.dart';
 import 'package:moonswing/lock/lock_controller.dart';
 import 'package:moonswing/miracle_manager.dart';
+import 'package:moonswing/moonswing_apps.dart';
 import 'package:moonswing_core/module.dart';
 import 'package:moonswing/notification_service.dart';
 import 'package:moonsettings/settings/settings_route.dart';
@@ -45,6 +49,9 @@ class LiveShellControl implements ShellControl {
   LiveShellControl({required this.miracle});
 
   final MiracleManager miracle;
+
+  /// The board's task-list sync: the one the shell started.
+  late final TaskListControl _taskList = TaskListControl(todoCalDavSync);
 
   ControlConfig get _config => ControlConfig.fromMap(
         ConfigStore.instance.get<Map<String, dynamic>>(['control']),
@@ -91,17 +98,15 @@ class LiveShellControl implements ShellControl {
   }
 
   @override
-  void openOverview(String tab) {
-    if (!kControlOverviewTabs.contains(tab)) {
+  void openApp(String app) {
+    final which = MoonswingApp.fromCommand(app);
+    if (which == null) {
       throw ShellControlException.invalidArgs(
-          'There is no overview tab "$tab"; it has '
-          '${kControlOverviewTabs.join(', ')}.');
+          'There is no app "$app"; there are ${kControlApps.join(', ')}.');
     }
-    SettingsController.instance.open(
-      tab == OverviewTab.settings
-          ? const SettingsRoute()
-          : SettingsRoute.tab(tab),
-    );
+    // Not awaited: a failure is a notification the user reads, the same one a
+    // click on the bar would have got them.
+    unawaited(MoonswingApps.instance.open(which));
   }
 
   @override
@@ -237,15 +242,6 @@ class LiveShellControl implements ShellControl {
       throw ShellControlException.invalidArgs('There is no card "$id".');
     }
     board.delete(id);
-  }
-
-  @override
-  String addNote(String title, String body) {
-    final id = _board().addNote(title: title, body: body);
-    if (id == null) {
-      throw const ShellControlException.failed('The note was not added.');
-    }
-    return id;
   }
 
   @override
@@ -423,6 +419,28 @@ class LiveShellControl implements ShellControl {
     }
     return png;
   }
+
+  @override
+  String taskListStatus() => _taskList.status();
+
+  @override
+  Future<String> linkTaskList(String url, bool replace) =>
+      _taskList.link(url, replace);
+
+  @override
+  Future<void> unlinkTaskList() => _taskList.unlink();
+
+  @override
+  Future<String> syncTaskList() => _taskList.sync();
+
+  @override
+  Future<void> refreshTaskLists() => _taskList.refreshLists();
+
+  @override
+  void dismissTaskListConflicts() => _taskList.dismissConflicts();
+
+  @override
+  void watchTaskList(void Function() changed) => _taskList.watch(changed);
 }
 
 /// Exports `org.moonswing.Shell` on the session bus.

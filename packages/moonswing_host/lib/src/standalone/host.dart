@@ -78,6 +78,7 @@ FaIconData fontAwesomeOf(MoonswingGlyph glyph) => switch (glyph) {
   MoonswingGlyph.image => FontAwesomeIcons.image,
   MoonswingGlyph.inbox => FontAwesomeIcons.inbox,
   MoonswingGlyph.info => FontAwesomeIcons.circleInfo,
+  MoonswingGlyph.key => FontAwesomeIcons.key,
   MoonswingGlyph.keyboard => FontAwesomeIcons.keyboard,
   MoonswingGlyph.link => FontAwesomeIcons.link,
   MoonswingGlyph.listCheck => FontAwesomeIcons.listCheck,

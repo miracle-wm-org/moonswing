@@ -3,7 +3,6 @@ import 'package:moonswing_core/config.dart';
 import 'package:moonswing/emoji/emoji_controller.dart';
 import 'package:moonswing/input_trigger/input_trigger_protocol.dart';
 import 'package:moonswing/input_trigger/input_trigger_service.dart';
-import 'package:moonswing/input_trigger/input_trigger_store.dart';
 import 'package:moonswing_core/input_trigger/keysym.dart';
 import 'package:moonswing/launcher/launcher_controller.dart';
 import 'package:moonswing/notification_panel_controller.dart';
@@ -39,20 +38,6 @@ ShortcutsConfig _only({
     );
 
 void main() {
-  group('InputTriggerStore', () {
-    test('triggerSettings notifies and counts each fire', () {
-      final store = InputTriggerStore.forTesting();
-      var fires = 0;
-      store.addListener(() => fires++);
-
-      store.triggerSettings();
-      store.triggerSettings();
-
-      expect(fires, 2);
-      expect(store.settingsShortcutCount, 2);
-    });
-  });
-
   group('protocol event decoding', () {
     test('registration manager capabilities event sets keyboard support', () {
       final client = WaylandClient();

@@ -1,5 +1,5 @@
 // The keybind cheat sheet: every shortcut on this machine, drawn as key caps —
-// the overview's Shortcuts tab, which the bar's keyboard icon opens.
+// Settings › Shortcuts, which the bar's keyboard icon opens Moonsettings on.
 //
 // Two sources, and the sheet is careful about which is which. The compositor's
 // bindings come from miracle over IPC and are *read only* here — they are
@@ -24,25 +24,33 @@ import 'package:moonswing_core/hover_region.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing_core/input_trigger/keysym.dart';
-import 'package:moonswing/keybinds/keybind_model.dart';
-import 'package:moonswing/keybinds/keybind_store.dart';
-import 'package:moonswing/keybinds/shell_keybind_store.dart';
-import 'package:moonswing/keybinds/shell_keybinds.dart';
-import 'package:moonswing/keybinds/shortcut_capture.dart';
+import 'package:moonsettings/settings/controls.dart'
+    show SettingsPageHeader, kSettingsContentMaxWidth;
+import 'package:moonsettings/settings/shortcuts/keybind_model.dart';
+import 'package:moonsettings/settings/shortcuts/keybind_store.dart';
+import 'package:moonsettings/settings/shortcuts/shell_keybind_store.dart';
+import 'package:moonsettings/settings/shortcuts/shell_keybinds.dart';
+import 'package:moonsettings/settings/shortcuts/shortcut_capture.dart';
 import 'package:moonswing_core/loading_indicator.dart';
-import 'package:moonswing/miracle_manager.dart';
+import 'package:moonswing_core/miracle_session.dart';
 import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing_core/shell_text_root.dart';
 import 'package:moonswing_core/theme/theme_config.dart';
 import 'package:moonswing_core/theme/tokens.dart';
 
-/// The widest the sheet is allowed to get inside its tab; it is centred in
-/// whatever is left.
+/// How far the sheet's column is inset from the page's edges: the page
+/// column's own inset, so the rows start under the page's title.
+const double kCheatsheetInset = 32;
+
+/// The widest the sheet is allowed to get inside its page, insets included; it
+/// is centred in whatever is left.
 ///
-/// Two columns of shortcuts and no more: a sheet stretched across a wide
-/// overview puts a row's description and its caps a foot apart, which is the
-/// one thing a glanceable sheet cannot afford.
-const double kCheatsheetMaxWidth = 940;
+/// The settings' own page column ([kSettingsContentMaxWidth]), which holds two
+/// columns of shortcuts and no more: a sheet stretched across a wide window
+/// puts a row's description and its caps a foot apart, which is the one thing
+/// a glanceable sheet cannot afford.
+const double kCheatsheetMaxWidth =
+    kSettingsContentMaxWidth + 2 * kCheatsheetInset;
 
 /// Below this the sheet drops to a single column — a rotated or small display,
 /// where two columns would be two ellipsised ones.
@@ -55,11 +63,40 @@ const double kCheatsheetColumnGap = 28;
 /// the same baseline as a row of equal-height keys.
 const double kKeyCapHeight = 22;
 
-/// The keybind cheat sheet, as the overview's Shortcuts tab lays it out.
+/// Settings › Shortcuts: the page header over the sheet.
 ///
-/// It draws no card or scrim and closes nothing: the overview around it has
-/// both, and an Escape this sheet does not answer — every one but a capture's
-/// — is the overview's to close it on.
+/// A page of its own rather than a Shell category because half of it is not
+/// the shell's — the window manager's bindings are read off the compositor —
+/// and because it is somewhere a bar button goes straight to.
+class ShortcutsSettingsPage extends StatelessWidget {
+  const ShortcutsSettingsPage({super.key, this.store, this.shellStore});
+
+  /// [KeybindCheatsheet.store] and [KeybindCheatsheet.shellStore].
+  final KeybindStore? store;
+  final ShellKeybindStore? shellStore;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const SettingsPageHeader(
+        title: 'Shortcuts',
+        subtitle:
+            'Every keyboard shortcut on this machine. The shell\'s own can '
+            'be changed here; the window manager\'s are its own to change.',
+      ),
+      Expanded(
+        child: KeybindCheatsheet(store: store, shellStore: shellStore),
+      ),
+    ],
+  );
+}
+
+/// The keybind cheat sheet, as Settings › Shortcuts lays it out.
+///
+/// It draws no page chrome of its own — [ShortcutsSettingsPage] puts the
+/// page's header over it — and answers one key: the Escape that ends a
+/// capture. Every other key is passed up.
 class KeybindCheatsheet extends StatefulWidget {
   const KeybindCheatsheet({
     super.key,
@@ -94,8 +131,8 @@ class _KeybindCheatsheetState extends State<KeybindCheatsheet> {
   final ValueNotifier<ShellShortcut?> _capturing = ValueNotifier(null);
 
   /// The sheet's own focus, held rather than left implicit: a row that has
-  /// finished capturing has to hand the keyboard *back*, or the Escape that
-  /// closes the overview would land on a node that no longer exists.
+  /// finished capturing has to hand the keyboard *back*, or the next key
+  /// would land on a node that no longer exists.
   final FocusNode _sheetFocus = FocusNode(debugLabel: 'keybind cheat sheet');
 
   @override
@@ -103,9 +140,8 @@ class _KeybindCheatsheetState extends State<KeybindCheatsheet> {
     super.initState();
     // The lease *is* the request: the first one refreshes, so the sheet always
     // shows what the compositor is applying now rather than what it applied
-    // before the last `reload_config`. The overview builds a tab the first
-    // time it is shown, so this is the first look at Shortcuts, not every
-    // opening of the overview.
+    // before the last `reload_config`. The settings build a page when it is
+    // selected, so this is every look at Shortcuts.
     _store.acquire();
   }
 
@@ -127,9 +163,8 @@ class _KeybindCheatsheetState extends State<KeybindCheatsheet> {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     // A row listening for a press owns Escape and answers it itself. This is
     // the case where the row lost the keyboard without finishing — Escape then
-    // means "stop listening", not "close the overview", or the user's way out
-    // of a capture would be to close the whole thing. Any other Escape, and
-    // every other key, goes on up: the overview closes on the former.
+    // means "stop listening" and nothing more. Any other Escape, and every
+    // other key, goes on up.
     if (event.logicalKey == LogicalKeyboardKey.escape &&
         _capturing.value != null) {
       _capturing.value = null;
@@ -151,20 +186,17 @@ class _KeybindCheatsheetState extends State<KeybindCheatsheet> {
         decoration: TextDecoration.none,
         fontWeight: FontWeight.normal,
       ),
-      // Not autofocused: the overview holds the keyboard until a row asks for
-      // it, and this node is where a row gives it back.
+      // Not autofocused: the window's own listener holds the keyboard until a
+      // row asks for it, and this node is where a row gives it back.
       child: Focus(
         focusNode: _sheetFocus,
         onKeyEvent: _onKey,
-        // The tab's full width, not the sheet's: the scroll view spans the
+        // The page's full width, not the sheet's: the scroll view spans the
         // page so its scrollbar sits at the page's right edge, and each piece
         // inside it is held to the sheet's column by `_SheetColumn`.
-        child: Padding(
-          padding: const EdgeInsets.only(top: 16),
-          child: ListenableBuilder(
-            listenable: _store,
-            builder: (context, _) => _buildSheet(theme),
-          ),
+        child: ListenableBuilder(
+          listenable: _store,
+          builder: (context, _) => _buildSheet(theme),
         ),
       ),
     );
@@ -209,7 +241,7 @@ class _KeybindCheatsheetState extends State<KeybindCheatsheet> {
         Flexible(
           child: RepaintBoundary(
             child: SingleChildScrollView(
-              // The last row clear of the overview's bottom edge, inside the
+              // The last row clear of the window's bottom edge, inside the
               // scroll view so the rows still run to it as they scroll.
               padding: const EdgeInsets.only(bottom: 18),
               child: _SheetColumn(
@@ -347,9 +379,8 @@ class _KeybindCheatsheetState extends State<KeybindCheatsheet> {
 /// What the Action Key resolves to on this machine, and whether a refresh is
 /// in flight.
 ///
-/// No title and no "Esc to close": the overview's tab strip says what this is
-/// and carries the close button, so the row is the one fact the sheet cannot
-/// leave out.
+/// No title: the page's header says what this is, so the row is the one fact
+/// the sheet cannot leave out.
 class _CheatsheetHeader extends StatelessWidget {
   const _CheatsheetHeader({required this.actionKey, required this.refreshing});
 
@@ -1184,7 +1215,7 @@ class _SheetColumn extends StatelessWidget {
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: kCheatsheetMaxWidth),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+        padding: const EdgeInsets.symmetric(horizontal: kCheatsheetInset),
         child: child,
       ),
     ),

@@ -24,20 +24,16 @@ dependencies:
       url: https://github.com/mattkae/layer_shell.dart.git
   ext_session_lock:
     path: packages/ext_session_lock
-  # The todo board — its store, database, sync and widgets — which is also
-  # the standalone Moonkan app. The overview's Kanban tab embeds it through
-  # the shell's host (lib/shell_host.dart).
+  # Moonkan, the todo board. The shell draws none of it: it reads today's cards
+  # for the clock popup from its store, and runs its CalDAV and calendar sync.
   moonkan:
     path: moonkan
-  # The code dashboard — the overview's Code tab and the GitHub bar module's
-  # inbox — which is also the standalone Moonlab app. The tab embeds it through
-  # the shell's host, as the Kanban tab does the board.
+  # Moonlab, the code dashboard. The shell takes only the GitHub inbox its bar
+  # module polls (its lib/github/).
   moonlab:
     path: moonlab
-  # The system monitor — the overview's Monitor tab and the stats store the
-  # system_monitor bar module leases — which is also the standalone
-  # Moonmonitor app. The tab embeds it through the shell's host, as the Code
-  # tab does the dashboard.
+  # Moonmonitor, the system monitor. The shell takes the stats store and the
+  # meter its system_monitor bar module draws with.
   moonmonitor:
     path: moonmonitor
   # The file manager, whose browser is the chooser the shell's own surfaces
@@ -46,15 +42,13 @@ dependencies:
   # portal answers every other application with.
   moonfile:
     path: moonfile
-  # Every setting — the overview's Settings tab, its pages, controls,
-  # catalogue and search — which is also the standalone Moonsettings app. The
-  # tab embeds it as the Kanban tab does the board, and the shell's own
-  # surfaces draw with its form controls.
+  # Moonsettings, every setting. The shell opens it rather than drawing it,
+  # and takes its form controls, which the shell's own surfaces draw with, its
+  # routes, and the quick rows a right-click menu shows.
   moonsettings:
     path: moonsettings
-  # The calendar — the overview's Calendar tab, its world clocks and the
-  # stores' start-up — which is also the standalone Mooncal app. The tab is
-  # its `CalendarTab`, drawn in the shell's theme and controls as it is there.
+  # Mooncal, the calendar. The shell takes the month and time-zone arithmetic
+  # and the minute clock its clock popup draws from, and the stores' start-up.
   mooncal:
     path: mooncal
   # The shell's model layer, shared with Moonsettings: config.toml and its

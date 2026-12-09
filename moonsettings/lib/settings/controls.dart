@@ -155,7 +155,7 @@ class ConfigValue<T> extends StatelessWidget {
 
 /// The widest a settings page's content grows.
 ///
-/// A settings pane is as wide as whatever is left of the overview beside the
+/// A settings pane is as wide as whatever is left of the window beside the
 /// sidebar, which on a wide output is most of the screen. Rows sized to their
 /// content left-aligned in that put every control on the left third of the pane
 /// and a field of empty fill to the right of it, so a page read as crammed into

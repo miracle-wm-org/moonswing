@@ -1,8 +1,8 @@
 /// Formatting and parsing for the shell's timers and stopwatches.
 ///
 /// Pure functions with no Flutter and no store behind them. The readout the bar
-/// paints while a timer runs and the duration the user types into the
-/// overview's timer composer are both decided here, so both are plain unit
+/// paints while a timer runs and the duration the user types into the clock
+/// popup's timer composer are both decided here, so both are plain unit
 /// tests.
 library;
 

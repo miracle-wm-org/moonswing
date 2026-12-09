@@ -156,25 +156,31 @@ claude mcp add --scope user moonswing -- moonswing-mcp
 Setup for Claude Code, Codex, the OpenAI Agents SDK, LM Studio, Ollama, Open WebUI and
 others is on the [AI agents page](https://miracle-wm-org.github.io/moonswing/start/agents/).
 
-## Moonkan, the todo board on its own
+## The apps
 
-The overview's Kanban board is also an app of its own, [`moonkan/`](moonkan/): the same
-code and the same cards (`~/.local/share/moonkan/notes.db`), in a window, with or
-without the shell running. The snap includes it (`moonkan`, or `moonswing.moonkan`); from
-source, `make install` installs it beside the shell, or on its own:
+The shell is the bars, the desktop and what pops out of them. Everything that is a
+workspace is an app of its own, started from the launcher, from the popup it belongs to
+(the clock's opens the calendar and the board) or by name, with or without the shell
+running.
+
+## Moonkan, the todo board
+
+The todo board is [`moonkan/`](moonkan/): cards in five columns, kept in
+`~/.local/share/moonkan/notes.db`. The clock's popup lists the cards due today, and the
+shell keeps the board in step with a CalDAV task list and your calendars. The snap includes
+it (`moonkan`, or `moonswing.moonkan`); from source, `make install` installs it beside the
+shell, or on its own:
 
 ```sh
 make install-moonkan
 ```
 
-The shell imports the board from that package; see
-[the website](https://miracle-wm-org.github.io/moonswing/start/moonkan/) for what the two
-share.
+See [the website](https://miracle-wm-org.github.io/moonswing/start/moonkan/) for what it
+shares with the shell.
 
-## Moonlab, the code dashboard on its own
+## Moonlab, the code dashboard
 
-The overview's Code tab — everything waiting on you across GitHub and GitLab — is also an
-app of its own, [`moonlab/`](moonlab/), with its own launcher icon. It shares the shell's
+Everything waiting on you across GitHub and GitLab is [`moonlab/`](moonlab/). It shares the shell's
 GitHub and GitLab accounts (`~/.local/state/moonswing/`): sign in in either and both are
 signed in. The snap includes it (`moonlab`, or `moonswing.moonlab`); from source,
 `make install` installs it beside the shell, or on its own:
@@ -186,11 +192,10 @@ make install-moonlab
 See [the website](https://miracle-wm-org.github.io/moonswing/start/moonlab/) for what it
 shares with the shell.
 
-## Moonmonitor, the system monitor on its own
+## Moonmonitor, the system monitor
 
-The overview's Monitor tab — CPU, memory, network and disks at a glance, and every running
-process, sortable, filterable and killable — is also an app of its own,
-[`moonmonitor/`](moonmonitor/), with its own launcher icon. It reads the same
+CPU, memory, network and disks at a glance, and every running process, sortable,
+filterable and killable, is [`moonmonitor/`](moonmonitor/). It reads the same
 `[modules.system_monitor]` settings as the shell and follows them as they change. The snap
 includes it (`moonmonitor`, or `moonswing.moonmonitor`); from source, `make install` installs
 it beside the shell, or on its own:
@@ -202,14 +207,13 @@ make install-moonmonitor
 See [the website](https://miracle-wm-org.github.io/moonswing/start/moonmonitor/) for what it
 shares with the shell.
 
-## Moonsettings, the settings on their own
+## Moonsettings, the settings
 
 Every setting — the machine's (network, Bluetooth, displays, audio, keyboard, power,
-default apps, accounts) and the shell's own (panels, modules, theme, wallpaper, the window
-manager) — is also an app of its own, [`moonsettings/`](moonsettings/), with its own
-launcher icon: the overview's Settings tab, search and all, in a window. It edits the same
-files the shell does, and the two follow each other, so a change made in either is live in
-the other; the shell does not have to be running. The snap includes it (`moonsettings`, or
+default apps, accounts) and the shell's own (panels, modules, theme, wallpaper, shortcuts,
+the window manager) — is [`moonsettings/`](moonsettings/), with a search across all of
+them. It edits the files the shell reads, so a change is live in a running shell; the shell
+does not have to be running. The snap includes it (`moonsettings`, or
 `moonswing.moonsettings`); from source, `make install` installs it beside the shell, or on
 its own:
 
@@ -220,11 +224,10 @@ make install-moonsettings
 Name a page to open it there: `moonsettings audio`, `moonsettings shell Wallpaper`. See
 [the website](https://miracle-wm-org.github.io/moonswing/start/moonsettings/) for more.
 
-## Mooncal, the calendar on its own
+## Mooncal, the calendar
 
-The overview's Calendar tab — the month, week and day with the events of every calendar you
-have switched on (Google, CalDAV, calendar files), beside your world clocks — is also an app of
-its own, [`mooncal/`](mooncal/), with its own launcher icon. It reads the same `[calendar]`,
+The month, week and day with the events of every calendar you have switched on (Google,
+CalDAV, calendar files), beside your world clocks, is [`mooncal/`](mooncal/). It reads the same `[calendar]`,
 `[google]` and `[caldav]` settings and accounts as the shell and follows them as they change;
 its **Calendar settings** button opens Moonsettings on Settings › Shell › Calendar, where you
 choose what it shows. The snap includes it (`mooncal`, or `moonswing.mooncal`); from source,

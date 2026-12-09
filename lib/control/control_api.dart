@@ -5,12 +5,15 @@
 // launcher, switch the theme, start a timer, put a card on the todo board, take
 // a picture of a screen. Its first client is `moonswing-mcp` (`lib/mcp/`), the
 // Model Context Protocol server an AI agent is pointed at; `gdbus` and `busctl`
-// are the second.
+// are the second. Moonkan is the third, for one thing only: its Backups page
+// links, unlinks and syncs a CalDAV task list through the sync the shell alone
+// runs — those methods, their names and the status they answer with are
+// `package:moonkan/todo/todo_sync_status.dart`, which both ends import.
 //
 // Flutter-free on purpose: the service in `shell_control_service.dart` and the
 // client in `lib/mcp/shell_client.dart` both import this, and the client is
 // compiled as a plain `dart compile exe` binary. So the names here — the bus
-// name, the action ids, the overview tabs — are spelt once, and a rename on one
+// name, the action ids, the apps — are spelt once, and a rename on one
 // end is a compile error on the other rather than a `UnknownMethod` at run time.
 library;
 
@@ -25,8 +28,9 @@ const String kShellControlObjectPath = '/org/moonswing/Shell';
 const String kShellControlInterface = 'org.moonswing.Shell1';
 
 /// What `GetStatus` reports as `api`, so a client can tell an older shell that
-/// lacks a method from one that refused it.
-const int kShellControlApiVersion = 1;
+/// lacks a method from one that refused it. 2 added `OpenApp`, when the
+/// overview's tabs became apps of their own, and the task-list methods.
+const int kShellControlApiVersion = 2;
 
 /// The error names a method answers with. The message is always a sentence a
 /// person (or an agent relaying to one) can act on.
@@ -53,7 +57,7 @@ abstract final class ShellControlError {
 /// action is the power menu below or `[power] key_action`'s choice.
 enum ShellAction {
   openLauncher('open_launcher', 'Toggle the application launcher'),
-  openSettings('open_settings', 'Toggle the overview on its Settings tab'),
+  openSettings('open_settings', 'Open Moonsettings, the settings app'),
   openEmoji('open_emoji', 'Toggle the emoji picker'),
   openNotifications('open_notifications', 'Toggle the notification panel'),
   openPowerMenu(
@@ -100,16 +104,28 @@ enum ShellAction {
   }
 }
 
-/// The overview's tabs as `OpenOverview` accepts them — `OverviewTab`'s ids,
+/// The Moonswing apps as `OpenApp` accepts them — `MoonswingApp`'s commands,
 /// which `test/shell_control_test.dart` pins this list against.
-const List<String> kControlOverviewTabs = [
-  'calendar',
-  'system',
-  'settings',
-  'todo',
-  'code',
-  'shortcuts',
+const List<String> kControlApps = [
+  'moonkan',
+  'moonlab',
+  'moonmonitor',
+  'moonsettings',
+  'mooncal',
+  'moonfile',
 ];
+
+/// What `OpenOverview` still accepts, and the app each of the overview's tabs
+/// became. The overview is gone; the method stays so a client written against
+/// it opens what it meant to. `shortcuts` is Moonsettings' Shortcuts page.
+const Map<String, String> kControlOverviewTabApps = {
+  'calendar': 'mooncal',
+  'system': 'moonmonitor',
+  'settings': 'moonsettings',
+  'todo': 'moonkan',
+  'code': 'moonlab',
+  'shortcuts': 'moonsettings',
+};
 
 /// The settings sidebar's categories as `OpenSettings` accepts them —
 /// `SettingsRoute.category`'s documented ids.
@@ -124,6 +140,7 @@ const List<String> kControlSettingsCategories = [
   'default_apps',
   'accounts',
   'shell',
+  'shortcuts',
   'my_computer',
 ];
 

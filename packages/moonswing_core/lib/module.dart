@@ -30,7 +30,6 @@ const List<String> kModuleKeys = [
   'keybinds',
   'github',
   'scratchpad',
-  'todo',
   'stocks',
   'clipboard',
   'quick_settings',

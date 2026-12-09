@@ -693,7 +693,7 @@ enum EntryKind {
 /// The paper a sticky note is cut from.
 ///
 /// Stored by [wireName], never by colour value, so a palette tuned later
-/// reaches every note already on the overview.
+/// reaches every note already written.
 enum StickyColor {
   yellow('yellow', 'Yellow'),
   pink('pink', 'Pink'),
@@ -737,12 +737,13 @@ enum StickySize {
   }
 }
 
-/// Where a note sits on the overview and what it looks like there.
+/// Where a note sat and what it looked like, from when notes were sticky
+/// notes on the shell's overview. Nothing draws one now; the placement is kept
+/// with the note, in the database and its backup.
 ///
-/// [dx]/[dy] are the note's centre measured from the *panel's* centre, so the
-/// notes travel with the panel when it is dragged. A note never placed — one
-/// restored from a backup older than sticky notes — has neither, and is given
-/// the first free spot the next time the overview lays it out.
+/// [dx]/[dy] are the note's centre measured from the centre of what it was
+/// laid out around. A note never placed — one restored from a backup older
+/// than sticky notes — has neither.
 class NotePlacement {
   const NotePlacement({
     this.dx,
@@ -810,7 +811,9 @@ class NotePlacement {
 
 /// A raw note: text to be found again later, with no column and no date.
 ///
-/// Every note is a sticky note on the overview, and [placement] is where.
+/// No surface draws notes any more — they were the shell overview's sticky
+/// notes — but the rows are still read, written and backed up, so what a user
+/// wrote is not lost. [placement] is where one sat.
 class NoteItem {
   const NoteItem({
     required this.id,

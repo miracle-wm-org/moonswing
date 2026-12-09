@@ -1,11 +1,11 @@
 ---
 title: Moonmonitor
-description: The machine's CPU, memory, network, disks and every running process, as an app of its own.
+description: The machine's CPU, memory, network, disks and every running process.
 sidebar:
   order: 7
 ---
 
-Moonmonitor is the overview's **Monitor** tab in a window of its own: CPU with every core,
+Moonmonitor is the system monitor: CPU with every core,
 memory and swap, load, temperature, network throughput and disk usage on the **Overview**, and
 every running process on **Processes** — sort by any column, filter by name, command or PID,
 click a row for its details, and quit one from its row. The shell does not have to be running.

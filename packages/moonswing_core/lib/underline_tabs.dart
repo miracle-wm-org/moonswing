@@ -10,9 +10,7 @@ import 'package:moonswing_core/shared_scopes.dart';
 /// The system monitor's sub-tabs, the audio page's tab bar and the panels editor
 /// each hand-rolled this exact treatment — the 2px accent underline sitting on
 /// the header's bottom border, and the selected → hovered → rest foreground
-/// ladder. Sizes vary per strip; the treatment must not. The overview's own
-/// top-level tabs are a `SegmentedTabBar` instead, so a strip inside a tab
-/// reads as a level below them.
+/// ladder. Sizes vary per strip; the treatment must not.
 class UnderlineTab extends StatelessWidget {
   const UnderlineTab({
     super.key,

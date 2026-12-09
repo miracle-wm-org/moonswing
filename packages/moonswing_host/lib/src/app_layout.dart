@@ -5,8 +5,7 @@
 //
 // Settings (`moonsettings`), the todo board (`moonkan`), the code dashboard
 // (`moonlab`) and the system monitor (`moonmonitor`) are all built from
-// these, embedded in the shell's overview and as apps of their own, so they
-// cannot drift apart; a new app is built from them too. Everything is drawn in
+// these, so they cannot drift apart; a new app is built from them too. Everything is drawn in
 // the host's style and glyphs, like every other control in this package.
 
 import 'package:flutter/widgets.dart';
@@ -56,8 +55,8 @@ const double kMoonswingAppHeaderWash = 0.07;
 const double kMoonswingAppHeaderRule = 1;
 
 /// An app's window: [header] across the top (none where the embedding has
-/// one of its own — the shell's overview), and under it [sidebar] beside
-/// [body], with a hairline between.
+/// one of its own), and under it [sidebar] beside [body], with a hairline
+/// between.
 ///
 /// The header sets itself apart from what is under it ([MoonswingAppHeader]:
 /// a band of its own fill, closed by a rule), so nothing here draws a line
