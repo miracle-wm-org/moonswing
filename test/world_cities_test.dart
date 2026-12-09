@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/overlay/calendar/time_zones.dart';
+import 'package:mooncal/calendar/time_zones.dart';
 import 'package:moonswing_core/world_cities.dart';
 
 WorldCity _city(String name, {String country = 'Nowhere', String zone = 'Etc/UTC'}) =>

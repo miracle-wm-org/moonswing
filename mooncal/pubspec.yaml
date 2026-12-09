@@ -1,0 +1,43 @@
+name: mooncal
+description: "Mooncal: the month, week and day with every linked calendar's events, and the world clocks — a standalone app, and the package the shell's Calendar tab embeds it from."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  # The shell's floor, which this shares a Flutter with.
+  sdk: ^3.11.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # The shell's model layer: config.toml (`[calendar]`, `[google]`, `[caldav]`),
+  # the theme and icon packs, and the account and calendar stores the events
+  # are read through — the shell's own, shared, as Moonsettings shares them.
+  moonswing_core:
+    path: ../packages/moonswing_core
+  moonswing_host:
+    path: ../packages/moonswing_host
+  # The themed controls the calendar is drawn with (`settings/controls.dart`),
+  # and the host the window is drawn in — Moonsettings', whose Shell ›
+  # Calendar page is where what this shows is chosen.
+  moonsettings:
+    path: ../moonsettings
+  # The IANA time zone database, for the world clocks: data, not formatting
+  # machinery, embedded as a Dart byte literal (see `time_zones.dart`).
+  timezone: ^0.11.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+# Moonsettings pulls media_kit_libs_linux, and with it media_kit_video, whose
+# volume_controller plugin aborts at registration when the ALSA mixer will not
+# open — the shell's override, for the shell's reason (see
+# packages/volume_controller).
+dependency_overrides:
+  volume_controller:
+    path: ../packages/volume_controller
+
+flutter:
+  uses-material-design: true

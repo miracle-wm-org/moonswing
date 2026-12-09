@@ -29,6 +29,13 @@ MONBUNDLE := moonmonitor/build/linux/x64/release/bundle
 SETDIR  := $(PREFIX)/lib/moonsettings
 SETBUNDLE := moonsettings/build/linux/x64/release/bundle
 
+# Mooncal, the calendar as an app of its own (mooncal/), over the same
+# [calendar], [google] and [caldav] as the shell's Calendar tab. Beside
+# Moonsettings on purpose: that is where its "Calendar settings" button looks
+# for it (mooncal/lib/app/moonsettings_launcher.dart) before it tries PATH.
+CALDIR  := $(PREFIX)/lib/mooncal
+CALBUNDLE := mooncal/build/linux/x64/release/bundle
+
 # Moonfile, the file manager (moonfile/) — and the file chooser the shell, the
 # settings and every application asking the desktop for a file are shown.
 FILEDIR := $(PREFIX)/lib/moonfile
@@ -44,10 +51,11 @@ XDG_CONFIG_HOME ?= $(HOME)/.config
 PORTALDIR    := $(XDG_DATA_HOME)/xdg-desktop-portal/portals
 PORTALCONFDIR := $(XDG_CONFIG_HOME)/xdg-desktop-portal
 
-.PHONY: all build build-mcp build-moonfile build-moonkan build-moonlab \
-	build-moonmonitor build-moonsettings install install-moonfile \
-	install-moonkan install-moonlab install-moonmonitor install-moonsettings \
-	install-pam install-portal uninstall uninstall-moonfile uninstall-moonkan \
+.PHONY: all build build-mcp build-mooncal build-moonfile build-moonkan \
+	build-moonlab build-moonmonitor build-moonsettings install \
+	install-mooncal install-moonfile install-moonkan install-moonlab \
+	install-moonmonitor install-moonsettings install-pam install-portal \
+	uninstall uninstall-mooncal uninstall-moonfile uninstall-moonkan \
 	uninstall-moonlab uninstall-moonmonitor uninstall-moonsettings \
 	uninstall-pam uninstall-portal clean
 
@@ -74,11 +82,15 @@ build-moonmonitor:
 build-moonsettings:
 	cd moonsettings && flutter build linux --release
 
+build-mooncal:
+	cd mooncal && flutter build linux --release
+
 build-moonfile:
 	cd moonfile && flutter build linux --release
 
 install: build build-mcp install-portal install-moonkan install-moonlab \
-		install-moonmonitor install-moonsettings install-moonfile
+		install-moonmonitor install-moonsettings install-mooncal \
+		install-moonfile
 	install -d $(BINDIR) $(APPDIR) $(DATADIR)
 	install -m 755 $(BUNDLE)/moonswing $(APPDIR)/moonswing
 	cp -r $(BUNDLE)/lib/. $(APPDIR)/lib/
@@ -148,6 +160,19 @@ install-moonsettings: build-moonsettings
 	install -m 644 moonsettings/linux/icons/org.moonswing.Moonsettings.svg \
 		$(ICONDIR)/org.moonswing.Moonsettings.svg
 
+# The calendar app, its desktop entry, and its icon.
+install-mooncal: build-mooncal
+	install -d $(BINDIR) $(CALDIR) $(APPSDIR) $(ICONDIR)
+	install -m 755 $(CALBUNDLE)/mooncal $(CALDIR)/mooncal
+	cp -r $(CALBUNDLE)/lib/. $(CALDIR)/lib/
+	cp -r $(CALBUNDLE)/data/. $(CALDIR)/data/
+	@printf '#!/bin/sh\nexec "$(CALDIR)/mooncal" "$$@"\n' > $(BINDIR)/mooncal
+	chmod 755 $(BINDIR)/mooncal
+	sed 's|@BINDIR@|$(BINDIR)|' mooncal/linux/org.moonswing.Mooncal.desktop.in \
+		> $(APPSDIR)/org.moonswing.Mooncal.desktop
+	install -m 644 mooncal/linux/icons/org.moonswing.Mooncal.svg \
+		$(ICONDIR)/org.moonswing.Mooncal.svg
+
 # The file manager, its desktop entry, and its icon. Beside the shell's bundle
 # on purpose: that is where the shell's file chooser portal looks for it
 # (lib/file_chooser/moonfile_launcher.dart) before it tries PATH.
@@ -191,7 +216,8 @@ install-portal:
 	@echo "Run 'systemctl --user restart xdg-desktop-portal' to pick this up."
 
 uninstall: uninstall-portal uninstall-moonkan uninstall-moonlab \
-		uninstall-moonmonitor uninstall-moonsettings uninstall-moonfile
+		uninstall-moonmonitor uninstall-moonsettings uninstall-mooncal \
+		uninstall-moonfile
 	rm -f $(BINDIR)/moonswing $(BINDIR)/moonswing-mcp
 	rm -rf $(APPDIR) $(DATADIR)
 
@@ -215,6 +241,11 @@ uninstall-moonsettings:
 		$(ICONDIR)/org.moonswing.Moonsettings.svg
 	rm -rf $(SETDIR)
 
+uninstall-mooncal:
+	rm -f $(BINDIR)/mooncal $(APPSDIR)/org.moonswing.Mooncal.desktop \
+		$(ICONDIR)/org.moonswing.Mooncal.svg
+	rm -rf $(CALDIR)
+
 uninstall-moonfile:
 	rm -f $(BINDIR)/moonfile $(APPSDIR)/org.moonswing.Moonfile.desktop \
 		$(ICONDIR)/org.moonswing.Moonfile.svg
@@ -233,4 +264,5 @@ clean:
 	cd moonlab && flutter clean
 	cd moonmonitor && flutter clean
 	cd moonsettings && flutter clean
+	cd mooncal && flutter clean
 	cd moonfile && flutter clean

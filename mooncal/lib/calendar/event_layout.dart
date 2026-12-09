@@ -6,7 +6,7 @@
 // rather than a pumped widget.
 
 import 'package:moonswing_core/google/google_api.dart';
-import 'package:moonswing/overlay/calendar/month.dart';
+import 'package:mooncal/calendar/month.dart';
 
 /// Minutes in a day, the height of a day column in minutes.
 const int kMinutesPerDay = 24 * 60;

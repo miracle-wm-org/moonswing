@@ -1613,7 +1613,7 @@ blur_sigma = 18.0
 
 ## Calendar
 
-`[calendar]` configures the Calendar tab (click the clock): a month grid beside the local time and your world clocks. It shows events once a Google or CalDAV account is signed in under Settings › Accounts and its calendars are switched on under Settings › Shell › Calendar, or once a [calendar file](#calendar-files) is added there.
+`[calendar]` configures the Calendar tab (click the clock): a month grid beside the local time and your world clocks. It shows events once a Google or CalDAV account is signed in under Settings › Accounts and its calendars are switched on under Settings › Shell › Calendar, or once a [calendar file](#calendar-files) is added there. The same calendar is an app of its own, Mooncal (`mooncal`), which reads these keys too; its **Calendar settings** button (the ⚙ beside the tab's arrows) opens Settings › Shell › Calendar.
 
 ```toml
 [calendar]

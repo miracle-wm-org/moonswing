@@ -220,6 +220,22 @@ make install-moonsettings
 Name a page to open it there: `moonsettings audio`, `moonsettings shell Wallpaper`. See
 [the website](https://miracle-wm-org.github.io/moonswing/start/moonsettings/) for more.
 
+## Mooncal, the calendar on its own
+
+The overview's Calendar tab — the month, week and day with the events of every calendar you
+have switched on (Google, CalDAV, calendar files), beside your world clocks — is also an app of
+its own, [`mooncal/`](mooncal/), with its own launcher icon. It reads the same `[calendar]`,
+`[google]` and `[caldav]` settings and accounts as the shell and follows them as they change;
+its **Calendar settings** button opens Moonsettings on Settings › Shell › Calendar, where you
+choose what it shows. The snap includes it (`mooncal`, or `moonswing.mooncal`); from source,
+`make install` installs it beside the shell, or on its own:
+
+```sh
+make install-mooncal
+```
+
+See [the website](https://miracle-wm-org.github.io/moonswing/start/mooncal/) for more.
+
 ## Moonfile, the file manager
 
 [`moonfile/`](moonfile/) is the file manager: browse folders, open a file with its default

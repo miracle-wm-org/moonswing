@@ -408,6 +408,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.4"
+  mooncal:
+    dependency: "direct main"
+    description:
+      path: mooncal
+      relative: true
+    source: path
+    version: "1.0.0+1"
   moonfile:
     dependency: "direct main"
     description:

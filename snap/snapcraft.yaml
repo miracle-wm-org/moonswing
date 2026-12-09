@@ -31,6 +31,12 @@ description: |
   its own icon). It edits the same files the shell's Settings tab does, and a
   change made in either is live in the other.
 
+  Mooncal, the calendar — the month, week and day with every linked
+  calendar's events, and the world clocks — as an app of its own, comes with
+  it as `moonswing.mooncal` (with a launcher entry and its own icon). Its
+  "Calendar settings" button opens Moonsettings on the page that chooses what
+  it shows.
+
   Moonfile, the file manager, comes with it as `moonswing.moonfile` (with a
   launcher entry and its own icon). It is also the file chooser: the shell's
   own, and the one an application asking the desktop for a file is shown.
@@ -131,6 +137,18 @@ apps:
     environment:
       LD_LIBRARY_PATH: $SNAP/moonsettings/lib:$SNAP/usr/lib/x86_64-linux-gnu:$SNAP/usr/lib/x86_64-linux-gnu/blas:$SNAP/usr/lib/x86_64-linux-gnu/lapack:$SNAP/usr/lib/x86_64-linux-gnu/pulseaudio:$LD_LIBRARY_PATH
 
+  # `moonswing.mooncal`: the calendar as an app of its own (mooncal/), over the
+  # same [calendar], [google] and [caldav] and the same accounts as the shell's
+  # Calendar tab. Its bundle is in mooncal/ for Moonkan's reason. It is built
+  # on Moonsettings' controls and so links what Moonsettings links, and its
+  # path is Moonsettings'. It opens Moonsettings through `snap run`, never
+  # bin/moonsettings directly, which would miss the path set here for it.
+  mooncal:
+    command: bin/mooncal
+    desktop: share/applications/mooncal.desktop
+    environment:
+      LD_LIBRARY_PATH: $SNAP/mooncal/lib:$SNAP/usr/lib/x86_64-linux-gnu:$SNAP/usr/lib/x86_64-linux-gnu/blas:$SNAP/usr/lib/x86_64-linux-gnu/lapack:$SNAP/usr/lib/x86_64-linux-gnu/pulseaudio:$LD_LIBRARY_PATH
+
   # `moonswing.moonfile`: the file manager (moonfile/), and with `--pick` the
   # file chooser. Its bundle is in moonfile/ for Moonkan's reason. No
   # `environment:` here, alone among the apps: the shell starts this one
@@ -186,6 +204,10 @@ parts:
              "${CRAFT_PART_SRC}/moonsettings/.dart_tool" \
              "${CRAFT_PART_SRC}/moonsettings/linux/flutter/ephemeral" \
              "${CRAFT_PART_SRC}/moonsettings/.flutter-plugins-dependencies" \
+             "${CRAFT_PART_SRC}/mooncal/build" \
+             "${CRAFT_PART_SRC}/mooncal/.dart_tool" \
+             "${CRAFT_PART_SRC}/mooncal/linux/flutter/ephemeral" \
+             "${CRAFT_PART_SRC}/mooncal/.flutter-plugins-dependencies" \
              "${CRAFT_PART_SRC}/moonfile/build" \
              "${CRAFT_PART_SRC}/moonfile/.dart_tool" \
              "${CRAFT_PART_SRC}/moonfile/linux/flutter/ephemeral" \
@@ -219,6 +241,10 @@ parts:
              "${CRAFT_PART_BUILD}/moonsettings/.dart_tool" \
              "${CRAFT_PART_BUILD}/moonsettings/linux/flutter/ephemeral" \
              "${CRAFT_PART_BUILD}/moonsettings/.flutter-plugins-dependencies" \
+             "${CRAFT_PART_BUILD}/mooncal/build" \
+             "${CRAFT_PART_BUILD}/mooncal/.dart_tool" \
+             "${CRAFT_PART_BUILD}/mooncal/linux/flutter/ephemeral" \
+             "${CRAFT_PART_BUILD}/mooncal/.flutter-plugins-dependencies" \
              "${CRAFT_PART_BUILD}/moonfile/build" \
              "${CRAFT_PART_BUILD}/moonfile/.dart_tool" \
              "${CRAFT_PART_BUILD}/moonfile/linux/flutter/ephemeral" \
@@ -296,6 +322,16 @@ parts:
       install -D -m 644 \
         "${CRAFT_PART_BUILD}/moonsettings/linux/icons/org.moonswing.Moonsettings.svg" \
         "${CRAFT_PART_INSTALL}/share/icons/hicolor/scalable/apps/org.moonswing.Moonsettings.svg"
+      # Mooncal (the `mooncal` app below), the same way and into mooncal/,
+      # with its icon beside Moonlab's.
+      (cd "${CRAFT_PART_BUILD}/mooncal" && flutter pub get && \
+        flutter build linux --release)
+      mkdir -p "${CRAFT_PART_INSTALL}/mooncal"
+      cp -r "${CRAFT_PART_BUILD}/mooncal/build/linux/x64/release/bundle/." \
+        "${CRAFT_PART_INSTALL}/mooncal/"
+      install -D -m 644 \
+        "${CRAFT_PART_BUILD}/mooncal/linux/icons/org.moonswing.Mooncal.svg" \
+        "${CRAFT_PART_INSTALL}/share/icons/hicolor/scalable/apps/org.moonswing.Mooncal.svg"
       # Moonfile (the `moonfile` app below), the same way and into moonfile/,
       # with its icon beside Moonlab's.
       (cd "${CRAFT_PART_BUILD}/moonfile" && flutter pub get && \
@@ -463,6 +499,7 @@ parts:
       moonlab-wrapper: bin/moonlab
       moonmonitor-wrapper: bin/moonmonitor
       moonsettings-wrapper: bin/moonsettings
+      mooncal-wrapper: bin/mooncal
       moonfile-wrapper: bin/moonfile
       pixbuf-env: bin/moonswing-pixbuf-env
       portal-setup: bin/moonswing-portal-setup
@@ -470,6 +507,7 @@ parts:
       moonlab.desktop: share/applications/moonlab.desktop
       moonmonitor.desktop: share/applications/moonmonitor.desktop
       moonsettings.desktop: share/applications/moonsettings.desktop
+      mooncal.desktop: share/applications/mooncal.desktop
       moonfile.desktop: share/applications/moonfile.desktop
 
   # Resolved by shippedDataFile() in lib/config.dart, which looks under
