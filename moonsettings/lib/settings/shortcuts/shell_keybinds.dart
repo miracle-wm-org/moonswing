@@ -17,7 +17,7 @@ import 'package:miracle/miracle.dart' show KeybindsResult, Modifier;
 
 import 'package:moonswing_core/config.dart';
 import 'package:moonswing_core/input_trigger/keysym.dart';
-import 'package:moonswing/keybinds/keybind_model.dart';
+import 'package:moonsettings/settings/shortcuts/keybind_model.dart';
 
 /// One shortcut the *shell* registers with the compositor — every key of
 /// `[shortcuts]`, in the order the sheet lists them.

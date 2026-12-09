@@ -39,7 +39,6 @@ import 'package:moonswing/modules/clipboard.dart';
 import 'package:moonswing/modules/dock.dart';
 import 'package:moonswing/modules/github.dart';
 import 'package:moonswing/modules/keybinds.dart';
-import 'package:moonswing/modules/todo.dart';
 import 'package:moonswing/modules/keyboard_layout.dart';
 import 'package:moonswing/modules/launcher.dart';
 import 'package:moonswing/modules/sound_control.dart';
@@ -63,18 +62,15 @@ import 'package:moonswing/emoji/emoji_controller.dart';
 import 'package:moonswing/emoji/emoji_picker_overlay.dart';
 import 'package:moonswing_accounts/github_account_store.dart';
 import 'package:moonswing_accounts/gitlab_account_store.dart';
-import 'package:moonswing/code/code_service.dart';
 import 'package:moonswing/google/google_service.dart';
 import 'package:moonswing/news/news_service.dart';
 import 'package:moonswing/news/news_store.dart';
 import 'package:moonswing/calendar/calendar_todo_sync.dart';
 import 'package:moonswing/input_trigger/input_trigger_service.dart';
-import 'package:moonswing/input_trigger/input_trigger_store.dart';
-import 'package:moonswing/keybinds/keybind_store.dart';
-import 'package:moonswing/keybinds/shell_keybind_store.dart';
 import 'package:moonswing_host/moonswing_host.dart';
 import 'package:moonkan/todo/todo_store.dart';
 import 'package:moonswing/kanban/kanban_services.dart';
+import 'package:moonswing/moonswing_apps.dart';
 import 'package:moonswing/shell_host.dart';
 import 'package:moonswing/scratchpad/scratchpad_store.dart';
 import 'package:moonswing_core/launcher/app_index.dart';
@@ -143,7 +139,6 @@ import 'package:moonswing/desktop/widgets/news_widget.dart';
 import 'package:moonswing/desktop/widgets/stocks_widget.dart';
 import 'package:moonswing/desktop/widgets/tux_widget.dart';
 import 'package:moonswing/desktop/widgets/weather_widget.dart';
-import 'package:moonswing/overlay/overlay.dart';
 import 'package:moonswing/system/system_service.dart';
 import 'package:moonswing_core/theme/theme_provider.dart';
 import 'package:moonswing_core/theme/theme_store.dart';
@@ -192,7 +187,6 @@ void main() async {
   Module.register(keybindsModule);
   Module.register(githubModule);
   Module.register(scratchpadModule);
-  Module.register(todoModule);
   Module.register(stocksModule);
   Module.register(clipboardModule);
   Module.register(quickSettingsModule);
@@ -246,26 +240,17 @@ void main() async {
   // usable either way — the workspaces module offers a retry when it is absent.
   final miracle = MiracleManager();
 
-  // Points the keybind cheat sheet's store at that connection. Not a
-  // `ShellService`: there is nothing to start — the sheet's first lease is what
-  // reads — and a machine with no compositor must not settle a start-up task
-  // `failed` over a cheat sheet nobody has opened.
-  startKeybindService(miracle);
+  // Every "open the settings" in the shell — a menu's row, the keyboard icon,
+  // the shortcut — starts Moonsettings on the page that was asked for.
+  startMoonswingAppsService();
 
-  // The sheet's other half: the shell's own `[shortcuts]`, which — unlike
-  // miracle's bindings — it can also edit. Handed the snapshot the shortcuts
-  // below are registered from, so an edit can be told apart from what the
-  // keyboard actually does until the shell is restarted.
-  startShellKeybindService(
-    store,
-    registered: appConfig.shortcuts,
-    miracle: miracle,
-  );
-
-  // And again for the scratchpad, whose two shortcuts are global and so have
-  // no `MiracleScope` over them either — the bar button goes through the same
-  // store, so a toggle from either is one toggle.
-  startScratchpadService(miracle);
+  // The scratchpad's two shortcuts are global and so have no `MiracleScope`
+  // over them — the bar button goes through the same store, so a toggle from
+  // either is one toggle. Not a `ShellService`: there is nothing to start, and
+  // a machine with no compositor must not settle a start-up task `failed` over
+  // a scratchpad nobody has touched. Handed the shortcuts as they are being
+  // registered, which is what its tooltip names.
+  startScratchpadService(miracle, shortcuts: appConfig.shortcuts);
 
   // The same connection again, for the one capture that has nobody to ask: the
   // recording shortcut records the screen holding miracle's focused workspace,
@@ -348,7 +333,7 @@ void _startShellServices({
   // Reads the todo board, makes today's copies of anything recurring and posts
   // what is due today — the reminder a login is meant to bring. After the
   // notification service so the reminder lands in a list the daemon owns. Not
-  // a `ShellService`, [startKeybindService]'s reason: no panel waits on it,
+  // a `ShellService`, [startScratchpadService]'s reason: no panel waits on it,
   // and a board file that will not read is the board's to say. The task-list
   // sync comes after it: it sends the board it reads, and arms no timer at all
   // while no list is linked.
@@ -358,11 +343,11 @@ void _startShellServices({
   // starts the todo board's calendar sync if `[google] todo_sync` asks for it.
   // After the board, whose cards it keeps.
   startGoogleService();
-  // The CalDAV calendars the Calendar tab can show: reads `[caldav]`, and
-  // fetches nothing until the tab is open with a calendar chosen.
+  // The CalDAV calendars that put meetings on the board: reads `[caldav]`,
+  // and fetches nothing until one is chosen for it.
   startCalDavCalendarService();
   // The calendars read from files: hands `[[calendar.files]]` to their store,
-  // which reads nothing until the tab is open or a file is on the board.
+  // which reads nothing until a file is on the board.
   startCalendarFileService();
   // The news card's feeds: reads `[news]`, and fetches nothing until a news
   // card is on the desktop.
@@ -383,9 +368,6 @@ void _startShellServices({
   // And GitLab's: the instance and token off disk, nothing on the network.
   unawaited(GitlabAccountStore.instance.load());
   unawaited(GitlabAccountStore.instance.watch());
-  // The overview's Code tab: reads `[code]`, and reads neither forge until
-  // the tab is showing.
-  startCodeService();
   services.run(ShellService.tray, startStatusNotifierService);
 
   // Watches the default sink/source and the backlight so the on-screen
@@ -471,7 +453,7 @@ void _startShellServices({
   // reason the application index is: opening the capture connection is a
   // dlopen and two synchronous Wayland round trips.
   //
-  // Not a `ShellService`, [startKeybindService]'s reason: there is nothing to
+  // Not a `ShellService`, [startScratchpadService]'s reason: there is nothing to
   // await, and a machine that cannot reach a compositor must not settle a
   // start-up task `failed` over a switcher nobody has pressed Alt+Tab on — the
   // overlay says so itself, on the one surface where it can be read.
@@ -557,9 +539,12 @@ Future<void> _connectDisplays(
 
   // The initial global burst is done. If the input-trigger managers weren't
   // among them the compositor doesn't implement these protocols — the shortcuts
-  // won't work, so say so once here and for good on the cheat sheet.
-  ShellKeybindStore.instance.reportGlobalShortcuts(
-    available: inputTriggers.isRegistered,
+  // won't work, so say so once here and for good on the cheat sheet, which
+  // is Moonsettings' and reads it beside the restart baseline.
+  unawaited(
+    ConfigStore.instance.publishGlobalShortcuts(
+      available: inputTriggers.isRegistered,
+    ),
   );
   if (!inputTriggers.isRegistered) {
     debugPrint(
@@ -688,12 +673,6 @@ class _MoonswingRootState extends State<MoonswingRoot> {
   ///
   /// The two pickers are modal: dismissing a consent prompt is a denial, and
   /// only its controller may resolve it.
-  ///
-  /// [_settings] is the overview: the clock's panel, and since the todo board
-  /// and the keybind cheat sheet became two of its tabs, the window their bar
-  /// buttons open too — one window for all three, which is what lets a press
-  /// of one switch a panel another opened rather than stack a second over it.
-  final _OverlayWindow _settings = _OverlayWindow();
   final _OverlayWindow _launcher = _OverlayWindow(acquiresAppIndex: true);
   final _OverlayWindow _appChooser = _OverlayWindow(acquiresAppIndex: true);
 
@@ -788,25 +767,6 @@ class _MoonswingRootState extends State<MoonswingRoot> {
   /// asked to dock — what [_placeDocks] puts two against one edge side by
   /// side from.
   final Map<LayershellWindowController, _Dock> _docks = {};
-
-  /// The page the open (or about-to-open) settings overlay was asked for. Null
-  /// is the default landing page.
-  SettingsRoute? _settingsRoute;
-
-  /// A route that arrived while an overlay was already up. The overlay seeds its
-  /// tab in `initState`, so retargeting means closing and reopening; this holds
-  /// the destination across those two frames.
-  SettingsRoute? _pendingSettingsRoute;
-
-  /// The output [_pendingSettingsRoute] is to open on, when a bar button asked
-  /// for it; null is the default placement.
-  String? _pendingSettingsOutput;
-
-  /// The open overview's tab, written by the overview as the user moves
-  /// between tabs and by [_onSettingsToggled] to switch it in place.
-  final ValueNotifier<String> _settingsTab = ValueNotifier(
-    OverviewTab.calendar,
-  );
 
   /// Monitor keys whose background surface currently takes keyboard focus for
   /// an in-place desktop rename. Empty is the normal state.
@@ -961,7 +921,6 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     _subscriptions = [
       (widget.store, _onConfigChanged),
       (OsdStore.instance, _onOsdChanged),
-      (InputTriggerStore.instance, _onSettingsTriggered),
       (LauncherController.instance, _onLauncherTriggered),
       (EmojiPickerController.instance, _onEmojiPickerTriggered),
       (ClipboardPanelController.instance, _onClipboardTriggered),
@@ -978,7 +937,6 @@ class _MoonswingRootState extends State<MoonswingRoot> {
       // which makes them appear the moment something arrives without anything
       // having to notice that it did.
       (NotificationStore.instance, _syncNotificationBadges),
-      (SettingsController.instance, _onSettingsRouteRequested),
       (FilePickerController.instance, _onFilePickRequested),
       (ThemeStore.instance, _onThemeChanged),
       // The only signal a *reconfigured* monitor produces: GDK emits neither
@@ -1289,21 +1247,6 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     // the list, and the bell keeps the count. Only a new arrival — which clears
     // [NotificationStore.badgeHidden] — brings the card back.
     _syncNotificationBadges();
-  }
-
-  /// The global "open settings" shortcut fired. It toggles: close the overlay
-  /// if it is up, open it otherwise.
-  void _onSettingsTriggered() {
-    if (!mounted) return;
-    if (_settings.isOpen) {
-      // SettingsOverlay plays its fade-out then calls _onSettingsClosed.
-      _settings.closing.value = true;
-    } else {
-      // Whatever is up steps aside — two stacked focus-taking overlay surfaces
-      // have no defined focus order. Registering with the coordinator in
-      // [_openSettings] is what does it.
-      _openSettings();
-    }
   }
 
   /// The launcher was asked for, by its shortcut or by the bar module. Toggles
@@ -2009,104 +1952,6 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     _destroyAfterFrame([removed]);
   }
 
-  /// Opens the settings overlay as a single full-monitor layer-shell window on
-  /// the overlay layer with `onDemand` keyboard focus so its text fields and
-  /// Escape-to-close work.
-  ///
-  /// On [output] when a bar button named the one it was clicked on — and,
-  /// should that not be found, wherever the compositor puts it, the focused
-  /// output being where the click just was. Otherwise the first connected
-  /// monitor.
-  void _openSettings([SettingsRoute? route, String? output]) {
-    if (_surfaces.isEmpty) return;
-    _settingsRoute = route;
-    _settingsTab.value = route?.tab ?? OverviewTab.calendar;
-    _settings.open(
-      monitor: output != null
-          ? _monitorForConnector(output)
-          : _surfaces.values.first.monitor.gdkMonitor,
-    );
-    _refreshWindows();
-  }
-
-  /// Called by [SettingsOverlay] once its fade-out has finished (from the toggle
-  /// shortcut or its own Escape handler), so the native window can be torn down.
-  void _onSettingsClosed() {
-    if (!mounted) return;
-    final removed = _settings.take();
-    _settingsRoute = null;
-    _refreshWindows();
-    if (removed != null) _destroyAfterFrame([removed]);
-
-    // A route that arrived while the overlay was up: the old window has now
-    // finished its fade-out, so reopen at the requested page.
-    final pending = _pendingSettingsRoute;
-    if (pending != null) {
-      final output = _pendingSettingsOutput;
-      _pendingSettingsRoute = null;
-      _pendingSettingsOutput = null;
-      _openSettings(pending, output);
-    }
-  }
-
-  /// Something asked for the settings overlay at a particular page.
-  ///
-  /// Unlike [_onSettingsTriggered] this never toggles. An overlay already on
-  /// screen is closed and reopened, because it seeds its tab in `initState`.
-  void _onSettingsRouteRequested() {
-    if (!mounted) return;
-    final controller = SettingsController.instance;
-    final toggled = controller.pendingToggle;
-    if (toggled != null) {
-      final output = controller.output;
-      controller.consume();
-      _onSettingsToggled(toggled, output);
-      return;
-    }
-    final route = controller.pending;
-    if (route == null) return;
-    final output = controller.output;
-    controller.consume();
-
-    if (!_settings.isOpen) {
-      _openSettings(route, output);
-      return;
-    }
-    if (_settingsRoute == route) return;
-    _pendingSettingsRoute = route;
-    _pendingSettingsOutput = output;
-    _settings.closing.value = true;
-  }
-
-  /// A bar button — the clock, the todo button, the keyboard icon — asked for
-  /// [tab] of the overview, from the bar on [output].
-  ///
-  /// Not up: it opens there, on that tab. Up on another tab: it switches in
-  /// place, through [_settingsTab], keeping where the user moved it and
-  /// whatever the other tabs hold. Up on this tab: it closes, which is the
-  /// toggle the three buttons have always been.
-  ///
-  /// On its way out — most often because the press that asked is the one
-  /// that dismissed it, on another monitor's bar — it comes back on that tab
-  /// and that output once the fade has finished, rather than the press being
-  /// lost.
-  void _onSettingsToggled(String tab, String? output) {
-    if (!_settings.isOpen) {
-      _openSettings(SettingsRoute.tab(tab), output);
-      return;
-    }
-    if (_settings.closing.value) {
-      _pendingSettingsRoute = SettingsRoute.tab(tab);
-      _pendingSettingsOutput = output;
-      return;
-    }
-    if (_settingsTab.value == tab) {
-      _settings.closing.value = true;
-      return;
-    }
-    _settingsTab.value = tab;
-  }
-
   /// "Add application…" / "Add file or folder…" from the desktop's empty-space
   /// menu. The picker is asked for through [FilePickerController] because the
   /// desktop cannot host one; the chosen paths are pinned at [cell].
@@ -2704,7 +2549,6 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     // the coordinator registration, the AppIndex bracket and the closing
     // notifier.
     for (final overlay in [
-      _settings,
       _launcher,
       _appChooser,
       _emojiPicker,
@@ -2722,7 +2566,6 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     // Before the sequencer, whose notifier it is listening to.
     _panelTransition.dispose();
     _panelTheme.dispose();
-    _settingsTab.dispose();
     _selectionClosing.dispose();
     _switcherClosing.dispose();
     super.dispose();
@@ -2843,15 +2686,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
                       // [_syncPanels] has brought in line with this config
                       // before this rebuild runs.
                       panels: _panelGeometry,
-                      // On this output: the right-click that asked was on
-                      // this screen's desktop.
-                      onOpenSettings: (route) =>
-                          SettingsController.instance.open(
-                            route,
-                            surfaces.monitor.connector.isEmpty
-                                ? null
-                                : surfaces.monitor.connector,
-                          ),
+                      onOpenSettings: SettingsController.instance.open,
                       onAddRequested: _onDesktopAddRequested,
                       onKeyboardRequested: (wanted) => _setDesktopKeyboard(
                         monitorKey(surfaces.monitor),
@@ -3021,35 +2856,6 @@ class _MoonswingRootState extends State<MoonswingRoot> {
               ),
             ),
           ),
-        ),
-      // The settings overlay opened by the global shortcut. A single window
-      // (not per-monitor), so it lives outside the per-monitor loop above.
-      if (_settings.controller case final settings?)
-        (
-          controller: settings,
-          builder: (_) {
-            // For the Window Manager pane, which edits miracle-wm's own file
-            // and so is greyed out on any other compositor.
-            final content = MiracleScope(
-              manager: widget.miracle,
-              child: SettingsOverlay(
-                closingNotifier: _settings.closing,
-                onClosed: _onSettingsClosed,
-                route: _settingsRoute,
-                tab: _settingsTab,
-              ),
-            );
-            // Read here, not captured: the scope is what makes a popup opened
-            // from inside — the todo board's date pickers — a popup *of the
-            // overview*, so opening one does not dismiss it as it would any
-            // other surface outside its chain.
-            final handle = _settings.handle;
-            return _windowChrome(
-              handle == null
-                  ? content
-                  : TransientScope(handle: handle, child: content),
-            );
-          },
         ),
       // The application chooser opened by the desktop's "Add application…".
       // A single window, like the launcher, so it lives outside the loop.

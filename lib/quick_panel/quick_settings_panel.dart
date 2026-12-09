@@ -90,19 +90,13 @@ class QuickSettingsPanel extends StatefulWidget {
     super.key,
     required this.services,
     required this.onClose,
-    this.output,
   });
 
   final QuickSettingsServices services;
 
-  /// Closes the popup — after a link to Settings or the power menu, which
-  /// both open a surface of their own.
+  /// Closes the popup — after a link to Settings, which is a window of its
+  /// own, or the power menu, which is a surface of its own.
   final VoidCallback onClose;
-
-  /// The connector of the bar the panel was opened from, so Settings opens on
-  /// that screen. Snapshotted by the button: popup content has no
-  /// `DisplayScope` of its own.
-  final String? output;
 
   @override
   State<QuickSettingsPanel> createState() => QuickSettingsPanelState();
@@ -151,9 +145,9 @@ class QuickSettingsPanelState extends State<QuickSettingsPanel> {
     }
   }
 
-  /// Opens Settings at [route] on this panel's screen and closes the panel.
+  /// Opens Moonsettings at [route] and closes the panel.
   void _openSettings(SettingsRoute route) {
-    _s.settings.open(route, widget.output);
+    _s.settings.open(route);
     widget.onClose();
   }
 
@@ -307,8 +301,7 @@ class _MainPage extends StatelessWidget {
           children: [
             _FooterButton(
               glyph: ShellGlyph.settings,
-              onTap: () =>
-                  onSettings(const SettingsRoute.tab(OverviewTab.settings)),
+              onTap: () => onSettings(const SettingsRoute()),
             ),
             const Spacer(),
             _FooterButton(glyph: ShellGlyph.power, onTap: onPowerMenu),

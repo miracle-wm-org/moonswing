@@ -3,7 +3,7 @@
 // as. Here rather than in the shell's host so that Moonsettings — the shell's
 // settings, drawn in the shell's theme in a window of its own — answers with
 // the same palette and glyphs, and the layout it shares with every other app
-// (`package:moonswing_host`'s app layout) looks as it does in the overview.
+// (`package:moonswing_host`'s app layout) is drawn in the user's theme.
 
 import 'package:moonswing_host/moonswing_host.dart';
 

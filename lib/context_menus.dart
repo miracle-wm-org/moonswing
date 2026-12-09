@@ -162,7 +162,7 @@ final Map<String, (String, SettingsRoute)> _kRelatedSettings = {
     const SettingsRoute(shellCategory: 'Power Button'),
   ),
   'github': ('Accounts…', SettingsRoute.accounts),
-  'quick_settings': ('Settings…', SettingsRoute.tab(OverviewTab.settings)),
+  'quick_settings': ('Settings…', const SettingsRoute()),
 };
 
 /// Every route [moduleMenuItems] can open, for the test that checks each one
@@ -331,16 +331,12 @@ String panelMenuTitle(String name) => name.isEmpty
     ? 'Panel'
     : '${name[0].toUpperCase()}${name.substring(1)} panel';
 
-/// Opens the settings overlay on the output [context]'s bar is on.
-///
-/// The output is read *now*, as the menu opens, and the closure holds the
-/// answer: a link runs after the menu has closed, by which time the element
-/// that opened it may be gone — a quick setting that took its module out of
-/// the bar, a monitor unplugged.
-void Function(SettingsRoute route) _settingsOpenerFor(BuildContext context) {
-  final output = DisplayScope.of(context)?.name;
-  return (route) => SettingsController.instance.open(route, output);
-}
+/// Opens Moonsettings on a route. A closure over the controller rather than
+/// the element that opened the menu: a link runs after the menu has closed,
+/// by which time that element may be gone — a quick setting that took its
+/// module out of the bar, a monitor unplugged.
+void Function(SettingsRoute route) _settingsOpenerFor(BuildContext context) =>
+    SettingsController.instance.open;
 
 /// Which module a subtree belongs to and which panel it sits in, for a module
 /// whose own right-click menu wants to end with this module's rows.

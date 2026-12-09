@@ -45,7 +45,7 @@ Widget _host(Widget child, {Size size = const Size(560, 200)}) {
 
 Finder _icon(ShellGlyph icon) => findGlyph(icon);
 
-/// The composer at the width the overview's card gives it.
+/// The composer at a popup column's width.
 ///
 /// The sound store is passed in for the reason the timers one is: the composer
 /// renders the alarm's failure, and a test must reach that without the
@@ -69,9 +69,23 @@ Widget _composer(
 Finder get _durationField => find.byType(EditableText).first;
 Finder get _nameField => find.byType(EditableText).last;
 
-/// The bar popup, which is where [TimerRow] is drawn.
-Widget _popup(TimersStore store) =>
-    _host(TimersPopupContent(store: store), size: const Size(264, 320));
+/// The rows as the clock's popup lists them, which is where [TimerRow] is
+/// drawn.
+Widget _popup(TimersStore store) => _host(
+  ListenableBuilder(
+    listenable: store,
+    builder: (context, _) => Column(
+      children: [
+        for (final entry in store.entries)
+          SizedBox(
+            height: kTimerRowHeight,
+            child: TimerRow(entry: entry, now: store.now, store: store),
+          ),
+      ],
+    ),
+  ),
+  size: const Size(264, 320),
+);
 
 /// A sound store that has already failed, with every seam answered in memory.
 TimerSoundStore _brokenSound() {
@@ -418,29 +432,6 @@ duration = "3m"
       await tester.tap(find.text('00:00'));
       await tester.pump();
       expect(taps, 1);
-    });
-  });
-
-  group('TimersPopupContent', () {
-    testWidgets('lists every entry with its controls', (tester) async {
-      final store = _store();
-      addTearDown(store.dispose);
-      store.startTimer(const Duration(minutes: 5));
-      store.startStopwatch();
-      await tester.pumpWidget(
-        _host(TimersPopupContent(store: store), size: const Size(264, 320)),
-      );
-      await tester.pump(const Duration(milliseconds: 500));
-
-      expect(find.text('05:00'), findsOneWidget);
-      expect(_icon(ShellGlyph.pause), findsNWidgets(2));
-      expect(_icon(ShellGlyph.stop), findsNWidgets(2));
-      expect(find.text('Stop all'), findsOneWidget);
-
-      await tester.tap(_icon(ShellGlyph.stop).first);
-      await tester.pump();
-      expect(store.length, 1);
-      expect(find.text('Stop all'), findsNothing);
     });
   });
 

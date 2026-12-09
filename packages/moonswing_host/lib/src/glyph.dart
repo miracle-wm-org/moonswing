@@ -62,6 +62,7 @@ enum MoonswingGlyph {
   image,
   inbox,
   info,
+  key,
   keyboard,
   link,
   listCheck,

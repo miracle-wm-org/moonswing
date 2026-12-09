@@ -1,7 +1,7 @@
 // Mooncal: the calendar, as an app of its own.
 //
-// The calendar is the shell's — the same code the overview's Calendar tab runs
-// (`lib/calendar/`) — over the same files and accounts: `config.toml`'s
+// The calendar is `lib/calendar/`, over the files and accounts the shell
+// reads too: `config.toml`'s
 // `[calendar]`, `[google]`, `[caldav]` and `[[calendar.files]]`, which this
 // app, Moonsettings and a running shell each follow as the others write them,
 // and the Google and CalDAV accounts all of them sign in and out of. What it

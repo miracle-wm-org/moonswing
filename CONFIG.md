@@ -83,7 +83,7 @@ Module names:
 | `network`         | Connection name and IP address |
 | `quick_settings`  | Wi-Fi, Bluetooth, power mode, audio devices, brightness and the power menu |
 | `weather`         | Current weather |
-| `clock`           | Date and time; click for the overview |
+| `clock`           | Date and time; click for the day at a glance |
 | `dock`            | Pinned applications |
 | `system_monitor`  | CPU, memory and temperature |
 | `system`          | Power button; opens the power menu |
@@ -92,11 +92,10 @@ Module names:
 | `screenshot`      | Screenshot an area, a window or a screen |
 | `screen_recorder` | Record an area, a window or a screen |
 | `keyboard_layout` | Current input source; click to switch |
-| `keybinds`        | Opens the overview's Shortcuts tab |
+| `keybinds`        | Opens Settings › Shortcuts |
 | `github`          | GitHub notifications |
 | `notifications`   | Notification bell and panel |
 | `scratchpad`      | Shows or hides the scratchpad (Miracle WM only) |
-| `todo`            | Opens the todo board; shows what is due today |
 | `stocks`          | Stock quotes |
 | `clipboard`       | Clipboard history panel |
 
@@ -157,7 +156,7 @@ Plugging in or unplugging is picked up at once through udev; the poll covers the
 
 ### Clock
 
-The date and time, in the centre of the default top panel. Clicking it opens the overview. It is also where the shell's timers live.
+The date and time, in the centre of the default top panel. Clicking it opens a popup with the day at a glance. It is also where the shell's timers live.
 
 ```toml
 [modules.clock]
@@ -193,17 +192,20 @@ duration = "3m"
 - With every part off, the bar shows a clock icon so there is still something to click.
 - Edits apply at once. Settings › Shell › Modules › Clock has a switch for each part.
 
-#### The overview
+#### The popup
 
-Clicking the clock opens the **overview** on the clicked bar's screen: one panel with tabs for **Calendar**, **Settings**, **Monitor**, **Kanban**, **Code** and **Shortcuts**. What the machine is — the old System Info tab — is Settings › **My Computer**. The todo and keyboard-shortcut buttons open the same panel on their own tab.
+Clicking the clock opens a popup under it:
 
-- Pressing a button whose tab is showing closes the overview; pressing another switches tab.
-- **Escape** or **✕** closes it.
-- Drag the tab strip to move the panel. It stays there until the shell restarts. It cannot be resized.
+- **The month**, with today marked and no events on it. The arrows or the wheel page it; click the title to come back to today. **Calendar** opens [Mooncal](#calendar).
+- **World clocks**: the time in each [`[[calendar.world_clocks]]`](#world-clocks) zone. Add and remove them in Mooncal.
+- **Today**: today's meetings and the [board](#todo-board)'s open cards due today or overdue. The circle finishes a card. **Board** opens Moonkan.
+- **Timers**: every timer and stopwatch, with its controls.
+
+**Escape** or a click anywhere else closes it.
 
 #### Timers
 
-Start a timer from the hourglass or stopwatch button in the overview's top-left corner. Running timers float around the overview panel as cards: drag one anywhere, or right-click it to pause, resume, reset or remove it. While one runs, its readout also appears beside the clock in the bar; click it to pause or stop timers.
+**Timer** in the popup asks for a length (and, optionally, a name); **Stopwatch** starts one at once. Each row can be paused, resumed, reset or removed, and **Stop all** removes them all. While one runs, its readout also appears beside the clock in the bar. Running timers do not survive a restart.
 
 When a countdown reaches zero it:
 
@@ -217,11 +219,11 @@ When a countdown reaches zero it:
 - **A path**: anything with a `/` (or a leading `~`), in any format mpv plays.
 - **A sound-theme name**, looked up like the [notification chime](#notifications): `"complete"` finds `/usr/share/sounds/freedesktop/stereo/complete.oga`.
 
-If the sound can't be found, the timer card in the overview says so; the notification still arrives.
+If the sound can't be found, the **Timer** card says so; the notification still arrives.
 
 #### Quick timers
 
-The hourglass card has a **Name** field. A name labels the timer (*Tea · 03:00*, and *Tea (03:00) is up.* in the notification). **Save as quick timer** keeps the name and length as a chip at the top of the card: click the chip to start it, click its **×** to forget it. Saving an existing name updates its length.
+The **Timer** card has a **Name** field. A name labels the timer (*Tea · 03:00*, and *Tea (03:00) is up.* in the notification). **Save as quick timer** keeps the name and length as a chip at the top of the card: click the chip to start it, click its **×** to forget it. Saving an existing name updates its length.
 
 Quick timers are stored in `config.toml` and survive a restart; running timers do not.
 
@@ -372,11 +374,11 @@ mark_read_on_open = true
 | `client_id`          | string | GitHub CLI's       | OAuth app used for sign-in — see below                   |
 | `scopes`             | string | `"notifications"`  | Space-separated scopes the sign-in requests              |
 
-To add it, put `"github"` in a panel's layout. Nothing is polled while no bar or overview tab needs it. An unchanged list costs no rate-limit quota.
+To add it, put `"github"` in a panel's layout. Nothing is polled while no bar shows it. An unchanged list costs no rate-limit quota.
 
 #### Signing in
 
-Sign in under **Settings › Accounts › GitHub** (the module's popup links there when signed out). The shell uses GitHub's device flow: it shows a code, opens github.com/login/device, and you enter the code there. The shell never sees your password. The same account is used by the todo board's issue/PR links, the overview's Code tab and the Moonlab app — signing in or out in any of them does it in all.
+Sign in under **Settings › Accounts › GitHub** (the module's popup links there when signed out). The shell uses GitHub's device flow: it shows a code, opens github.com/login/device, and you enter the code there. The shell never sees your password. The same account is used by the todo board's issue/PR links and the Moonlab app — signing in or out in any of them does it in all.
 
 - The token is stored in `~/.local/state/moonswing/github-token` (mode 0600), not in `config.toml`.
 - **Sign out** deletes it from this machine but doesn't revoke access; the key button beside it opens [github.com/settings/applications](https://github.com/settings/applications) to do that.
@@ -577,9 +579,9 @@ uppercase = false
 ### System Monitor
 
 CPU, memory and temperature in the bar, with a popup. The same settings drive
-the overview's **Monitor** tab (graphs, swap, load, network, disk usage and a
-process table you can kill from), and the standalone Moonmonitor app
-(`moonmonitor`), which is that same tab and follows this file as it changes.
+Moonmonitor (`moonmonitor`), the system monitor app: graphs, swap, load,
+network, disk usage and a process table you can kill from. It follows this
+file as it changes.
 
 ```toml
 [modules.system_monitor]
@@ -604,9 +606,8 @@ disk_poll_seconds = 30
 | `kill_grace_seconds`  | int    | `5`         | Wait before offering to force-quit a process that ignored the request (1–60)                      |
 | `disk_poll_seconds`   | int    | `30`        | How often disk usage is read, via `df` (5–600)                                                    |
 
-Nothing is sampled unless the module is in a bar, the Monitor tab is open or
-Moonmonitor is running. The process the monitor runs in (the shell, or
-Moonmonitor) and `init` cannot be killed.
+Nothing is sampled unless the module is in a bar or Moonmonitor is running.
+Moonmonitor itself and `init` cannot be killed.
 
 ### Screenshot
 
@@ -739,135 +740,6 @@ The icon is in the default bottom panel. To add it to an existing config, use
 left = ["clipboard"]
 ```
 
-### Todo
-
-The checklist icon opens the overview's **Kanban** tab (see
-[the overview](#the-overview)). The number beside it counts open cards due today
-or overdue. No settings in `config.toml`.
-
-**The sidebar** on the left switches between **Kanban** (the board),
-**Announcements** and **Backups**. The arrow at its foot collapses it to icons;
-Escape on another page goes back to the board.
-
-**The board** has five columns: **Inbox**, **Todo**, **In Progress**,
-**Finished**, **Abandoned**.
-
-- Drag cards between columns; **+** adds one. Click a card to edit its title,
-  details, column, due date and repeat, or read its history of column moves.
-- Lines like `- [ ] Send it` in the details are drawn as a checklist.
-- Overdue cards sit at the top of Inbox, Todo and In Progress. Finished shows
-  today's cards and folds earlier ones by day; Abandoned folds every day.
-- At start-up and each midnight the shell posts one notification of what is due
-  today and still open from earlier.
-- **Repeat** every N days, weeks or months from a start day. Each scheduled day
-  a copy, due that day, is added to the top of Todo and carries the repeat;
-  edit or delete the newest copy to change or stop it. A monthly repeat on the
-  31st uses the last day of shorter months. Days missed while the shell was off
-  produce one copy, for the latest.
-- **Search** (Ctrl+F) filters every column to cards whose title or details
-  contain all the words typed, anywhere in a word, ignoring case. Escape clears
-  it, then closes the overview.
-- Web addresses in a card are links. While a GitHub account is signed in, links
-  to GitHub issues and pull requests show as chips with title, number and
-  state, refreshed when the board is opened more than ten minutes later. Links
-  into private repositories need the `repo` scope (see [GitHub](#github)).
-
-**Announcements** lists your standup summaries; **New summary** writes one:
-cards moved to Finished since the last summary, everything In Progress (marked
-*started* if new), everything in Todo with due dates, and cards moved to
-Abandoned. The first covers the last 24 hours. Inbox and Google calendar
-meetings are left out. **Edit** changes the one shown, to add anything else
-worth saying (Ctrl+S saves, Escape cancels). Links show as on a card, GitHub
-chips included. Select and copy with Ctrl+C (needs `wl-clipboard`). Nothing is
-sent anywhere.
-
-**Storage.** The board is saved as you go to
-`~/.local/share/moonkan/notes.db` (SQLite, bundled; or under
-`$XDG_DATA_HOME`). A board kept in `~/.local/share/moonswing/` by an older
-version is moved there on first start, backup folder included, and links are
-left at the old paths. An old `todo.json` is imported once and renamed
-`todo.json.imported`. If the database cannot be read, the board says why and
-saves nothing until it can. The standalone Moonkan app (`moonkan`) is this same
-board over the same file; with both open, each shows the other's changes.
-
-#### Backups
-
-Every change is also written to
-`~/.local/share/moonkan/backup/todo-backup.json`, shown at the bottom of the
-board.
-
-- If `notes.db` is missing at start-up, the board is restored from the backup.
-  If it is damaged, it is renamed `notes.db.damaged-<time>` and rebuilt from
-  the backup. Either way the board tells you. A database from a newer shell
-  version is left alone.
-- The folder holds only that file, so you can keep it in Git. The file is
-  pretty-printed in board order and rewritten only on change, so each commit
-  is a clean diff. A symlink in its place is written through.
-
-  ```sh
-  cd ~/.local/share/moonkan/backup
-  git init
-  git add todo-backup.json
-  git commit -m "Todo backup"
-  ```
-
-- **Backups** in the sidebar (or **Backups…** under the board) shows the file, and
-  **Restore from this file…** replaces the board with it after saving the
-  current board beside it.
-
-#### Task list sync
-
-The board can sync with a CalDAV task list (Radicale, Baïkal, Nextcloud,
-Fastmail, iCloud, …), so phones (DAVx⁵ with jtx Board or Tasks.org) and other
-clients (Thunderbird, Evolution) share the cards. The local database stays the
-source of what is on screen and works offline.
-
-**Sign in** under **Settings › Accounts › CalDAV** with the server or
-collection address, user name and password (an app password where offered). The
-server is checked before the account is saved. **Add account** adds another;
-signing in again with the same address and user replaces it. Credentials are
-stored, private to you, in `~/.local/state/moonswing/caldav-account.json`. The
-same accounts can show events on the [Calendar](#calendar) tab.
-
-**Self-signed certificates.** Certificates are checked against
-`/etc/ssl/certs`. One it cannot verify is refused with
-`CERTIFICATE_VERIFY_FAILED` and its SHA-256 fingerprint shown. Compare it with
-`openssl x509 -in cert.pem -noout -fingerprint -sha256` on the server, then
-click **Trust certificate and connect** (or **Trust** on an existing account).
-Only that exact certificate is pinned; a renewed one must be trusted again.
-Alternatively serve the full chain or add your CA to the system store
-(`update-ca-certificates` on Debian/Ubuntu, `trust anchor` on Fedora/Arch).
-
-**Link** a list from **Backups** in the board's sidebar. With several accounts, every
-account's lists are offered. Linking merges both sides; with the switch on it
-replaces the board with the list instead (saving the board beside the backup
-first). **Unlink** stops syncing and changes nothing.
-
-What syncs:
-
-- Title, notes, column, due day and simple repeats (every N days, weeks,
-  months or years). Columns map to status: Todo = *needs action*, In Progress
-  = *in process*, Finished = *completed*, Abandoned = *cancelled*; Inbox is
-  *needs action* plus a marker other apps ignore.
-- Complex repeats stay on the server; the card does not repeat.
-- Move history and in-column order stay local. Server fields the board doesn't
-  use (alarms, categories, …) are kept. Google calendar meetings are never
-  sent.
-
-When it syncs: a few seconds after a change, on opening the board, on **Sync
-now**, and every five minutes while a list is linked.
-
-Conflicts:
-
-- Changes to different fields on both sides are both kept. The same field
-  changed on both sides takes the server's value, and the board lists the
-  affected cards.
-- A task deleted on the server deletes its card, unless the card changed here
-  since (it is re-sent). A card deleted here deletes the task, unless the task
-  changed there since.
-- An unreachable server shows in red at the bottom of the board; pending
-  changes go on the next successful sync.
-
 ## Shortcuts
 
 `[shortcuts]` binds the shell's global shortcuts. They work whichever window has focus. They need a compositor with Mir's `ext-input-trigger` protocols (Miracle WM, Miriway); elsewhere none are registered.
@@ -890,7 +762,7 @@ power_button = "poweroff"
 
 | Key                   | Default           | Action |
 | --------------------- | ----------------- | ------ |
-| `open_settings`       | `"super+s"`       | Toggle Settings |
+| `open_settings`       | `"super+s"`       | Open Moonsettings |
 | `open_launcher`       | `"super+d"`       | Toggle the application launcher |
 | `open_emoji`          | `"ctrl+shift+e"`  | Toggle the [emoji picker](#emoji-picker) |
 | `open_notifications`  | `"super+n"`       | Toggle the [notification panel](#notifications) |
@@ -917,9 +789,9 @@ Hold Alt and press Tab: an overlay lists open windows, most recent first. Press 
 
 The switcher ends when the last held modifier is released, so a binding must include a modifier (`"f13"` alone would never close it).
 
-### Changing shortcuts in the overview
+### Changing shortcuts in Settings
 
-The keyboard icon on the bar opens the overview's **Shortcuts** tab. The shell's shortcuts are listed under **Shell**; click one and press a new combination:
+Settings › **Shortcuts** (the keyboard icon on the bar opens it) lists the shell's shortcuts under **Shell**; click one and press a new combination:
 
 - **Esc** cancels.
 - **Backspace** disables the shortcut.
@@ -1124,7 +996,7 @@ Colours are `#RRGGBB` or `#AARRGGBB` (`AA` is alpha: `"#33FFFFFF"` is white at ~
 | `surface_hover`        | colour | `#853953`      | Button background on hover |
 | `surface_pressed`      | colour | `#612D53`      | Button background when pressed; middle of the `accent` gradient |
 | `workspace_background` | colour | `#2C2C2C`      | The workspaces pod |
-| `popup_background`     | colour | `#2C2C2C`      | Popups, menus, the OSD and the overview |
+| `popup_background`     | colour | `#2C2C2C`      | Popups, menus and the OSD |
 | `popup_foreground`     | colour | `#F3F4F4`      | Text and icons in popups |
 | `control_surface`      | colour | `#39393D`      | Cards, inputs and tiles in popups and Settings |
 | `slider_track`         | colour | `#612D53`      | Unfilled part of sliders and usage bars |
@@ -1349,20 +1221,17 @@ These keys say what a surface is made of and what grows on it. All are off by de
 
 ### Overlays
 
-The full-screen overlays are the overview (calendar, settings, board and the other tabs), the launcher, the emoji picker, the power menu, the window switcher, the authentication and input-capture prompts and the screen-share picker.
+The full-screen overlays are the launcher, the emoji picker, the power menu, the window switcher, the authentication and input-capture prompts and the screen-share picker.
 
 | Key                    | Type  | Default    | Description |
 | ---------------------- | ----- | ---------- | ----------- |
-| `overlay_radius`       | float | `12.0`     | Corner rounding of the overview, launcher, emoji picker and screen-share picker cards, 0–64 |
-| `overlay_aspect`       | float | `1.5`      | The overview's width over its height, 0.5–2 |
+| `overlay_radius`       | float | `12.0`     | Corner rounding of the launcher, emoji picker and screen-share picker cards, 0–64 |
 | `overlay_animation`    | enum  | `scale`    | Entrance effect, played in reverse to close |
 | `overlay_animation_duration` | int | `130` | Entrance length in ms, 0–4000 |
 | `overlay_animation_exit_ratio` | float | `0.8` | Exit length as a fraction of the entrance, 0–2 |
 | `overlay_animation_curve` | enum | `ease_out` | Easing |
 
 - The power menu, the window switcher and the prompts use `popup_radius` for their cards.
-- The overview stays within 88% of the screen's height and 90% of its width, 720–1400 px wide; on a small screen it fits first and keeps its shape second.
-- The settings panel opens 1.5× slower than the other overlays, scaled from your duration.
 - `none` is the real off switch. The scrim only fades.
 - The notification panel and clipboard history have their own animation keys and ignore these.
 
@@ -1613,7 +1482,7 @@ blur_sigma = 18.0
 
 ## Calendar
 
-`[calendar]` configures the Calendar tab (click the clock): a month grid beside the local time and your world clocks. It shows events once a Google or CalDAV account is signed in under Settings › Accounts and its calendars are switched on under Settings › Shell › Calendar, or once a [calendar file](#calendar-files) is added there. The same calendar is an app of its own, Mooncal (`mooncal`), which reads these keys too; its **Calendar settings** button (the ⚙ beside the tab's arrows) opens Settings › Shell › Calendar.
+`[calendar]` configures Mooncal (`mooncal`), the calendar app: a month grid beside the local time and your world clocks. It shows events once a Google or CalDAV account is signed in under Settings › Accounts and its calendars are switched on under Settings › Shell › Calendar, or once a [calendar file](#calendar-files) is added there. Its **Calendar settings** button opens Settings › Shell › Calendar. The [clock's popup](#the-popup) reads `week_start` and the world clocks too.
 
 ```toml
 [calendar]
@@ -1639,7 +1508,7 @@ label = "HQ"
 
 ### CalDAV calendars
 
-Sign in to one or more CalDAV servers under Settings › Accounts (as for the [Todo](#todo) task list sync), then switch calendars on under Settings › Shell › Calendar.
+Sign in to one or more CalDAV servers under Settings › Accounts (as for the [todo board](#todo-board)'s task list sync), then switch calendars on under Settings › Shell › Calendar.
 
 ```toml
 [caldav]
@@ -1651,8 +1520,8 @@ refresh_minutes = 5
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `calendars` | array of strings | `[]` | Calendar URLs to show, as Settings writes them; one list for every server |
-| `show_in_calendar` | bool | `true` | Show these calendars' events on the Calendar tab |
-| `refresh_minutes` | int | `5` | Re-read interval while the tab is open (1–60); nothing is fetched while it is closed |
+| `show_in_calendar` | bool | `true` | Show these calendars' events in Mooncal |
+| `refresh_minutes` | int | `5` | Re-read interval while the calendar is open (1–60); nothing is fetched while it is closed |
 
 If the server doesn't expand recurring events, the shell expands daily, weekly, monthly and yearly rules itself; a rule it can't read shows only the first occurrence.
 
@@ -1673,7 +1542,7 @@ todo_sync = true
 | `path` | string | — | The file. Required; an entry without one is ignored |
 | `name` | string | the file's name | What the calendar is called |
 | `color` | string | one per file | `#rrggbb` its events are drawn in |
-| `show_in_calendar` | bool | `true` | Show its events on the Calendar tab |
+| `show_in_calendar` | bool | `true` | Show its events in Mooncal |
 | `todo_sync` | bool | `false` | Put today's timed events on the todo board, as [Google's](#meetings-on-the-todo-board) are |
 
 - **iCalendar** (`.ics`, `.ical`, `.vcs`): what Google Calendar, Outlook, Apple Calendar, Proton and most booking sites export. Recurring events repeat.
@@ -1685,7 +1554,7 @@ todo_sync = true
 
 ### World Clocks
 
-One row per `[[calendar.world_clocks]]` entry. The tab edits these for you: **+** adds, **✕** removes, drag to reorder.
+One row per `[[calendar.world_clocks]]` entry. Mooncal edits these for you: **+** adds, **✕** removes, drag to reorder.
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
@@ -1696,7 +1565,7 @@ An unknown zone shows "Unknown time zone" and can still be removed.
 
 ## Google Account
 
-Sign in to one or more Google accounts under Settings › **Accounts** to show their events on the Calendar tab, put today's meetings on the todo board, or both — chosen per calendar.
+Sign in to one or more Google accounts under Settings › **Accounts** to show their events in Mooncal, put today's meetings on the todo board, or both — chosen per calendar.
 
 ### Signing in
 
@@ -1722,9 +1591,9 @@ refresh_minutes = 5
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `calendars` | array of strings | `["primary"]` | Calendar ids shown on the Calendar tab; `primary` means every account's main calendar |
+| `calendars` | array of strings | `["primary"]` | Calendar ids shown in Mooncal; `primary` means every account's main calendar |
 | `todo_calendars` | array of strings | same as `calendars` | Calendar ids whose meetings go on the todo board |
-| `show_in_calendar` | bool | `true` | `false` shows none of `calendars` on the Calendar tab |
+| `show_in_calendar` | bool | `true` | `false` shows none of `calendars` in Mooncal |
 | `todo_sync` | bool | `false` | `true` puts `todo_calendars` on the todo board |
 | `refresh_minutes` | int | `5` | Re-read interval while anything shows the events (1–60) |
 
@@ -1738,9 +1607,138 @@ Each timed event today on a calendar whose **Todo** switch is on becomes a card 
 - A meeting that leaves today's calendar (cancelled, declined, moved) sends its card to **Abandoned**.
 - All-day events never become cards. A meeting on two accounts makes one card.
 
+## Todo Board
+
+Moonkan (`moonkan`) is the todo board. The [clock's popup](#the-popup) lists
+its cards due today, and the shell keeps it in step with a CalDAV task list
+and your calendars while it runs. No settings in `config.toml`.
+
+**The sidebar** on the left switches between **Kanban** (the board),
+**Announcements** and **Backups**. The arrow at its foot collapses it to icons;
+Escape on another page goes back to the board.
+
+**The board** has five columns: **Inbox**, **Todo**, **In Progress**,
+**Finished**, **Abandoned**.
+
+- Drag cards between columns; **+** adds one. Click a card to edit its title,
+  details, column, due date and repeat, or read its history of column moves.
+- Lines like `- [ ] Send it` in the details are drawn as a checklist.
+- Overdue cards sit at the top of Inbox, Todo and In Progress. Finished shows
+  today's cards and folds earlier ones by day; Abandoned folds every day.
+- At start-up and each midnight one notification says what is due today and
+  still open from earlier.
+- **Repeat** every N days, weeks or months from a start day. Each scheduled day
+  a copy, due that day, is added to the top of Todo and carries the repeat;
+  edit or delete the newest copy to change or stop it. A monthly repeat on the
+  31st uses the last day of shorter months. Days missed while the shell was off
+  produce one copy, for the latest.
+- **Search** (Ctrl+F) filters every column to cards whose title or details
+  contain all the words typed, anywhere in a word, ignoring case. Escape clears
+  it.
+- Web addresses in a card are links. While a GitHub account is signed in, links
+  to GitHub issues and pull requests show as chips with title, number and
+  state, refreshed when the board is opened more than ten minutes later. Links
+  into private repositories need the `repo` scope (see [GitHub](#github)).
+
+**Announcements** lists your standup summaries; **New summary** writes one:
+cards moved to Finished since the last summary, everything In Progress (marked
+*started* if new), everything in Todo with due dates, and cards moved to
+Abandoned. The first covers the last 24 hours. Inbox and Google calendar
+meetings are left out. **Edit** changes the one shown, to add anything else
+worth saying (Ctrl+S saves, Escape cancels). Links show as on a card, GitHub
+chips included. Select and copy with Ctrl+C (needs `wl-clipboard`). Nothing is
+sent anywhere.
+
+**Storage.** The board is saved as you go to
+`~/.local/share/moonkan/notes.db` (SQLite, bundled; or under
+`$XDG_DATA_HOME`). A board kept in `~/.local/share/moonswing/` by an older
+version is moved there on first start, backup folder included, and links are
+left at the old paths. An old `todo.json` is imported once and renamed
+`todo.json.imported`. If the database cannot be read, the board says why and
+saves nothing until it can.
+
+### Backups
+
+Every change is also written to
+`~/.local/share/moonkan/backup/todo-backup.json`, shown at the bottom of the
+board.
+
+- If `notes.db` is missing at start-up, the board is restored from the backup.
+  If it is damaged, it is renamed `notes.db.damaged-<time>` and rebuilt from
+  the backup. Either way the board tells you. A database from a newer shell
+  version is left alone.
+- The folder holds only that file, so you can keep it in Git. The file is
+  pretty-printed in board order and rewritten only on change, so each commit
+  is a clean diff. A symlink in its place is written through.
+
+  ```sh
+  cd ~/.local/share/moonkan/backup
+  git init
+  git add todo-backup.json
+  git commit -m "Todo backup"
+  ```
+
+- **Backups** in the sidebar (or **Backups…** under the board) shows the file, and
+  **Restore from this file…** replaces the board with it after saving the
+  current board beside it.
+
+### Task list sync
+
+The board can sync with a CalDAV task list (Radicale, Baïkal, Nextcloud,
+Fastmail, iCloud, …), so phones (DAVx⁵ with jtx Board or Tasks.org) and other
+clients (Thunderbird, Evolution) share the cards. The local database stays the
+source of what is on screen and works offline.
+
+**Sign in** under **Settings › Accounts › CalDAV** with the server or
+collection address, user name and password (an app password where offered). The
+server is checked before the account is saved. **Add account** adds another;
+signing in again with the same address and user replaces it. Credentials are
+stored, private to you, in `~/.local/state/moonswing/caldav-account.json`. The
+same accounts can show events in [Mooncal](#calendar).
+
+**Self-signed certificates.** Certificates are checked against
+`/etc/ssl/certs`. One it cannot verify is refused with
+`CERTIFICATE_VERIFY_FAILED` and its SHA-256 fingerprint shown. Compare it with
+`openssl x509 -in cert.pem -noout -fingerprint -sha256` on the server, then
+click **Trust certificate and connect** (or **Trust** on an existing account).
+Only that exact certificate is pinned; a renewed one must be trusted again.
+Alternatively serve the full chain or add your CA to the system store
+(`update-ca-certificates` on Debian/Ubuntu, `trust anchor` on Fedora/Arch).
+
+**Link** a list from **Backups** in the board's sidebar. The shell does the
+syncing, so it must be running. With several accounts, every account's lists
+are offered. Linking merges both sides; with the switch on it
+replaces the board with the list instead (saving the board beside the backup
+first). **Unlink** stops syncing and changes nothing.
+
+What syncs:
+
+- Title, notes, column, due day and simple repeats (every N days, weeks,
+  months or years). Columns map to status: Todo = *needs action*, In Progress
+  = *in process*, Finished = *completed*, Abandoned = *cancelled*; Inbox is
+  *needs action* plus a marker other apps ignore.
+- Complex repeats stay on the server; the card does not repeat.
+- Move history and in-column order stay local. Server fields the board doesn't
+  use (alarms, categories, …) are kept. Google calendar meetings are never
+  sent.
+
+When it syncs: a few seconds after a change, on opening the board, on **Sync
+now**, and every five minutes while a list is linked.
+
+Conflicts:
+
+- Changes to different fields on both sides are both kept. The same field
+  changed on both sides takes the server's value, and the board lists the
+  affected cards.
+- A task deleted on the server deletes its card, unless the card changed here
+  since (it is re-sent). A card deleted here deletes the task, unless the task
+  changed there since.
+- An unreachable server shows in red at the bottom of the board; pending
+  changes go on the next successful sync.
+
 ## Code Dashboard
 
-The overview's **Code** tab lists what is waiting on you across GitHub and GitLab: review requests, your open pull and merge requests, issues assigned to you, your inbox, and what you merged recently. It reads the GitHub and GitLab accounts linked under Settings › **Accounts**, and only while the tab is showing. The standalone Moonlab app (`moonlab`) is this same dashboard: it reads `[code]` from this file and shares the accounts.
+Moonlab (`moonlab`) lists what is waiting on you across GitHub and GitLab: review requests, your open pull and merge requests, issues assigned to you, your inbox, and what you merged recently. It reads the GitHub and GitLab accounts linked under Settings › **Accounts**, and `[code]` from this file.
 
 ```toml
 [code]
@@ -1757,11 +1755,11 @@ refresh_minutes = 5
 | `stale_days` | int | `7` | Days without activity before your own open change is stale (1–365) |
 | `issue_stale_days` | int | `14` | Days without activity before an assigned issue is stale (1–365) |
 | `shipped_days` | int | `7` | How far back **Shipped** reaches (1–90) |
-| `refresh_minutes` | int | `5` | Re-read interval while the tab is showing (1–120) |
+| `refresh_minutes` | int | `5` | Re-read interval while the dashboard is showing (1–120) |
 
-Settings › Shell › **Code Dashboard** edits these; the sliders button on the tab opens it.
+Settings › Shell › **Code Dashboard** edits these.
 
-### What the tab shows
+### What it shows
 
 - **Tiles** at the top count each list and the stale items; click one to filter, again to clear.
 - **Review requests**, longest-waiting first; **Your changes**, those needing action (*Conflicts*, *Changes requested*, *Checks failing*) first; **Assigned issues**, stale first.
@@ -1781,7 +1779,7 @@ GitLab (gitlab.com or a self-managed instance) is linked with a personal access 
 - The instance, token and user name are stored in `~/.local/state/moonswing/gitlab-account` (mode 0600), never in `config.toml`. Moonlab reads the same file, so GitLab is linked once for both.
 - **Sign out** deletes that file; the key button beside it opens the token page, where you revoke the token.
 - An expired or revoked token signs the account out, with the reason on the card.
-- Marking to-dos done needs the `api` scope; with `read_api` the tab says so.
+- Marking to-dos done needs the `api` scope; with `read_api` the dashboard says so.
 
 ### Private GitHub repositories
 

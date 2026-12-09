@@ -1,8 +1,7 @@
-/// The UI over [TimersStore]: the row-and-controls the clock module's popup
-/// renders, the composer the overview's timer button opens (with its quick
-/// timers, `quick_timers.dart`), and the readout
-/// beside the clock in the bar. The overview's floating timers are
-/// `overlay/sticky_notes/floating_timer_layer.dart`.
+/// The UI over [TimersStore]: the row and its controls, the composer that
+/// starts a countdown (with its quick timers, `quick_timers.dart`) — both
+/// drawn by the clock's popup, `clock/clock_popup.dart` — and the readout
+/// beside the clock in the bar.
 ///
 /// Every widget here takes its [TimersStore] as a parameter, defaulting to the
 /// singleton only when it is actually read — the `ClockSource` seam, and what
@@ -19,7 +18,6 @@ import 'package:moonswing_core/hover_region.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonsettings/settings/controls.dart';
-import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing_core/theme/tokens.dart';
 import 'package:moonswing/timers/quick_timers.dart';
@@ -41,14 +39,6 @@ const double kTimerRowHeight = 48;
 /// Starting a timer puts the field back to this rather than emptying it.
 const String kDefaultTimerDuration = '5:00';
 
-/// Width of the bar popup's card.
-///
-/// Pinned, for the reason `modules/sound_control.dart` documents: this popup
-/// rebuilds while open (every readout, four times a second) and Flutter's Linux
-/// popup resolves its placement once at map time, so a content-width card would
-/// walk away from the bar as the digits changed.
-const double kTimersPopupWidth = 264;
-
 ShellGlyph timerKindIcon(ShellTimerKind kind) =>
     kind == ShellTimerKind.stopwatch
     ? ShellGlyph.stopwatch
@@ -68,8 +58,7 @@ String timerSubtitle(ShellTimer entry) {
 
 /// One entry: what it is, where it has got to, and its three controls.
 ///
-/// The bar popup's row: the way to a running timer while the overview is shut.
-/// The overview's floating timers carry the same verbs in their menus.
+/// A row of the clock popup's timers list.
 class TimerRow extends StatelessWidget {
   const TimerRow({
     super.key,
@@ -169,7 +158,7 @@ class TimerRow extends StatelessWidget {
   }
 }
 
-/// What the overview's timer button opens: the quick timers, the duration and
+/// What the clock popup's "Timer" button opens: the quick timers, the duration and
 /// name fields, and the buttons that start a timer or keep it as a quick one.
 ///
 /// The field arrives holding [kDefaultTimerDuration], so "five minutes" is one
@@ -359,7 +348,7 @@ class _TimerComposerState extends State<TimerComposer> {
 /// The quick timers, as one chip each, above the composer's fields.
 ///
 /// Its own subscription to the config, so the shelf follows a quick timer
-/// added here, removed from another monitor's overview or hand-edited into
+/// added here, removed from another monitor's popup or hand-edited into
 /// the file, and the fields below are not rebuilt by any of it. Nothing at
 /// all while there are none — the Save button below says how to make one.
 class _QuickTimerShelf extends StatelessWidget {
@@ -534,74 +523,12 @@ class _TimerSoundError extends StatelessWidget {
   }
 }
 
-/// What the clock module's popup renders: every entry and all of its controls.
-///
-/// The card is built once and captured in a `WindowEntry` builder, so it reads
-/// the theme from its own [ThemeScope] and the entries from the store — both
-/// live, which keeps an open popup in step with a timer stopped from the
-/// overview and with a theme changed underneath it.
-class TimersPopupContent extends StatelessWidget {
-  const TimersPopupContent({super.key, this.store});
-
-  final TimersStore? store;
-
-  @override
-  Widget build(BuildContext context) {
-    final store = this.store ?? TimersStore.instance;
-    final theme = ThemeScope.of(context);
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: DefaultTextStyle(
-        style: TextStyle(
-          color: theme.popupForeground,
-          fontSize: ShellFontSizes.body,
-          fontFamily: theme.fontFamily,
-          decoration: TextDecoration.none,
-        ),
-        child: PopupCard(
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-          child: ListenableBuilder(
-            listenable: store,
-            builder: (context, _) {
-              final now = store.now;
-              final entries = store.entries;
-              return SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final entry in entries)
-                      SizedBox(
-                        height: kTimerRowHeight,
-                        child: TimerRow(entry: entry, now: now, store: store),
-                      ),
-                    if (entries.length > 1)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2, bottom: 4),
-                        child: SettingsActionButton(
-                          label: 'Stop all',
-                          compact: true,
-                          onTap: store.stopAll,
-                        ),
-                      ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// What the clock module puts beside the time.
 ///
 /// One entry renders as its live readout; several render as one icon and a count,
 /// because two countdowns and a stopwatch spelled out is a bar module that
 /// resizes the whole panel every second. Either way the tap opens the popup,
-/// which is where the controls are — so the bar can pause and stop a timer
-/// without the overlay ever being opened.
+/// which is where the controls are.
 ///
 /// The leading separator is part of this widget rather than of the clock's Row so
 /// that "clock, rule, timer" appears and disappears as one thing.
@@ -613,9 +540,8 @@ class TimerBarIndicator extends StatelessWidget {
     this.active = false,
   });
 
-  /// Handed the indicator's own [BuildContext], because that is what the
-  /// popup is anchored to: called with the clock module's context instead, the
-  /// card would centre itself on the date and time as well.
+  /// Handed the indicator's own [BuildContext], for a caller that anchors
+  /// something to the readout alone.
   final void Function(BuildContext context) onTap;
 
   final TimersStore? store;

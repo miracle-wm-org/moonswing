@@ -6,8 +6,7 @@ import 'package:moonswing_core/request_controller.dart';
 ///
 /// Two things ask for it: the global shortcut and the magnifier bar module.
 /// Neither can create a window — `_MoonswingRootState` owns them all — so
-/// both poke this singleton and the root reacts. (Why not `InputTriggerStore`:
-/// see [SignalController].)
+/// both poke this singleton and the root reacts.
 class LauncherController extends SignalController {
   LauncherController._();
 

@@ -6,6 +6,7 @@
 // Flutter-free for `dbus_service_object.dart`'s reason.
 library;
 
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dbus/dbus.dart';
@@ -135,7 +136,7 @@ abstract interface class ShellControl {
   List<ControlAction> actions();
   void activate(ShellAction action);
 
-  void openOverview(String tab);
+  void openApp(String app);
   void openSettings(String category, String module);
 
   List<ControlTheme> themes();
@@ -150,7 +151,6 @@ abstract interface class ShellControl {
   String addTodo(String title, String body, String column, DateTime? due);
   void moveTodo(String id, String column);
   void deleteTodo(String id);
-  String addNote(String title, String body);
 
   List<ControlNotification> notifications();
   void dismissNotification(int id);
@@ -163,6 +163,27 @@ abstract interface class ShellControl {
   Future<void> setVolume(double volume);
   Future<void> setMuted(bool muted);
 
+  /// The board's task-list sync, as Moonkan's backups page asks about it: a
+  /// `TaskListStatus` (`package:moonkan/todo/todo_sync_status.dart`), encoded.
+  /// Moonkan draws the page and the shell does the syncing, so these six are
+  /// that page's whole reach into the shell.
+  String taskListStatus();
+
+  /// Links the board to the task list at [url], which a signed-in account
+  /// must have, and syncs. Answers where the board [replace] removed was
+  /// saved, or empty.
+  Future<String> linkTaskList(String url, bool replace);
+  Future<void> unlinkTaskList();
+
+  /// Runs a sync now. Answers why it failed, or empty.
+  Future<String> syncTaskList();
+  Future<void> refreshTaskLists();
+  void dismissTaskListConflicts();
+
+  /// Calls [changed] whenever [taskListStatus] would answer differently, for
+  /// as long as the shell runs.
+  void watchTaskList(void Function() changed);
+
   /// A PNG of [output] (a connector name, or empty for the focused screen),
   /// no wider than [maxWidth] when that is not zero.
   ///
@@ -174,9 +195,30 @@ abstract interface class ShellControl {
 /// The exported object.
 class ShellControlServer extends DBusServiceObject {
   ShellControlServer(this._control)
-      : super(DBusObjectPath(kShellControlObjectPath));
+      : super(DBusObjectPath(kShellControlObjectPath)) {
+    _control.watchTaskList(_taskListChanged);
+  }
 
   final ShellControl _control;
+
+  bool _taskListSignalQueued = false;
+
+  /// `TaskListChanged`, once however many things moved this turn: a run
+  /// ending notifies from the sync and from the accounts in the same breath,
+  /// and each signal is a round trip from whoever is listening.
+  void _taskListChanged() {
+    if (_taskListSignalQueued) return;
+    _taskListSignalQueued = true;
+    scheduleMicrotask(() {
+      _taskListSignalQueued = false;
+      // Not exported yet, or no longer: nobody could be listening.
+      if (client == null) return;
+      unawaited(
+        emitSignal(kShellControlInterface, 'TaskListChanged')
+            .catchError((Object _) {}),
+      );
+    });
+  }
 
   static DBusIntrospectArgument _in(String sig, String name) =>
       DBusIntrospectArgument(DBusSignature(sig), DBusArgumentDirection.in_,
@@ -254,10 +296,37 @@ class ShellControlServer extends DBusServiceObject {
           },
           args: [_in('s', 'action')],
         ),
+        'OpenApp': _method(
+          's',
+          (v) async {
+            final app = _string(v[0]);
+            if (!kControlApps.contains(app)) {
+              throw ShellControlException.invalidArgs(
+                  'There is no app "$app"; there are '
+                  '${kControlApps.join(', ')}.');
+            }
+            _control.openApp(app);
+            return [];
+          },
+          args: [_in('s', 'app')],
+        ),
+        // The overview's tabs are apps now. Kept so a client written against
+        // the overview opens what it meant to.
         'OpenOverview': _method(
           's',
           (v) async {
-            _control.openOverview(_string(v[0]));
+            final tab = _string(v[0]);
+            final app = kControlOverviewTabApps[tab];
+            if (app == null) {
+              throw ShellControlException.invalidArgs(
+                  'There is no "$tab"; OpenApp opens one of '
+                  '${kControlApps.join(', ')}.');
+            }
+            if (tab == 'shortcuts') {
+              _control.openSettings('shortcuts', '');
+            } else {
+              _control.openApp(app);
+            }
             return [];
           },
           args: [_in('s', 'tab')],
@@ -406,16 +475,13 @@ class ShellControlServer extends DBusServiceObject {
           },
           args: [_in('s', 'id')],
         ),
+        // Sticky notes went with the overview they were stuck to. The row
+        // stays so the call is answered with why, not `UnknownMethod`.
         'AddNote': _method(
           'ss',
-          (v) async {
-            final body = _string(v[1]);
-            if (body.trim().isEmpty && _string(v[0]).trim().isEmpty) {
-              throw const ShellControlException.invalidArgs(
-                  'A note needs a title or some text.');
-            }
-            return [DBusString(_control.addNote(_string(v[0]), body))];
-          },
+          (v) async => throw const ShellControlException.unavailable(
+              'Sticky notes were removed with the overview. AddTodo puts a '
+              'card on the board instead.'),
           args: [_in('s', 'title'), _in('s', 'body'), _out('s', 'id')],
         ),
         'ListNotifications': _method(
@@ -514,7 +580,40 @@ class ShellControlServer extends DBusServiceObject {
           ],
           args: [_in('s', 'output'), _in('u', 'max_width'), _out('ay', 'png')],
         ),
+        // The task list, for Moonkan's backups page. Spelt as
+        // `package:moonkan/todo/todo_sync_status.dart` spells them.
+        'TaskListStatus': _method(
+          '',
+          (_) async => [DBusString(_control.taskListStatus())],
+          args: [_out('s', 'status')],
+        ),
+        'LinkTaskList': _method(
+          'sb',
+          (v) async => [
+            DBusString(await _control.linkTaskList(
+                _string(v[0]), (v[1] as DBusBoolean).value)),
+          ],
+          args: [_in('s', 'url'), _in('b', 'replace'), _out('s', 'kept')],
+        ),
+        'UnlinkTaskList': _method('', (_) async {
+          await _control.unlinkTaskList();
+          return [];
+        }),
+        'SyncTaskList': _method(
+          '',
+          (_) async => [DBusString(await _control.syncTaskList())],
+          args: [_out('s', 'error')],
+        ),
+        'RefreshTaskLists': _method('', (_) async {
+          await _control.refreshTaskLists();
+          return [];
+        }),
+        'DismissTaskListConflicts': _method('', (_) async {
+          _control.dismissTaskListConflicts();
+          return [];
+        }),
       },
+      signals: [DBusIntrospectSignal('TaskListChanged')],
     ),
   ];
 

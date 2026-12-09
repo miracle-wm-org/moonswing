@@ -3,8 +3,9 @@
 // kept in step with.
 //
 // It owns no state of its own worth keeping. [TodoStore] writes the file and
-// restores from it, and [TodoCalDavSync] owns the link and its runs; this is
-// the page beside the board that shows both.
+// restores from it, and a [TodoTaskListSync] owns the link and its runs — the
+// sync itself in the shell, the shell asked from Moonkan; this is the page
+// beside the board that shows both.
 
 import 'dart:io';
 
@@ -57,7 +58,7 @@ class TodoBackupFooter extends StatelessWidget {
   final TodoStore store;
 
   /// Null where nothing syncs: the link is still said, from the store.
-  final TodoCalDavSync? sync;
+  final TodoTaskListSync? sync;
   final VoidCallback onOpen;
 
   @override
@@ -146,8 +147,8 @@ class TodoBackupView extends StatelessWidget {
 
   final TodoStore store;
 
-  /// The task-list sync, or null where nothing syncs (the standalone app).
-  final TodoCalDavSync? sync;
+  /// The task-list sync, or null where there is nothing to ask about one.
+  final TodoTaskListSync? sync;
 
   /// Opens Settings › Accounts, where a CalDAV server is signed in to, or
   /// null where the embedding has no such place.
@@ -185,7 +186,7 @@ class _BackupCard extends StatefulWidget {
   });
 
   final TodoStore store;
-  final TodoCalDavSync? sync;
+  final TodoTaskListSync? sync;
   final VoidCallback? onOpenAccounts;
   final Future<MoonswingCopyResult> Function(String text) copy;
   final bool Function(String directory) openFolder;
@@ -404,7 +405,9 @@ class _BackupCardState extends State<_BackupCard> {
       style: TextStyle(fontSize: MoonswingFontSizes.secondary, color: muted),
     );
     final sync = widget.sync;
-    if (sync == null) return _buildUnsyncedSection(theme, intro);
+    if (sync == null || !sync.available) {
+      return _buildUnsyncedSection(theme, intro);
+    }
     final accounts = sync.accounts;
     final link = sync.link;
     if (link != null) {
@@ -484,8 +487,7 @@ class _BackupCardState extends State<_BackupCard> {
                     onTap: () => sync.syncNow(),
                   ),
                   if (widget.onOpenAccounts case final open?
-                      when accounts.clientForCollection(Uri.parse(link.url)) ==
-                          null)
+                      when !sync.linkSignedIn)
                     MoonswingActionButton(
                       label: 'Sign in…',
                       compact: true,
@@ -635,9 +637,9 @@ class _BackupCardState extends State<_BackupCard> {
     ];
   }
 
-  /// The task-list section where this process does not sync: the standalone
-  /// app. The link lives in the database, so it is said; the shell is what
-  /// keeps it in step.
+  /// The task-list section with nothing to ask: Moonkan with no shell
+  /// running. The link lives in the database, so it is said; the shell is
+  /// what makes it and keeps it in step.
   List<Widget> _buildUnsyncedSection(MoonswingStyle theme, Widget intro) {
     final link = widget.store.remoteLink;
     return [
@@ -646,9 +648,8 @@ class _BackupCardState extends State<_BackupCard> {
       const SizedBox(height: 10),
       MoonswingHint(
         link == null
-            ? 'A task list is linked from the board in Moonswing\'s overview, '
-                  'with a CalDAV account signed in to under Settings › '
-                  'Accounts.'
+            ? 'Moonswing is what links a task list and keeps it in step, '
+                  'and it is not running.'
             : 'Linked to ${link.name}. Moonswing keeps it in step while it '
                   'runs, and sends whatever is changed here when it next '
                   'does.',

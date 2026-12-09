@@ -246,7 +246,7 @@ class _ReorderableBarSectionState extends State<ReorderableBarSection> {
   /// module alone in it, as the default bar's clock is, or beside only empty
   /// ones — since there is no order to change. Such a press is left the click
   /// it already was: the drag would only have dismissed what the press opened
-  /// (the clock's full-screen overview, a frame or two after it was created)
+  /// (the clock's popup, a frame or two after it was created)
   /// and rebuilt the section on every move to hold the module where it was.
   bool _begin() {
     final row = _row;

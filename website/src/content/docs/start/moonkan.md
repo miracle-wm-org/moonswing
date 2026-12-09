@@ -1,13 +1,13 @@
 ---
 title: Moonkan
-description: The Moonswing todo board as an app of its own, sharing its cards with the shell.
+description: The Moonswing todo board, which the shell reads today's cards from and keeps in sync.
 sidebar:
   order: 5
 ---
 
-Moonkan is the todo board from the overview's **Kanban** tab, in a window of its own. It is
-the same board over the same cards: move one in Moonkan and it moves on the Kanban tab, and
-the other way round. The shell does not have to be running.
+Moonkan is the todo board: cards in five columns, standup summaries and backups (see
+[Todo board](../../configuration/todo/)). **Board** in the clock's popup opens it, and that
+popup lists the cards due today. The shell does not have to be running.
 
 ## Install and run
 
@@ -23,16 +23,15 @@ make install-moonkan
 
 ## What it shares with the shell
 
-- **The cards and notes**, in `~/.local/share/moonkan/notes.db`, and the backup file beside
-  it. With both open, each shows the other's changes as they are saved.
+- **The cards**, in `~/.local/share/moonkan/notes.db`, and the backup file beside it. A card
+  finished from the clock's popup is finished on the board as it is saved.
 - **The theme.** Moonkan is drawn in your active Moonswing theme, and follows a theme switch.
 - **Repeating cards and the morning reminder** are made once, by whichever of the two started
   first.
 
 ## What stays in the shell
 
-- **Task-list sync.** A CalDAV task list is linked from the Kanban tab, with an account under
-  Settings › Accounts. Moonkan does not sync on its own; what you change in it is sent the next
-  time the shell syncs.
+- **Task-list sync.** Link a CalDAV task list under **Backups**, with an account under
+  Settings › Accounts. The shell does the syncing, so linking needs it running; what you
+  change with the shell stopped is sent the next time it syncs.
 - **Calendar cards** come from the shell's calendar sync.
-- **GitHub links** are drawn as chips only in the shell, where the account is.

@@ -355,6 +355,74 @@ shown = true
       shell.dispose();
     });
 
+    test('the baseline carries the shortcuts the shell registered', () async {
+      final baseline = '${tempDir.path}/runtime/config-restart-baseline';
+      await File(path).writeAsString(
+        '[shortcuts]\nlauncher = "super+d"\n',
+        mode: FileMode.append,
+      );
+      final shell = await ConfigStore.loadFrom(path);
+      await shell.publishRestartBaseline(path: baseline);
+
+      final settings = await ConfigStore.loadFrom(path);
+      await settings.followRestartBaseline(path: baseline);
+      expect(settings.shellShortcuts, {'launcher': 'super+d'});
+      // Not known until the compositor has answered the shell.
+      expect(settings.shellGlobalShortcuts, isNull);
+
+      // Rebound in the file: the running shell still holds the old key.
+      settings.set(['shortcuts', 'launcher'], 'super+space');
+      expect(settings.shellShortcuts, {'launcher': 'super+d'});
+      expect(settings.needsRestart, isTrue);
+
+      final heard = Completer<void>();
+      settings.addListener(() {
+        if (settings.shellGlobalShortcuts != null && !heard.isCompleted) {
+          heard.complete();
+        }
+      });
+      await shell.publishGlobalShortcuts(available: false);
+      await heard.future.timeout(const Duration(seconds: 5));
+      expect(settings.shellGlobalShortcuts, isFalse);
+      expect(settings.shellShortcuts, {'launcher': 'super+d'});
+      settings.dispose();
+      shell.dispose();
+    });
+
+    test('nothing is published about shortcuts before a baseline', () async {
+      final baseline = '${tempDir.path}/runtime/config-restart-baseline';
+      final shell = await ConfigStore.loadFrom(path);
+      await shell.publishGlobalShortcuts(available: true);
+      expect(File(baseline).existsSync(), isFalse);
+      // The baseline, once published, carries what was already known.
+      await shell.publishRestartBaseline(path: baseline);
+      final json = jsonDecode(await File(baseline).readAsString()) as Map;
+      expect(json['pid'], pid);
+      expect(json['global_shortcuts'], isTrue);
+      shell.dispose();
+    });
+
+    test("an older shell's two-line baseline is still read", () async {
+      final baseline = '${tempDir.path}/runtime/config-restart-baseline';
+      final shell = await ConfigStore.loadFrom(path);
+      await shell.publishRestartBaseline(path: baseline);
+      final signature =
+          (jsonDecode(await File(baseline).readAsString()) as Map)['signature']
+              as String;
+      await File(baseline).writeAsString('$pid\n$signature');
+
+      final settings = await ConfigStore.loadFrom(path);
+      await settings.followRestartBaseline(path: baseline);
+      expect(settings.needsRestart, isFalse);
+      // It said nothing of its shortcuts, so the sheet has none to compare.
+      expect(settings.shellShortcuts, isNull);
+      expect(settings.shellGlobalShortcuts, isNull);
+      settings.set(['shortcuts', 'launcher'], 'super+space');
+      expect(settings.needsRestart, isTrue);
+      settings.dispose();
+      shell.dispose();
+    });
+
     test('with no shell running, nothing needs a restart', () async {
       final settings = await ConfigStore.loadFrom(path);
       await settings.followRestartBaseline(

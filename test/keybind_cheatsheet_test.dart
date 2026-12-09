@@ -10,10 +10,10 @@ import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing_core/hover_region.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/input_trigger/keysym.dart';
-import 'package:moonswing/keybinds/keybind_cheatsheet.dart';
-import 'package:moonswing/keybinds/keybind_store.dart';
-import 'package:moonswing/keybinds/shell_keybind_store.dart';
-import 'package:moonswing/keybinds/shell_keybinds.dart';
+import 'package:moonsettings/settings/shortcuts/keybind_cheatsheet.dart';
+import 'package:moonsettings/settings/shortcuts/keybind_store.dart';
+import 'package:moonsettings/settings/shortcuts/shell_keybind_store.dart';
+import 'package:moonsettings/settings/shortcuts/shell_keybinds.dart';
 import 'package:moonswing/miracle_manager.dart';
 import 'package:moonswing/modules/keybinds.dart';
 import 'package:moonsettings/settings/settings_route.dart';
@@ -287,7 +287,9 @@ void main() {
         source: FakeKeybindSource(unsupported: true),
       );
       final shellStore = ShellKeybindStore.forTesting(
-        miracle: MiracleManager(environment: {'XDG_CURRENT_DESKTOP': 'sway'}),
+        notMiracle: MiracleManager(
+          environment: {'XDG_CURRENT_DESKTOP': 'sway'},
+        ).unsupportedListenable,
       );
       await pump(tester, store: store, shellStore: shellStore);
 
@@ -618,7 +620,7 @@ void main() {
   });
 
   group('the bar module', () {
-    testWidgets('the keyboard icon asks the root for the Shortcuts tab',
+    testWidgets('the keyboard icon asks for Moonsettings\' Shortcuts page',
         (tester) async {
       final controller = SettingsController.forTesting();
       var signals = 0;
@@ -642,7 +644,7 @@ void main() {
       await tester.pump();
 
       expect(signals, 1);
-      expect(controller.pendingToggle, OverviewTab.shortcuts);
+      expect(controller.pending, SettingsRoute.shortcuts);
     });
   });
 }

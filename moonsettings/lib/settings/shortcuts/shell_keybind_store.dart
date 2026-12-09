@@ -1,29 +1,31 @@
-// The shell's own `[shortcuts]`, as the cheat sheet reads and writes them.
+// The shell's own `[shortcuts]`, as the shortcut sheet reads and writes them.
 //
 // [KeybindStore] answers "what does the compositor do", and cannot be asked to
 // change anything: miracle's bindings are miracle's, and the sheet is a sheet.
-// This is the other half — the four shortcuts the shell registers itself, which
-// live in the shell's own `config.toml` and are therefore the shell's to edit.
+// This is the other half — the shortcuts the shell registers itself, which
+// live in the shell's own `config.toml` and are therefore editable here.
 //
-// One store for the machine, `ThemeStore`'s shape: every bar on every monitor
-// carries the cheat sheet's icon, so the alternative is N listeners on
-// [ConfigStore] and N copies of the answer. And it reads the `[shortcuts]`
-// table alone rather than `ConfigStore.appConfig`, for `ThemeStore`'s reason:
-// building a whole [AppConfig] re-runs `Module.loadAll` as a side effect, which
-// is not something a keystroke in this editor should set off.
+// It reads the `[shortcuts]` table alone rather than `ConfigStore.appConfig`,
+// for `ThemeStore`'s reason: building a whole [AppConfig] re-runs
+// `Module.loadAll` as a side effect, which is not something a keystroke in
+// this editor should set off.
 //
 // The one thing it cannot do is make a change take effect. Global shortcuts are
-// registered once, at start-up, on the compositor's first answer — so an edit
-// here is a change to what the *next* run will register, and [needsRestart] is
-// how the sheet says so instead of showing a binding that does nothing.
+// registered once, at the shell's start-up, on the compositor's first answer —
+// so an edit here is a change to what the shell's *next* run will register,
+// and [needsRestart] is how the sheet says so instead of showing a binding
+// that does nothing. What the running shell registered is the shell's to say:
+// it publishes the table it started from beside its restart baseline
+// (`ConfigStore.publishRestartBaseline`), and a store bound with no
+// `registered` of its own follows that — with no shell running there is
+// nothing an edit is waiting on, and nothing is pending.
 
 import 'package:flutter/foundation.dart';
 
 import 'package:moonswing_core/config.dart';
 import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing_core/input_trigger/keysym.dart';
-import 'package:moonswing/keybinds/shell_keybinds.dart';
-import 'package:moonswing/miracle_manager.dart';
+import 'package:moonsettings/settings/shortcuts/shell_keybinds.dart';
 
 /// The shell's global shortcuts: what the config file says now, what the
 /// running shell actually registered, and the writes that change the first.
@@ -37,16 +39,19 @@ class ShellKeybindStore extends ChangeNotifier {
   @visibleForTesting
   factory ShellKeybindStore.forTesting({
     ConfigStore? config,
-    ShortcutsConfig registered = const ShortcutsConfig(),
-    MiracleManager? miracle,
+    ShortcutsConfig? registered = const ShortcutsConfig(),
+    ValueListenable<bool>? notMiracle,
   }) {
     final store = ShellKeybindStore._();
     if (config != null) store.bind(config, registered: registered);
-    if (miracle != null) store.watchMiracle(miracle);
+    if (notMiracle != null) store.watchNotMiracle(notMiracle);
     return store;
   }
 
   ConfigStore? _config;
+
+  /// The snapshot [bind] was handed, or null to follow the running shell's.
+  ShortcutsConfig? _fixedRegistered;
 
   ShortcutsConfig _registered = const ShortcutsConfig();
 
@@ -54,7 +59,8 @@ class ShellKeybindStore extends ChangeNotifier {
   ///
   /// The start-up snapshot, not the live config: it is what the keys on the
   /// user's keyboard actually do right now, and the only thing an edit can
-  /// honestly be compared against.
+  /// honestly be compared against. With no shell running it is the config
+  /// itself — nothing is waiting on a restart that nothing can be given.
   ShortcutsConfig get registered => _registered;
 
   ShortcutsConfig _shortcuts = const ShortcutsConfig();
@@ -69,17 +75,23 @@ class ShellKeybindStore extends ChangeNotifier {
   /// writes go nowhere is worse than no editor.
   bool get canEdit => _config != null;
 
-  /// Points the store at the shell's config and records what was registered
-  /// from it. Called once from `main()`, beside the other store seeds.
-  void bind(ConfigStore config, {required ShortcutsConfig registered}) {
+  /// Points the store at the shell's config. Called once from `main()`.
+  ///
+  /// [registered] is what the shell registered from it, for a store that
+  /// knows — a test's. Null follows the running shell's own account instead
+  /// (`ConfigStore.shellShortcuts`), which is what Moonsettings, a process of
+  /// its own, has to do; so [config] should be following the shell's baseline.
+  void bind(ConfigStore config, {ShortcutsConfig? registered}) {
     _config?.removeListener(_reread);
     _config = config;
-    _registered = registered;
+    _fixedRegistered = registered;
     _shortcuts = _read(config);
+    _registered = _readRegistered(config);
+    if (registered == null) _globalShortcuts = config.shellGlobalShortcuts;
     config.addListener(_reread);
   }
 
-  MiracleManager? _miracle;
+  ValueListenable<bool>? _notMiracle;
   bool _miracleUnsupported = false;
 
   /// Whether the compositor is known not to be Miracle WM, so the shortcuts
@@ -92,16 +104,17 @@ class ShellKeybindStore extends ChangeNotifier {
     (shortcut) => !(shortcut.needsMiracle && _miracleUnsupported),
   );
 
-  /// Follows [miracle]'s verdict on the compositor, which may only arrive with
-  /// its first connect.
-  void watchMiracle(MiracleManager miracle) {
-    _miracle?.removeListener(_onMiracle);
-    _miracle = miracle..addListener(_onMiracle);
+  /// Follows the settings' verdict on the compositor ([notMiracle] true once
+  /// it is known not to be Miracle WM), which may only be settled after the
+  /// sheet opened.
+  void watchNotMiracle(ValueListenable<bool> notMiracle) {
+    _notMiracle?.removeListener(_onMiracle);
+    _notMiracle = notMiracle..addListener(_onMiracle);
     _onMiracle();
   }
 
   void _onMiracle() {
-    final unsupported = _miracle?.unsupported ?? false;
+    final unsupported = _notMiracle?.value ?? false;
     if (unsupported == _miracleUnsupported) return;
     _miracleUnsupported = unsupported;
     notifyListeners();
@@ -114,8 +127,9 @@ class ShellKeybindStore extends ChangeNotifier {
   /// the shell whatever they are bound to. False until that is known.
   bool get globalShortcutsUnavailable => _globalShortcuts == false;
 
-  /// Records whether the shortcuts could be registered at all. Called once,
-  /// after the compositor's first burst of globals.
+  /// Records whether the shortcuts could be registered at all — for a store
+  /// that is told. One following the running shell reads the shell's own
+  /// report instead (`ConfigStore.shellGlobalShortcuts`).
   void reportGlobalShortcuts({required bool available}) {
     if (_globalShortcuts == available) return;
     _globalShortcuts = available;
@@ -162,41 +176,47 @@ class ShellKeybindStore extends ChangeNotifier {
     config.set(['shortcuts', shortcut.configKey], value);
   }
 
-  /// [ConfigStore] notifies on every keystroke anywhere in the file, so this
-  /// compares before it passes the notification on — every bar on every monitor
-  /// is a listener, and `[shortcuts]` changes about four times a year.
+  /// [ConfigStore] notifies on every keystroke anywhere in the file — and,
+  /// following a shell, whenever the shell's baseline moves — so this compares
+  /// before it passes the notification on: `[shortcuts]` changes about four
+  /// times a year.
   void _reread() {
     final config = _config;
     if (config == null) return;
     final next = _read(config);
-    if (next == _shortcuts) return;
+    final registered = _readRegistered(config);
+    final global = _fixedRegistered == null
+        ? config.shellGlobalShortcuts
+        : _globalShortcuts;
+    if (next == _shortcuts &&
+        registered == _registered &&
+        global == _globalShortcuts) {
+      return;
+    }
     _shortcuts = next;
+    _registered = registered;
+    _globalShortcuts = global;
     notifyListeners();
   }
 
   static ShortcutsConfig _read(ConfigStore config) =>
       ShortcutsConfig.fromMap(config.get<Map<String, dynamic>>(['shortcuts']));
 
+  /// What the shell registered: the snapshot this store was bound with, else
+  /// the running shell's published table, else — no shell — the file as it is.
+  ShortcutsConfig _readRegistered(ConfigStore config) {
+    final fixed = _fixedRegistered;
+    if (fixed != null) return fixed;
+    final shell = config.shellShortcuts;
+    return shell == null ? _read(config) : ShortcutsConfig.fromMap(shell);
+  }
+
   @override
   void dispose() {
     _config?.removeListener(_reread);
     _config = null;
-    _miracle?.removeListener(_onMiracle);
-    _miracle = null;
+    _notMiracle?.removeListener(_onMiracle);
+    _notMiracle = null;
     super.dispose();
   }
 }
-
-/// Points the shared store at the shell's config, with the shortcuts `main()`
-/// registered from it.
-///
-/// Not a `ShellService`, [startKeybindService]'s reason: there is nothing to
-/// start, and a shell whose config has no `[shortcuts]` table must not settle a
-/// start-up task `failed` over an editor nobody has opened.
-void startShellKeybindService(
-  ConfigStore config, {
-  required ShortcutsConfig registered,
-  required MiracleManager miracle,
-}) => ShellKeybindStore.instance
-  ..bind(config, registered: registered)
-  ..watchMiracle(miracle);

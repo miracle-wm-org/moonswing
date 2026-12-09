@@ -106,9 +106,6 @@ class QuickSettingsButtonState extends State<QuickSettingsButton>
         child: QuickSettingsPanel(
           services: _services,
           onClose: closePopup,
-          // Snapshotted: popup content has no DisplayScope of its own, and a
-          // panel does not change screens while it is open.
-          output: DisplayScope.of(context)?.name,
         ),
       ),
     );

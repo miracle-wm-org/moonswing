@@ -17,6 +17,7 @@ class BarButton extends StatelessWidget {
     super.key,
     this.active = false,
     this.onTapDown,
+    this.onTap,
     this.onSecondaryTapDown,
     required this.child,
   });
@@ -26,6 +27,10 @@ class BarButton extends StatelessWidget {
   final bool active;
 
   final GestureTapDownCallback? onTapDown;
+
+  /// For a button that opens no popup — one that starts an app, say, which a
+  /// press that turns into a drag of the module must not do.
+  final VoidCallback? onTap;
   final GestureTapDownCallback? onSecondaryTapDown;
   final Widget child;
 
@@ -36,6 +41,7 @@ class BarButton extends StatelessWidget {
       // Tap-*down*, not tap: every popup toggle in the shell opens inside the
       // pointer-down that arms the coordinator's reopen guard.
       onTapDown: onTapDown,
+      onTap: onTap,
       onSecondaryTapDown: onSecondaryTapDown,
       builder: (context, hovered) => Container(
         decoration: BoxDecoration(

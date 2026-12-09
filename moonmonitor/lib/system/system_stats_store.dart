@@ -10,8 +10,8 @@ import 'package:moonmonitor/system/process_reader.dart';
 import 'package:moonmonitor/system/process_sampler.dart';
 import 'package:moonmonitor/system/system_monitor_config.dart';
 
-/// The single source of system stats for the process — the shell, where the
-/// bar module and the overview's Monitor tab share it, or Moonmonitor.
+/// The single source of system stats for the process — the shell, whose bar
+/// modules share it, or Moonmonitor.
 ///
 /// [OsdStore]'s shape: a singleton [ChangeNotifier] that a start-up function
 /// configures and the widgets watch.

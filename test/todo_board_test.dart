@@ -18,11 +18,8 @@ import 'package:moonswing_accounts/github_token_store.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing/shell_host.dart';
 import 'package:moonswing_core/icons/shell_icon.dart';
-import 'package:moonswing/modules/todo.dart';
 import 'package:moonsettings/settings/controls.dart';
-import 'package:moonswing/overlay/settings_date_picker.dart';
-import 'package:moonswing/overlay/todo_header_search.dart';
-import 'package:moonsettings/settings/settings_route.dart';
+import 'package:moonswing/settings_date_picker.dart';
 import 'package:moonswing/popup.dart';
 import 'package:moonswing/popup_coordinator.dart';
 import 'package:moonswing/scopes.dart';
@@ -116,25 +113,6 @@ Future<void> pickDue(WidgetTester tester, DateTime day) async {
   await tester.pump();
 }
 
-/// [board] under the overview's header search, as the overview lays them out,
-/// where there is a [controller] for it.
-Widget _withHeaderSearch(TodoSearchController? controller, Widget board) =>
-    controller == null
-    ? board
-    : Directionality(
-        textDirection: TextDirection.ltr,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 240,
-              child: TodoHeaderSearch(controller: controller),
-            ),
-            Expanded(child: board),
-          ],
-        ),
-      );
-
 /// [child] under the board's [TransientScope], as the shell builds it.
 Widget _maybeScoped(TransientHandle? board, Widget child) =>
     board == null ? child : TransientScope(handle: board, child: child);
@@ -168,7 +146,6 @@ void main() {
     Future<MoonswingCopyResult> Function(String text)? copy,
     TransientHandle? board,
     bool active = true,
-    TodoSearchController? searchController,
   }) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1;
@@ -206,18 +183,14 @@ void main() {
                 }
                 return KeyEventResult.ignored;
               },
-              child: _withHeaderSearch(
-                searchController,
-                TodoBoard(
-                  closingNotifier: closing,
-                  active: active,
-                  store: store,
-                  sync: sync,
-                  onOpenAccounts: onOpenAccounts ?? () {},
-                  onOpenLink: onOpenLink ?? (_) {},
-                  copy: copy ?? (_) async => MoonswingCopyResult.copied,
-                  searchController: searchController,
-                ),
+              child: TodoBoard(
+                closingNotifier: closing,
+                active: active,
+                store: store,
+                sync: sync,
+                onOpenAccounts: onOpenAccounts ?? () {},
+                onOpenLink: onOpenLink ?? (_) {},
+                copy: copy ?? (_) async => MoonswingCopyResult.copied,
               ),
             ),
           ),
@@ -1915,73 +1888,6 @@ void main() {
     expect(closing.value, isTrue);
   });
 
-  testWidgets('in the overview, the search is the header\'s and the board\'s', (
-    tester,
-  ) async {
-    final search = TodoSearchController();
-    addTearDown(search.dispose);
-    await pump(tester, [
-      _item('a', TodoColumn.inbox),
-      _item('b', TodoColumn.todo).copyWith(title: 'Fix the Bluetooth bug'),
-    ], searchController: search);
-    // One field, in the header: the board has no search row of its own.
-    expect(find.byType(EditableText), findsOneWidget);
-    final field = find.descendant(
-      of: find.byType(TodoHeaderSearch),
-      matching: find.byType(EditableText),
-    );
-    expect(field, findsOneWidget);
-    // Handed the keyboard, as the board's own field was.
-    expect(FocusManager.instance.primaryFocus?.debugLabel, 'todo search');
-
-    await tester.enterText(field, 'luetoo');
-    await tester.pumpAndSettle();
-    expect(find.text('Card a'), findsNothing);
-    expect(find.text('Fix the Bluetooth bug'), findsOneWidget);
-    // The count is in the field.
-    expect(
-      find.descendant(
-        of: find.byType(TodoHeaderSearch),
-        matching: find.text('1 match'),
-      ),
-      findsOneWidget,
-    );
-
-    // The clear button empties it and shows every card.
-    await tester.tap(
-      find.byWidgetPredicate(
-        (w) => w is SettingsIconButton && w.tooltip == 'Clear the search',
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(search.text.text, isEmpty);
-    expect(find.text('Card a'), findsOneWidget);
-    expect(search.matches.value, isNull);
-
-    // Escape from the field is the board's: the search first, then the board.
-    await tester.enterText(field, 'zzz');
-    await tester.pumpAndSettle();
-    expect(find.text('Card a'), findsNothing);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(find.text('Card a'), findsOneWidget);
-    expect(closing.value, isFalse);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(closing.value, isTrue);
-    expect(escapesPast, 0);
-
-    // Ctrl+F from the board puts the keyboard back in the header's field.
-    await tester.tap(find.text('Card a'));
-    await tester.pumpAndSettle();
-    expect(
-      FocusManager.instance.primaryFocus?.debugLabel,
-      isNot('todo search'),
-    );
-    await sendCtrl(tester, LogicalKeyboardKey.keyF);
-    expect(FocusManager.instance.primaryFocus?.debugLabel, 'todo search');
-  });
-
   testWidgets('overdue cards sit at the top of an open column', (tester) async {
     await pump(tester, [
       _item('a', TodoColumn.todo),
@@ -2085,37 +1991,5 @@ void main() {
     expect(rule.unit, RecurrenceUnit.weeks);
     // The card being edited stands for today; the first copy is a week out.
     expect(rule.next, DateTime(2026, 10, 1));
-  });
-
-  testWidgets('the bar button asks for the board on its own output', (
-    tester,
-  ) async {
-    final controller = SettingsController.forTesting();
-    addTearDown(controller.dispose);
-    final store = TodoStore.forTesting(
-      items: [_item('a', TodoColumn.todo, due: DateTime(2026, 9, 23))],
-      now: () => now,
-    );
-    addTearDown(store.dispose);
-    await tester.pumpWidget(
-      ThemeScope(
-        theme: const ThemeConfig(),
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: Center(
-            child: TodoButton(controller: controller, store: store),
-          ),
-        ),
-      ),
-    );
-    // One overdue item.
-    expect(find.text('1'), findsOneWidget);
-    var signals = 0;
-    controller.addListener(() => signals++);
-    await tester.tap(find.byType(TodoButton));
-    expect(signals, 1);
-    expect(controller.pendingToggle, OverviewTab.todo);
-    // No DisplayScope above it: the root falls back to the focused output.
-    expect(controller.output, isNull);
   });
 }

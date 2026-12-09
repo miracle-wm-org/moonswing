@@ -1,10 +1,10 @@
-// The todo board's start-up in the shell: the store the bar buttons, the
-// overview's Kanban tab and the sticky notes all read, the task-list sync over
-// the shell's CalDAV accounts, and the start-of-day reminder, posted through
-// the shell's host to its own notification list.
+// The todo board's start-up in the shell: the store the clock popup reads
+// today's cards from, the task-list sync over the shell's CalDAV accounts, and
+// the start-of-day reminder, posted through the shell's host to its own
+// notification list.
 //
-// The board itself is the `moonkan` package's; these are the parts only the
-// shell can do. The standalone Moonkan app opens the same database and syncs
+// The board itself is Moonkan's, and the shell draws none of it; these are the
+// parts only the shell can do. Moonkan opens the same database and syncs
 // nothing — see `todo_caldav_sync.dart` there.
 
 import 'dart:async';
@@ -23,8 +23,8 @@ final TodoCalDavSync todoCalDavSync = TodoCalDavSync(
 
 /// Reads the board and runs the start of the day: today's recurring copies,
 /// then the reminder of what is due. Not a `ShellService` — there is nothing a
-/// panel waits on, and a board that will not read is the overlay's to say, not
-/// a start-up failure.
+/// panel waits on, and a board that will not read is the clock popup's to say,
+/// not a start-up failure.
 void startTodoService() {
   // Into the shell's own notification list, through its host.
   TodoStore.instance.onReminder = (summary, body) => unawaited(

@@ -27,7 +27,9 @@ const int kTodoBusyTimeoutMs = 2000;
 ///     again.
 ///  4. `entries.remote`: the task a card is on the synced CalDAV task list;
 ///     `remote_tombstones`: tasks deleted here and still owed a delete there.
-///  5. `entries.sticky`: a note's colour, size and place on the overview.
+///  5. `entries.sticky`: a note's colour, size and place — from when notes
+///     were sticky notes on the shell's overview. Nothing draws one now; the
+///     rows are kept, and backed up, so nothing a user wrote is lost.
 ///  6. Nothing. An unreleased build kept a card's checklist in a column of its
 ///     own; the checklist is now a part of the body (`todo_checklist.dart`),
 ///     and the version is taken so a database that build wrote still opens.

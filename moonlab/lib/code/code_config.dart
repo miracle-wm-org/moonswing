@@ -1,8 +1,8 @@
 // `[code]`, as a typed object.
 //
 // A section of its own rather than `[modules.*]`: nothing in a panel reads it.
-// The Code tab is the overview's, and its settings sit on a Shell page of their
-// own; standalone Moonlab reads the same table from `config.toml`. The accounts
+// Its settings sit on a Shell page of their own in Moonsettings; Moonlab reads
+// the table from `config.toml`. The accounts
 // it reads are not config at all (`package:moonswing_accounts`).
 
 import 'package:moonswing_host/config_reader.dart';

@@ -24,11 +24,11 @@ import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing_core/theme/tokens.dart';
 
-/// The widest the field grows in the overview's header.
+/// The widest the field grows in the window's header.
 ///
-/// The header gives it whatever is left beside the tab strip, which on a wide
-/// panel is more than a query needs; past this the field would only be a longer
-/// empty box.
+/// The header gives it whatever is left beside the title, which on a wide
+/// window is more than a query needs; past this the field would only be a
+/// longer empty box.
 const double kSettingsSearchFieldMaxWidth = 300;
 
 /// How wide the results card is.
@@ -48,9 +48,8 @@ const double _kResultsGap = 6;
 
 /// The settings search field, and the results it opens.
 ///
-/// It lives in the overview's header, on the left of the tab strip, and only
-/// while the Settings tab is showing; the field takes the width its slot gives
-/// it, up to [kSettingsSearchFieldMaxWidth].
+/// It lives in the window's header, at its far end; the field takes the width
+/// its slot gives it, up to [kSettingsSearchFieldMaxWidth].
 ///
 /// **The results float; they do not push.** The card is an [OverlayPortal]
 /// child, hung under the field by a [CompositedTransformFollower], so the pane

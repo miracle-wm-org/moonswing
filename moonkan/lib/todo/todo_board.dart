@@ -1,6 +1,4 @@
-// The todo board: five columns of cards, the overview's Todo tab. The bar's
-// checklist button opens the overview on that tab, on the output whose bar was
-// clicked; the board has no window of its own.
+// The todo board: five columns of cards, the whole of Moonkan's window.
 //
 // It reads nothing itself. [TodoStore] owns the database, the history of moves
 // and the day turning over; `todo_model.dart` owns every date rule, and
@@ -58,45 +56,6 @@ const double kTodoSearchWidth = 320;
 /// label over every card the pointer crosses on its way across the board is in
 /// the way of reading them.
 const Duration kTodoCardTooltipDelay = Duration(milliseconds: 1000);
-
-/// The board's search, for an embedding that draws the field in a header of
-/// its own — the overview, whose header holds it where the Settings tab has
-/// the settings search — rather than heading the board with it.
-///
-/// The embedder owns it and disposes it, and draws a field over [text] and
-/// [focusNode] that reports each edit to [changed] and passes the keys it
-/// declines through [handleKey], so Escape backs out of the board one layer at
-/// a time from the field as it does from anywhere on the board. Until a
-/// [TodoBoard] is given it, every call is a no-op.
-class TodoSearchController {
-  final TextEditingController text = TextEditingController();
-  final FocusNode focusNode = FocusNode(debugLabel: 'todo search');
-
-  /// How many cards the search leaves showing; null while nothing is searched.
-  ValueListenable<int?> get matches => _matches;
-  final ValueNotifier<int?> _matches = ValueNotifier(null);
-
-  _TodoBoardState? _board;
-
-  /// The field's text changed to [value].
-  void changed(String value) => _board?._onSearchChanged(value);
-
-  /// Empties the field and shows every card again.
-  void clear() => _board?._clearSearch();
-
-  /// Gives the field the keyboard with its text selected — Ctrl+F.
-  void focus() => _board?._focusSearch();
-
-  /// The board's own key handling, for the keys the field lets through.
-  KeyEventResult handleKey(FocusNode node, KeyEvent event) =>
-      _board?._onKey(node, event) ?? KeyEventResult.ignored;
-
-  void dispose() {
-    text.dispose();
-    focusNode.dispose();
-    _matches.dispose();
-  }
-}
 
 /// How the board says how many cards a search left showing.
 String describeTodoMatches(int count) => switch (count) {
@@ -166,13 +125,12 @@ class _Arrivals {
 
 /// The todo board and its backdrop.
 ///
-/// The board, as the overview's Todo tab lays it out: the header, the columns,
-/// and the layers over them.
+/// The header, the columns, and the layers over them.
 ///
-/// It draws no card, scrim or close button of its own — the overview it sits
-/// in has all three. [closingNotifier] is the overview's: the board flips it
-/// when Escape has nothing left on the board to back out of, and listens to it
-/// so a date picker goes as the overview starts its exit.
+/// It draws no window chrome of its own. [closingNotifier] is the window's:
+/// the board flips it when Escape has nothing left on the board to back out
+/// of, and listens to it so a date picker goes when the surface around it
+/// does.
 class TodoBoard extends StatefulWidget {
   const TodoBoard({
     super.key,
@@ -184,37 +142,31 @@ class TodoBoard extends StatefulWidget {
     this.onOpenLink,
     this.copy,
     this.title,
-    this.searchController,
   });
 
   final ValueNotifier<bool> closingNotifier;
 
-  /// The search, where the embedding draws its field (see
-  /// [TodoSearchController]); the board then has no search row of its own.
-  /// Null draws the field on the board, or in the header [title] names.
-  final TodoSearchController? searchController;
-
   /// The window's title, where the board is a window of its own (Moonkan):
   /// drawn in the header every Moonswing app has, with the board's search at
-  /// its far end. Null in the overview, whose header is its own; the search
-  /// then heads the board.
+  /// its far end. Null where something else titles the board; the search then
+  /// heads the board.
   final String? title;
 
-  /// Whether this is the overview's visible tab. Becoming it hands the board's
-  /// search field the keyboard, so the tab opens ready to be searched as the
-  /// board's own window used to.
+  /// Whether the board is what is showing. Becoming it hands the board's
+  /// search field the keyboard, so it opens ready to be searched.
   final bool active;
 
   /// Defaults to the singleton; a widget test passes one over a temporary
   /// directory.
   final TodoStore? store;
 
-  /// The task-list sync, or null where nothing syncs — the standalone app,
-  /// which leaves the task list to the shell (see `todo_caldav_sync.dart`).
-  final TodoCalDavSync? sync;
+  /// The task-list sync, or null where there is nothing to ask about one.
+  /// Moonkan's asks the shell, which is what syncs (see
+  /// `todo_caldav_sync.dart`).
+  final TodoTaskListSync? sync;
 
-  /// Opens wherever CalDAV accounts are signed in to. The overview passes its
-  /// own tab switch; the default is the host's [MoonswingHost.openAccountSettings].
+  /// Opens wherever CalDAV accounts are signed in to; the host's
+  /// [MoonswingHost.openAccountSettings] by default.
   final VoidCallback? onOpenAccounts;
 
   /// What a click on a link in a card's title or body does with its address.
@@ -232,7 +184,7 @@ class TodoBoard extends StatefulWidget {
 
 class _TodoBoardState extends State<TodoBoard> {
   late final TodoStore _store = widget.store ?? TodoStore.instance;
-  late final TodoCalDavSync? _sync = widget.sync;
+  late final TodoTaskListSync? _sync = widget.sync;
 
   /// The embedding, read once: a host is fixed for the life of a window.
   late final MoonswingHost _host = MoonswingHost.of(context);
@@ -255,16 +207,7 @@ class _TodoBoardState extends State<TodoBoard> {
     widget.closingNotifier.addListener(_onClosing);
     _view.addListener(_onView);
     _sidebarCollapsed.addListener(_onSidebarCollapsed);
-    widget.searchController?._board = this;
-    _search.addListener(_onSearch);
     if (widget.active) _focusSearchSoon();
-  }
-
-  /// Keeps [TodoSearchController.matches] to what the search left showing.
-  void _onSearch() {
-    widget.searchController?._matches.value = _search.active
-        ? _search.matches?.length ?? 0
-        : null;
   }
 
   @override
@@ -274,8 +217,8 @@ class _TodoBoardState extends State<TodoBoard> {
   }
 
   /// Gives the search field the keyboard once this frame has laid out —
-  /// before it, the tab is still behind the overview's `ExcludeFocus` and a
-  /// request would be refused.
+  /// before it, a board only now becoming [TodoBoard.active] may still be
+  /// behind an `ExcludeFocus`, and a request would be refused.
   void _focusSearchSoon() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !widget.active) return;
@@ -287,10 +230,9 @@ class _TodoBoardState extends State<TodoBoard> {
     });
   }
 
-  /// A date picker goes as the overview starts its exit, however that was
-  /// asked for — a bar button flips [TodoBoard.closingNotifier] directly —
-  /// rather than sitting over the fade: it floats in the overview's own
-  /// overlay, outside the card that fades.
+  /// A date picker goes as the surface around the board starts to close,
+  /// however that was asked for: it floats in the window's root overlay,
+  /// outside the board.
   void _onClosing() {
     if (!widget.closingNotifier.value || !mounted) return;
     _host.dismissFloats(context);
@@ -335,13 +277,9 @@ class _TodoBoardState extends State<TodoBoard> {
     skipTraversal: true,
   );
 
-  /// The search field's, owned here so the key handler can read and clear it
-  /// — or the embedding's, where it draws the field.
-  late final TextEditingController _searchText =
-      widget.searchController?.text ?? TextEditingController();
-  late final FocusNode _searchFocus =
-      widget.searchController?.focusNode ??
-      FocusNode(debugLabel: 'todo search');
+  /// The search field's, owned here so the key handler can read and clear it.
+  final TextEditingController _searchText = TextEditingController();
+  final FocusNode _searchFocus = FocusNode(debugLabel: 'todo search');
   late final TodoBoardSearch _search = TodoBoardSearch(_store);
 
   /// What the board rebuilds on. Merged once, here: a merge built in `build`
@@ -384,7 +322,7 @@ class _TodoBoardState extends State<TodoBoard> {
       folds: _folds,
       searchField: _buildSearchField(context),
       title: widget.title,
-      searchRow: widget.title == null && widget.searchController == null,
+      searchRow: widget.title == null,
       editing: _editing,
       onEditorDone: _closeEditor,
       opened: _opened,
@@ -505,8 +443,8 @@ class _TodoBoardState extends State<TodoBoard> {
     );
   }
 
-  /// Handled, so the overview's own Escape and Ctrl+F — it is an ancestor —
-  /// never hear a key the board has already answered.
+  /// Handled, so a listener above the board never hears a key the board has
+  /// already answered.
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final key = event.logicalKey;
@@ -552,14 +490,8 @@ class _TodoBoardState extends State<TodoBoard> {
   void dispose() {
     widget.closingNotifier.removeListener(_onClosing);
     _focusNode.dispose();
-    final controller = widget.searchController;
-    if (controller == null) {
-      _searchFocus.dispose();
-      _searchText.dispose();
-    } else if (controller._board == this) {
-      controller._board = null;
-    }
-    _search.removeListener(_onSearch);
+    _searchFocus.dispose();
+    _searchText.dispose();
     _folds.dispose();
     _search.dispose();
     _editing.dispose();
@@ -637,7 +569,7 @@ class _TodoPanel extends StatelessWidget {
 
   /// The board's [TodoBoard.copy], for the pages beside it to copy with.
   final Future<MoonswingCopyResult> Function(String text)? copyText;
-  final TodoCalDavSync? sync;
+  final TodoTaskListSync? sync;
   final VoidCallback? onOpenAccounts;
 
   /// [store] and [search] together.
@@ -653,8 +585,7 @@ class _TodoPanel extends StatelessWidget {
   /// header rather than heading the board.
   final String? title;
 
-  /// Whether the search heads the board: neither in the window's header nor
-  /// in the embedding's (see [TodoBoard.searchController]).
+  /// Whether the search heads the board rather than the window's header.
   final bool searchRow;
   final ValueNotifier<_EditRequest?> editing;
   final VoidCallback onEditorDone;
@@ -969,9 +900,8 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      // No title, icon or close button: the sidebar says where this is, the
-      // overview's tab strip above carries the one ✕, and the board's other
-      // pages are the sidebar's — so the row is the search.
+      // No title, icon or close button: the sidebar says where this is, and
+      // the board's other pages are the sidebar's — so the row is the search.
       padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
       child: Row(
         children: [

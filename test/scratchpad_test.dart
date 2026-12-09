@@ -4,7 +4,7 @@ import 'package:miracle/miracle.dart';
 
 import 'package:moonswing_core/config.dart';
 import 'package:moonswing_core/input_trigger/keysym.dart';
-import 'package:moonswing/keybinds/shell_keybinds.dart';
+import 'package:moonsettings/settings/shortcuts/shell_keybinds.dart';
 import 'package:moonswing/modules/scratchpad.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing/scratchpad/scratchpad_store.dart';

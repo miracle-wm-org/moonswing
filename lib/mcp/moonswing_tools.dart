@@ -6,7 +6,7 @@
 //    what is open where, and moving, resizing, focusing and arranging it. Every
 //    one of these is a command `miraclemsg` would accept, and `wm_run_command`
 //    is `miraclemsg` itself for whatever the helpers do not cover.
-//  * `shell_*`, `todo_*`, `note_*` — the shell over `org.moonswing.Shell`
+//  * `shell_*`, `todo_*` — the shell over `org.moonswing.Shell`
 //    (`lib/control/`), which needs Moonswing running.
 //  * `media_*` and `shell_send_notification` — MPRIS and the freedesktop
 //    notification interface, which any desktop answers.
@@ -28,7 +28,7 @@ import 'package:moonswing/mcp/shell_client.dart';
 
 /// What the server tells the client to put in front of the model.
 const String kMoonswingMcpInstructions = '''
-These tools drive the user's Linux desktop: the Moonswing shell (panels, launcher, overview, notifications, todo board, timers, themes) and its window manager, miracle-wm (or any i3-compatible one, such as sway).
+These tools drive the user's Linux desktop: the Moonswing shell (panels, launcher, notifications, todo board, timers, themes) and its apps (settings, calendar, todo board, code dashboard, system monitor, files) and its window manager, miracle-wm (or any i3-compatible one, such as sway).
 
 Windows: call wm_list_windows first. Every window has a numeric "id"; the other wm_* tools take it as window_id. Leaving window_id out acts on the focused window. Workspaces are named or numbered; outputs are connector names like "DP-1".
 To arrange windows side by side: put them on one workspace (wm_move_window), choose the split with wm_set_layout ("splith" for side by side, "splitv" for stacked, "tabbed"), and size them with wm_resize_window (unit "ppt" is percent of the parent).
@@ -39,7 +39,7 @@ The shell: shell_status says what is running. To open an application, find its i
 Act on what the user asked for. Closing windows, deleting cards and dismissing notifications cannot be undone; confirm with the user before doing them unprompted.''';
 
 /// The prefixes `--only` accepts.
-const List<String> kMoonswingToolGroups = ['wm', 'shell', 'todo', 'note', 'media'];
+const List<String> kMoonswingToolGroups = ['wm', 'shell', 'todo', 'media'];
 
 /// Which tools to offer.
 class MoonswingToolOptions {
@@ -578,34 +578,35 @@ List<McpTool> _shellTools(ShellBusClient shell) {
       },
     ),
     McpTool(
-      name: 'shell_open_overview',
-      title: 'Open the overview',
-      description: 'Opens the overview — the shell\'s full-screen panel — on '
-          'a tab: calendar, system (resource monitor), settings, '
-          'todo (the kanban board), code (review requests and pull requests), '
-          'shortcuts (the key-binding cheat sheet). Never closes it.',
+      name: 'shell_open_app',
+      title: 'Open a Moonswing app',
+      description: 'Opens one of the desktop\'s own apps in a window: '
+          'moonsettings (every setting, and the key-binding cheat sheet), '
+          'mooncal (the calendar), moonkan (the todo board), moonlab (review '
+          'requests and pull requests), moonmonitor (the system monitor), '
+          'moonfile (the file manager). For any other application, use '
+          'shell_search_apps and shell_launch_app.',
       properties: {
-        'tab': Schema.string('The tab.', oneOf: kControlOverviewTabs),
+        'app': Schema.string('The app.', oneOf: kControlApps),
       },
-      required: ['tab'],
-      idempotent: true,
+      required: ['app'],
       handler: (args) async {
-        final tab = args.choice('tab', kControlOverviewTabs);
-        return done('OpenOverview', [DBusString(tab)], 'Opened the $tab tab.');
+        final app = args.choice('app', kControlApps);
+        return done('OpenApp', [DBusString(app)], 'Opened $app.');
       },
     ),
     McpTool(
       name: 'shell_open_settings',
       title: 'Open a settings page',
-      description: 'Opens Settings on a page for the user to look at or '
-          'change: a category, or one bar module\'s own page by its config key '
-          '(clock, weather, battery, workspaces, dock, launcher, …).',
+      description: 'Opens Moonsettings, the settings app, on a page for the '
+          'user to look at or change: a category ("shortcuts" is the '
+          'key-binding cheat sheet), or one bar module\'s own page by its '
+          'config key (clock, weather, battery, workspaces, dock, launcher, …).',
       properties: {
         'category': Schema.string('A settings category.',
             oneOf: kControlSettingsCategories),
         'module': Schema.string('A module\'s config key, instead.'),
       },
-      idempotent: true,
       handler: (args) async {
         final module = args.optionalString('module') ?? '';
         final category = module.isEmpty
@@ -984,28 +985,6 @@ List<McpTool> _shellTools(ShellBusClient shell) {
       destructive: true,
       handler: (args) async =>
           done('DeleteTodo', [DBusString(args.string('id'))], 'Deleted.'),
-    ),
-    McpTool(
-      name: 'note_add',
-      title: 'Add a sticky note',
-      description: 'Adds a sticky note to the overview, where the user will '
-          'find it the next time it opens, and to the board\'s search.',
-      properties: {
-        'title': Schema.string('Optional.'),
-        'body': Schema.string('The note.'),
-      },
-      required: ['body'],
-      handler: (args) async {
-        final values = await shell.callShell(
-          'AddNote',
-          [
-            DBusString(args.optionalString('title') ?? ''),
-            DBusString(args.string('body')),
-          ],
-          's',
-        );
-        return McpToolResult.json({'id': _str(values.first)});
-      },
     ),
     // Sound.
     McpTool(

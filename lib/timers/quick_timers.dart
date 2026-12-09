@@ -1,4 +1,4 @@
-/// Quick timers: named countdowns the user keeps, started from the overview's
+/// Quick timers: named countdowns the user keeps, started from the clock popup's
 /// timer composer with one click — "Tea, 3m", "Pasta, 10m".
 ///
 /// Kept in `config.toml` as `[[modules.clock.quick_timers]]`, beside the other

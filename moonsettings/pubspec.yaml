@@ -1,5 +1,5 @@
 name: moonsettings
-description: "Moonsettings: every Moonswing setting — the machine's and the shell's — as a standalone app, and the package the shell's overview embeds its Settings tab from."
+description: "Moonsettings: every Moonswing setting — the machine's and the shell's — as an app of its own, and the form controls the shell's own surfaces draw with."
 publish_to: "none"
 version: 1.0.0+1
 

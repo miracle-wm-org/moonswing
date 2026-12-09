@@ -1,13 +1,18 @@
 ---
 title: Moonsettings
-description: Every Moonswing setting, as an app of its own — the same pages as the shell's Settings, and live in both.
+description: Every Moonswing setting — the machine's, the shell's and its shortcuts — live in a running shell.
 sidebar:
   order: 8
 ---
 
-Moonsettings is the overview's **Settings** tab in a window of its own: Network, Bluetooth,
-Display, Audio, Keyboard, Power, Default Apps, Accounts, Shell, Window Manager and My Computer,
-with the same search (<kbd>Ctrl</kbd>+<kbd>F</kbd>). The shell does not have to be running.
+Moonsettings is every setting: Network, Bluetooth, Display, Audio, Keyboard, Shortcuts, Power,
+Default Apps, Accounts, Shell, Window Manager and My Computer, with a search
+(<kbd>Ctrl</kbd>+<kbd>F</kbd>). The shell opens it — **Settings…** on a bar's right-click
+menu, the gear in a popup, <kbd>Super</kbd>+<kbd>S</kbd> — and does not have to be running.
+
+**Shortcuts** lists the shell's key bindings and the window manager's; click one of the
+shell's and press a new combination (see
+[Shortcuts](../../configuration/shortcuts/#changing-shortcuts-in-settings)).
 
 **My Computer** says what the machine is — hardware, input devices, operating system and
 desktop session. Click any value to copy it.
@@ -32,15 +37,14 @@ moonsettings shell Wallpaper
 moonsettings miracle "Gaps & Borders"
 ```
 
-The pages are `network`, `bluetooth`, `display`, `audio`, `keyboard`, `power`,
+The pages are `network`, `bluetooth`, `display`, `audio`, `keyboard`, `shortcuts`, `power`,
 `default_apps`, `accounts`, `shell`, `miracle` (Window Manager) and `my_computer`.
 
 ## What it shares with the shell
 
-Everything. It edits the same `~/.config/moonswing/config.toml` and theme files, signs in and
-out of the same accounts, and talks to the same system services. A change made in Moonsettings
-is live in a running shell — a new theme restyles the bars as you pick it — and a change made
-in the shell's Settings shows up in Moonsettings the same way.
+Everything. It edits `~/.config/moonswing/config.toml` and the theme files, signs in and out
+of the accounts every Moonswing app uses, and talks to the same system services. A change made
+in Moonsettings is live in a running shell — a new theme restyles the bars as you pick it.
 
 The **Window Manager** page edits Miracle WM's own configuration, so it is greyed out when the
 session is not Miracle WM.

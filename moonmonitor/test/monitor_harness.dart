@@ -7,18 +7,17 @@ import 'package:moonmonitor/monitor/monitor_view.dart';
 /// The style the standalone host draws in with no shell settings to read.
 final MoonswingStyle kTestStyle = MoonswingSettings.defaults.style;
 
-/// The area the overview hands its Monitor tab at the panel's two clamps
-/// (`kOverlayPanelMinSize`, 720 wide, and `kOverlayPanelMaxSize`, 1400, at the
-/// panel's 1.5 aspect in the shell's `overlay.dart`), less the panel's rim and
-/// padding all round and its header and the gap under it. Copies, because
-/// this package cannot see the shell; Moonmonitor's own window opens between
-/// the two.
+/// The smallest and largest areas the monitor is pinned at: what the shell's
+/// overview — where the monitor was a tab before it was only an app — handed
+/// it at its panel's two clamps (720 and 1400 wide, at 1.5 to 1, less the rim,
+/// padding and header). Kept as the extremes because Moonmonitor's own window
+/// opens between the two.
 const List<Size> kOverviewTabExtremes = [
   Size(720 - 23, 720 / 1.5 - 23 - 56),
   Size(1400 - 23, 1400 / 1.5 - 23 - 56),
 ];
 
-/// What a page of the monitor gets of [kOverviewTabExtremes]: the tab, less
+/// What a page of the monitor gets of [kOverviewTabExtremes]: that area, less
 /// the sidebar beside it and its hairline — open where that leaves the page
 /// [kMonitorMinPageWidth], folded where it would not, as `MonitorView` lays
 /// it out. The narrowest the page is ever drawn.

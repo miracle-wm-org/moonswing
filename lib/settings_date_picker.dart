@@ -233,13 +233,10 @@ const double _kPickerGap = 4;
 /// exit, through `dismissChildren` — and when the button goes away.
 ///
 /// **The card floats in the window's own root [Overlay], never in a popup
-/// window of its own.** This button lives in the overview, a full-screen
-/// overlay-layer surface, and a native popup is a separate compositor surface
-/// whose stacking is the compositor's call, not the shell's: parented to a
-/// surface covering the whole output, it never showed, and the button looked
-/// dead. Nothing outside the window is worth reaching from a form that already
-/// spans the output — the reason the board's card menu and every settings
-/// dropdown float in-window too.
+/// window of its own.** A native popup is a separate compositor surface whose
+/// stacking is the compositor's call, not the shell's: parented to a surface
+/// covering the whole output, it never showed, and the button looked dead —
+/// the reason every dropdown floats in-window too.
 ///
 /// It is still registered with the coordinator, as a child of the
 /// [TransientScope] it was opened under, so a surface that backs out one layer

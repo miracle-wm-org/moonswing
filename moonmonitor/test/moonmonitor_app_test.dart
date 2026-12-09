@@ -1,5 +1,4 @@
-// The standalone app and what it shares with the overview's Monitor tab: the
-// view's leases and pages, the window around it, and `[modules.system_monitor]`
+// The app: the view's leases and pages, the window around it, and `[modules.system_monitor]`
 // read from the shell's configuration.
 
 import 'dart:io';

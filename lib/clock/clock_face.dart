@@ -86,14 +86,14 @@ class ClockFacePalette {
   /// that is traditionally coloured, and it is small enough to be a highlight
   /// rather than a wash.
   factory ClockFacePalette.of(ThemeConfig theme) => ClockFacePalette(
-        face: theme.controlSurface,
-        rim: theme.divider,
-        marks: theme.foreground,
-        minuteMarks: theme.foreground.withValues(alpha: 0.45),
-        numerals: theme.foreground.withValues(alpha: 0.8),
-        hands: theme.foreground,
-        cap: theme.accent,
-      );
+    face: theme.controlSurface,
+    rim: theme.divider,
+    marks: theme.foreground,
+    minuteMarks: theme.foreground.withValues(alpha: 0.45),
+    numerals: theme.foreground.withValues(alpha: 0.8),
+    hands: theme.foreground,
+    cap: theme.accent,
+  );
 
   final Color face;
   final Color rim;
@@ -173,7 +173,10 @@ class ClockFacePainter extends CustomPainter {
         // The twelve hour positions are skipped rather than drawn over: a
         // minute mark under an hour mark is a darker hour mark wherever either
         // colour is translucent.
-        positions: [for (var i = 0; i < 60; i++) if (i % 5 != 0) i / 60],
+        positions: [
+          for (var i = 0; i < 60; i++)
+            if (i % 5 != 0) i / 60,
+        ],
         inner: _minuteMarkInner,
         width: math.max(0.75, radius * 0.012),
         color: palette.minuteMarks,
@@ -274,10 +277,7 @@ class ClockFacePainter extends CustomPainter {
 
       final direction = clockDirection(hour / 12);
       final at = centre + direction * radius * _numeralRing;
-      painter.paint(
-        canvas,
-        at - Offset(painter.width / 2, painter.height / 2),
-      );
+      painter.paint(canvas, at - Offset(painter.width / 2, painter.height / 2));
       painter.dispose();
     }
   }

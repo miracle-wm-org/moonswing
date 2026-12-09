@@ -16,13 +16,13 @@ and open-source models run locally.
 
 ## What it can do
 
-The server has about forty tools in five groups:
+The server has about forty tools in four groups:
 
 | Group | What it reaches | Needs |
 |---|---|---|
 | `wm_*` | Windows, workspaces and screens: list them, focus, move, resize, float, fullscreen, close, set the layout, or send any [miracle-wm command](https://wiki.miracle-wm.org/develop/ipc/commands/) the way `miraclemsg` would | miracle-wm's IPC socket (sway and i3 work too) |
-| `shell_*` | The launcher and the other shortcut actions, the overview and Settings pages, themes, finding and launching apps, screenshots, notifications and do-not-disturb, timers, volume | Moonswing running |
-| `todo_*`, `note_*` | The overview's kanban board and sticky notes | Moonswing running |
+| `shell_*` | The launcher and the other shortcut actions, the Moonswing apps and Settings pages, themes, finding and launching apps, screenshots, notifications and do-not-disturb, timers, volume | Moonswing running |
+| `todo_*` | The todo board | Moonswing running |
 | `media_*` | What's playing, and play, pause and skip, in any MPRIS player | Nothing extra |
 
 `shell_send_notification` uses the standard notification interface, so it works with
@@ -73,7 +73,7 @@ See [Security](#security) before you make it reachable from anywhere but this ma
 | Option | |
 |---|---|
 | `--read-only` | Only offer tools that change nothing: listing, status, screenshots. A good way to start. |
-| `--only wm,shell` | Only offer these groups (`wm`, `shell`, `todo`, `note`, `media`). Small models do much better with fewer tools to choose from. |
+| `--only wm,shell` | Only offer these groups (`wm`, `shell`, `todo`, `media`). Small models do much better with fewer tools to choose from. |
 | `--allow-exec` | Let the model run any command line through the window manager's `exec`. Off by default; see [Security](#security). |
 | `--http [HOST:]PORT` | Serve over HTTP instead of stdio. |
 | `--token TOKEN` | Require `Authorization: Bearer TOKEN` over HTTP. You can also set `MOONSWING_MCP_TOKEN`. |

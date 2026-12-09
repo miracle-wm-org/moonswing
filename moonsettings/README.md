@@ -1,12 +1,13 @@
 # Moonsettings
 
-Every Moonswing setting — the machine's and the shell's — as an app of its own,
-and the package the shell's overview embeds its Settings tab from.
+Every Moonswing setting — the machine's and the shell's. The shell opens it
+for every settings link, and draws its own surfaces with its form controls.
 
 - `lib/settings/` — the settings: every page, the themed form controls the
   pages (and the shell's own surfaces) are built from, the catalogue every
   field is described in, the search, and `SettingsView` — the sidebar and the
-  page it selects, which is what the overview and this app both host.
+  page it selects. `shortcuts/` is the Shortcuts page: the shell's key
+  bindings, rebound by a key press, and the window manager's.
 - A page that asks for a file floats Moonfile's chooser
   (`package:moonfile/picker.dart`).
 - `lib/app/` + `lib/main.dart` — the standalone app: `SettingsView` under a

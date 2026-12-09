@@ -39,7 +39,7 @@ start a local server.
   --read-only         Offer only the tools that change nothing (listing
                       windows, reading status, screenshots).
   --only GROUPS       Offer only these tool groups, comma-separated: wm,
-                      shell, todo, note, media. Small models choose better
+                      shell, todo, media. Small models choose better
                       among fewer tools.
   --allow-exec        Let the model run arbitrary command lines through the
                       window manager's exec. Off by default.

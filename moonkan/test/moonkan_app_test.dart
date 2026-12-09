@@ -64,9 +64,7 @@ void main() {
     );
   });
 
-  testWidgets('a GitHub link is its title, as it is in the overview', (
-    tester,
-  ) async {
+  testWidgets('a GitHub link is its title', (tester) async {
     final tokens = Directory.systemTemp.createTempSync('moonkan-github-');
     addTearDown(() => tokens.deleteSync(recursive: true));
     final client = FakeGithubClient()

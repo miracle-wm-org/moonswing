@@ -19,6 +19,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:miracle/miracle.dart';
+import 'package:moonswing_core/config.dart' show ShortcutsConfig;
 
 import 'package:moonswing/miracle_manager.dart';
 
@@ -44,6 +45,10 @@ class ScratchpadStore extends ChangeNotifier {
   /// Why the last action failed, or null when it worked (or none has run).
   /// Short enough for a tooltip.
   String? get error => _error;
+
+  /// `[shortcuts]` as the shell registered them at start-up — what the keys
+  /// actually do until a restart, and so what the bar button's tooltip names.
+  ShortcutsConfig shortcuts = const ShortcutsConfig();
 
   /// Points the store at whatever sends its commands. Called once from
   /// `main()` through [startScratchpadService].
@@ -117,8 +122,12 @@ ScratchpadCommandRunner miracleScratchpadRunner(MiracleManager manager) =>
 
 /// Points the shared store at the shell's miracle connection.
 ///
-/// Not a `ShellService`, [startKeybindService]'s reason: there is nothing to
+/// Not a `ShellService`: there is nothing to
 /// start, and a machine with no compositor must not settle a start-up task
 /// `failed` over a scratchpad nobody has touched.
-void startScratchpadService(MiracleManager miracle) =>
-    ScratchpadStore.instance.bind(miracleScratchpadRunner(miracle));
+void startScratchpadService(
+  MiracleManager miracle, {
+  ShortcutsConfig shortcuts = const ShortcutsConfig(),
+}) => ScratchpadStore.instance
+  ..bind(miracleScratchpadRunner(miracle))
+  ..shortcuts = shortcuts;

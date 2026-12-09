@@ -676,7 +676,6 @@ void main() {
             child: QuickSettingsPanel(
               services: services,
               onClose: onClose ?? () {},
-              output: 'DP-1',
             ),
           ),
         ),
@@ -733,13 +732,12 @@ void main() {
         SettingsRoute.audioOutput,
         SettingsRoute.audioInput,
         const SettingsRoute(category: 'display'),
-        const SettingsRoute.tab(OverviewTab.settings),
+        const SettingsRoute(),
       ];
       for (var i = 0; i < expected.length; i++) {
         await tester.tap(gears.at(i));
         await tester.pump();
         expect(f.settings.pending, expected[i], reason: 'gear $i');
-        expect(f.settings.output, 'DP-1');
         f.settings.consume();
       }
       expect(closed, expected.length);
