@@ -170,12 +170,22 @@ String builtInCommandLabel(BuiltInKeyCommand command) => switch (command) {
 };
 
 /// What one animation part moves.
-String animationTypeLabel(AnimationType type) => switch (type) {
-  AnimationType.disabled => 'None',
-  AnimationType.slide => 'Slide',
-  AnimationType.grow => 'Grow',
-  AnimationType.shrink => 'Shrink',
-  AnimationType.fade => 'Fade',
+///
+/// A lookup on [AnimationType.wireName] with a fallback, as
+/// [animateableEventLabel] is, rather than an exhaustive switch on the enum:
+/// `package:miracle` is a git dependency the shell and its apps each resolve
+/// for themselves, and an exhaustive switch stops compiling the day upstream
+/// adds a type (miracle-wm 0.12's `window_resize`) — or, naming that type,
+/// against every lock still on an older revision. A type this does not know
+/// is offered under its own name instead.
+String animationTypeLabel(AnimationType type) => switch (type.wireName) {
+  'disabled' => 'None',
+  'slide' => 'Slide',
+  'grow' => 'Grow',
+  'shrink' => 'Shrink',
+  'fade' => 'Fade',
+  'window_resize' => 'Resize',
+  final name => _humanise(name),
 };
 
 /// The name of an easing curve, as <https://easings.net/> writes it.
