@@ -52,6 +52,11 @@ dependencies:
   # surfaces draw with its form controls.
   moonsettings:
     path: moonsettings
+  # The calendar — the overview's Calendar tab, its world clocks and the
+  # stores' start-up — which is also the standalone Mooncal app. The tab is
+  # its `CalendarTab`, drawn in the shell's theme and controls as it is there.
+  mooncal:
+    path: mooncal
   # The shell's model layer, shared with Moonsettings: config.toml and its
   # sections, the theme and icon packs, and the stores and system clients the
   # settings pages edit.

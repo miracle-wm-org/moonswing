@@ -2,7 +2,7 @@
 title: Moonfile
 description: The file manager, and the file chooser every application is shown.
 sidebar:
-  order: 9
+  order: 10
 ---
 
 Moonfile is Moonswing's file manager: browse your folders, open a file with its default

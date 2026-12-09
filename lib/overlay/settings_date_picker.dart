@@ -12,7 +12,7 @@ import 'package:flutter/widgets.dart';
 import 'package:moonswing_core/hover_region.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/icons/shell_icon.dart';
-import 'package:moonswing/overlay/calendar/month.dart';
+import 'package:mooncal/calendar/month.dart';
 import 'package:moonsettings/settings/controls.dart';
 import 'package:moonswing/popup.dart';
 import 'package:moonswing/popup_coordinator.dart';

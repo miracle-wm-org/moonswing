@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"
+     role="img" aria-label="A calendar page, in silhouette in front of a full moon">
+  <!-- Mooncal's icon: Moonswing's night tile and moon (assets/moonswing-mark.svg),
+       with a calendar page in the place of the swing. -->
+  <defs>
+    <radialGradient id="mc-sky" cx="128" cy="124" r="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2A3566"/>
+      <stop offset=".45" stop-color="#141A3D"/>
+      <stop offset="1" stop-color="#070A1C"/>
+    </radialGradient>
+    <radialGradient id="mc-glow" cx="128" cy="124" r="118" gradientUnits="userSpaceOnUse">
+      <stop offset=".62" stop-color="#F7ECCB" stop-opacity=".5"/>
+      <stop offset=".78" stop-color="#F7ECCB" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#F7ECCB" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mc-face" cx="112" cy="106" r="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFDF2"/>
+      <stop offset=".7" stop-color="#F7ECCB"/>
+      <stop offset="1" stop-color="#E3CF98"/>
+    </radialGradient>
+    <clipPath id="mc-tile">
+      <rect width="256" height="256" rx="52"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#mc-tile)">
+  <rect width="256" height="256" fill="url(#mc-sky)"/>
+  <g fill="#FDF7E0">
+    <circle cx="30" cy="40" r="1.6"/>
+    <circle cx="214" cy="30" r="1.9"/>
+    <circle cx="232" cy="96" r="1.3"/>
+    <circle cx="24" cy="150" r="1.4"/>
+    <circle cx="226" cy="204" r="1.6"/>
+    <circle cx="44" cy="222" r="1.2"/>
+  </g>
+  <circle cx="128" cy="124" r="118" fill="url(#mc-glow)"/>
+  <circle cx="128" cy="124" r="86" fill="url(#mc-face)"/>
+  <g fill="#E3CF98" opacity=".55">
+    <circle cx="168" cy="160" r="9"/>
+    <circle cx="86" cy="172" r="6"/>
+    <circle cx="176" cy="84" r="5"/>
+  </g>
+  <!-- The calendar: a page with its two rings, a header band and a grid of
+       days, one of them the moon's colour. -->
+  <g fill="#0B0F26">
+    <rect x="76" y="76" width="104" height="96" rx="14"/>
+  </g>
+  <g fill="none" stroke="#0B0F26" stroke-width="9" stroke-linecap="round">
+    <path d="M102 62 V84"/>
+    <path d="M154 62 V84"/>
+  </g>
+  <g fill="#F7ECCB" opacity=".9">
+    <rect x="90" y="110" width="16" height="14" rx="3"/>
+    <rect x="112" y="110" width="16" height="14" rx="3"/>
+    <rect x="134" y="110" width="16" height="14" rx="3"/>
+    <rect x="156" y="110" width="12" height="14" rx="3"/>
+    <rect x="90" y="132" width="16" height="14" rx="3"/>
+    <rect x="134" y="132" width="16" height="14" rx="3"/>
+    <rect x="156" y="132" width="12" height="14" rx="3"/>
+    <rect x="90" y="154" width="16" height="10" rx="3"/>
+    <rect x="112" y="154" width="16" height="10" rx="3"/>
+  </g>
+  <rect x="110" y="130" width="20" height="18" rx="4" fill="#F7ECCB" stroke="#E3CF98" stroke-width="2"/>
+  <!-- The ground the moon rises over, as the swing's branch is in the mark. -->
+  <path d="M0 214 C60 200 120 206 180 198 C214 194 240 196 256 200 V256 H0 Z" fill="#0B0F26"/>
+  </g>
+</svg>

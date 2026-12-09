@@ -9,7 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moonswing/clock/clock_face.dart';
 import 'package:moonswing/clock/clock_hands.dart';
-import 'package:moonswing/clock/minute_clock_store.dart';
+import 'package:mooncal/clock/minute_clock_store.dart';
 import 'package:moonswing_core/config.dart';
 import 'package:moonswing/desktop/widgets/analog_clock_widget.dart';
 import 'package:moonswing/desktop/widgets/desktop_widget.dart';

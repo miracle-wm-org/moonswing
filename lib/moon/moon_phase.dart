@@ -466,7 +466,7 @@ MoonTimes moonTimesFor({
   required double longitude,
 }) {
   // The calendar day, built from its parts rather than by adding 24 hours — the
-  // `overlay/calendar/month.dart` discipline. A day on which the clocks change
+  // `mooncal/lib/calendar/month.dart` discipline. A day on which the clocks change
   // is 23 or 25 hours long, and a scan that assumed 24 would miss an hour of it.
   final start = DateTime(day.year, day.month, day.day);
   final end = DateTime(day.year, day.month, day.day + 1);

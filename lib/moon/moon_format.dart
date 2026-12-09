@@ -4,13 +4,13 @@
 // a readout is the half of a feature that is trivially wrong and trivially
 // testable, and putting it in the widget makes it neither.
 //
-// Deliberately not `overlay/calendar/time_zones.dart`'s `formatClockTime`: that
+// Deliberately not `mooncal/lib/calendar/time_zones.dart`'s `formatClockTime`: that
 // file is the one place allowed to import `package:timezone`, and `lib/moon/` is
 // a plain unit test. Nothing here formats a *zone* — every instant the Moon layer
 // prints is already in local time.
 
 /// Three-letter month names. Spelled out rather than taken from `intl`, the
-/// `overlay/calendar/month.dart` and `weather_api.dart` call: twelve labels are
+/// `mooncal/lib/calendar/month.dart` and `weather_api.dart` call: twelve labels are
 /// not formatting machinery.
 const List<String> kMonthLabels = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',

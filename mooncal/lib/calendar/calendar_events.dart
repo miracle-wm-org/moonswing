@@ -14,12 +14,12 @@
 
 import 'package:flutter/widgets.dart';
 
-import 'package:moonswing/clock/minute_clock_store.dart';
+import 'package:mooncal/clock/minute_clock_store.dart';
 import 'package:moonswing_core/google/google_api.dart';
 import 'package:moonswing_core/accounts/calendar_event_source.dart';
 import 'package:moonswing_core/hover_region.dart';
-import 'package:moonswing/overlay/calendar/event_layout.dart';
-import 'package:moonswing/overlay/calendar/month.dart';
+import 'package:mooncal/calendar/event_layout.dart';
+import 'package:mooncal/calendar/month.dart';
 import 'package:moonsettings/settings/controls.dart';
 import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing_core/theme/theme_config.dart';

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Mooncal
+GenericName=Calendar
+Comment=The month, week and day with your Google, CalDAV and file calendars, and world clocks
+Exec=@BINDIR@/mooncal
+Icon=org.moonswing.Mooncal
+Categories=Office;Calendar;Utility;
+Keywords=calendar;events;meetings;schedule;agenda;month;week;day;google;caldav;ics;time zone;world clock;
+StartupWMClass=org.moonswing.Mooncal
+Terminal=false

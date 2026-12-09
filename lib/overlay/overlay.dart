@@ -16,7 +16,7 @@ import 'package:moonswing/timers/timer_widgets.dart';
 import 'package:moonswing_core/theme/overlay_effect.dart';
 import 'package:moonswing_core/theme/tokens.dart';
 import 'package:moonswing_core/config.dart';
-import 'package:moonswing/overlay/calendar/calendar_tab.dart';
+import 'package:mooncal/calendar/calendar_tab.dart';
 import 'package:moonsettings/settings/settings_catalog.dart';
 import 'package:moonsettings/settings/settings_highlight.dart';
 import 'package:moonswing_core/accounts/accounts_scope.dart';
@@ -718,7 +718,13 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
     final active = _selectedTab == tab;
     switch (tab) {
       case OverviewTab.calendar:
-        return CalendarTab(active: active);
+        // Mooncal's calendar (the `mooncal` package), which is also an app of
+        // its own; its ⚙ is Shell › Calendar on the Settings tab beside it.
+        return CalendarTab(
+          active: active,
+          onOpenSettings: () =>
+              openSettingsAt(context, SettingsCatalog.calendarWeekStart),
+        );
       case OverviewTab.system:
         // Moonmonitor's view, which is also an app of its own: drawn through
         // the shell's host, as the Code tab's dashboard is.

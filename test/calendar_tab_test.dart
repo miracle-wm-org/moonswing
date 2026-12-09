@@ -3,8 +3,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moonswing_core/config.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
-import 'package:moonswing/overlay/calendar/calendar_tab.dart';
-import 'package:moonswing/overlay/calendar/month.dart';
+import 'package:mooncal/calendar/calendar_tab.dart';
+import 'package:mooncal/calendar/month.dart';
 import 'package:moonsettings/settings/controls.dart';
 import 'package:moonswing/scopes.dart';
 
@@ -15,6 +15,7 @@ import 'paint_counter.dart';
 Future<void> pumpTab(
   WidgetTester tester, {
   Size size = const Size(696, 456),
+  VoidCallback? onOpenSettings,
 }) async {
   const theme = ThemeConfig();
   await tester.pumpWidget(
@@ -33,10 +34,11 @@ Future<void> pumpTab(
             // active: false is what keeps the clock column's one-second timer
             // out of the test zone; a pending timer fails the binding's
             // end-of-test invariants.
-            child: const CalendarTab(
+            child: CalendarTab(
               active: false,
               weekStart: DateTime.sunday,
-              worldClocks: [],
+              worldClocks: const [],
+              onOpenSettings: onOpenSettings,
             ),
           ),
         ),
@@ -68,6 +70,24 @@ void main() {
     for (var d = 1; d <= daysInMonth(now.year, now.month); d++) {
       expect(find.text('$d'), findsWidgets, reason: 'day $d is missing');
     }
+  });
+
+  testWidgets('the header\'s ⚙ opens the calendar\'s settings', (tester) async {
+    // With nowhere to send it, there is no button.
+    await pumpTab(tester);
+    expect(_iconButton(ShellGlyph.settings), findsNothing);
+
+    var opened = 0;
+    await pumpTab(tester, onOpenSettings: () => opened++);
+    final gear = _iconButton(ShellGlyph.settings);
+    expect(gear, findsOneWidget);
+    expect(
+      tester.widget<SettingsIconButton>(gear).tooltip,
+      'Calendar settings',
+    );
+    await tester.tap(gear);
+    await tester.pump();
+    expect(opened, 1);
   });
 
   testWidgets('shows the weekday header row', (tester) async {

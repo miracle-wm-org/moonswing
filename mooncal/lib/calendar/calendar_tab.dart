@@ -9,7 +9,7 @@ import 'package:moonswing_core/accounts/calendar_event_source.dart';
 import 'package:moonswing_core/app_info.dart';
 import 'package:moonswing_core/caldav/caldav_calendar_store.dart';
 import 'package:moonswing_core/calendar_files/calendar_file_store.dart';
-import 'package:moonswing/clock/minute_clock_store.dart';
+import 'package:mooncal/clock/minute_clock_store.dart';
 import 'package:moonswing_core/config.dart';
 import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing_core/google/google_api.dart';
@@ -17,12 +17,12 @@ import 'package:moonswing_core/google/google_calendar_store.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing_core/loading_indicator.dart';
-import 'package:moonswing/overlay/calendar/calendar_events.dart';
-import 'package:moonswing/overlay/calendar/clock_column.dart';
-import 'package:moonswing/overlay/calendar/event_details.dart';
-import 'package:moonswing/overlay/calendar/event_layout.dart';
-import 'package:moonswing/overlay/calendar/month.dart';
-import 'package:moonswing/overlay/calendar/time_zones.dart';
+import 'package:mooncal/calendar/calendar_events.dart';
+import 'package:mooncal/calendar/clock_column.dart';
+import 'package:mooncal/calendar/event_details.dart';
+import 'package:mooncal/calendar/event_layout.dart';
+import 'package:mooncal/calendar/month.dart';
+import 'package:mooncal/calendar/time_zones.dart';
 import 'package:moonsettings/settings/controls.dart';
 import 'package:moonswing_core/hover_region.dart';
 import 'package:moonswing_core/shared_scopes.dart';
@@ -46,6 +46,11 @@ import 'package:moonswing_core/theme/tokens.dart';
 /// The world clocks are read from and written straight back to [ConfigStore]:
 /// one consumer in one window, and adding and removing *are* the persisted
 /// events.
+///
+/// What it shows is chosen in Settings › Shell › Calendar, and the header's ⚙
+/// goes there through [onOpenSettings] — the overview's own Settings tab. This
+/// is also the whole of Mooncal's window, whose app header has the button
+/// instead.
 class CalendarTab extends StatefulWidget {
   const CalendarTab({
     super.key,
@@ -61,6 +66,7 @@ class CalendarTab extends StatefulWidget {
     this.files,
     this.openUrl,
     this.minuteClock,
+    this.onOpenSettings,
   });
 
   /// Whether this is the tab the user is looking at.
@@ -110,6 +116,9 @@ class CalendarTab extends StatefulWidget {
   /// Where the week and day views' line marking now reads the time, or null
   /// for the shell's. Injected by tests.
   final MinuteClockStore? minuteClock;
+
+  /// Opens the calendar's settings — Shell › Calendar — or null for no ⚙.
+  final VoidCallback? onOpenSettings;
 
   @override
   _CalendarTabState createState() => _CalendarTabState();
@@ -415,6 +424,7 @@ class _CalendarTabState extends State<CalendarTab> {
             onEvent: (event) => _openEvent(context, event),
             events: source,
             minuteClock: widget.minuteClock,
+            onOpenSettings: widget.onOpenSettings,
           ),
         ),
         Container(width: 1, color: theme.divider),
@@ -474,6 +484,7 @@ class _CalendarPane extends StatelessWidget {
     required this.onEvent,
     required this.events,
     required this.minuteClock,
+    required this.onOpenSettings,
   });
 
   final CalendarView view;
@@ -491,6 +502,7 @@ class _CalendarPane extends StatelessWidget {
   final CalendarEventSource? events;
 
   final MinuteClockStore? minuteClock;
+  final VoidCallback? onOpenSettings;
 
   String get _title => switch (view) {
     CalendarView.month =>
@@ -547,6 +559,7 @@ class _CalendarPane extends StatelessWidget {
             onNext: () => onStep(1),
             onToday: onToday,
             onView: onView,
+            onOpenSettings: onOpenSettings,
           ),
           if (events != null) _EventsError(store: events),
           const SizedBox(height: 12),
@@ -659,6 +672,7 @@ class _CalendarHeader extends StatelessWidget {
     required this.onNext,
     required this.onToday,
     required this.onView,
+    required this.onOpenSettings,
   });
 
   final String title;
@@ -670,12 +684,14 @@ class _CalendarHeader extends StatelessWidget {
   final VoidCallback onNext;
   final VoidCallback onToday;
   final ValueChanged<CalendarView> onView;
+  final VoidCallback? onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
     final theme = ThemeScope.of(context);
     final view = this.view;
     final events = this.events;
+    final onOpenSettings = this.onOpenSettings;
     return Row(
       children: [
         // The title takes every pixel the controls leave, so the controls are
@@ -737,6 +753,16 @@ class _CalendarHeader extends StatelessWidget {
           size: 12,
           onTap: onNext,
         ),
+        if (onOpenSettings != null) ...[
+          const SizedBox(width: 4),
+          SettingsIconButton(
+            key: const ValueKey('calendar settings'),
+            icon: ShellGlyph.settings,
+            size: 12,
+            tooltip: 'Calendar settings',
+            onTap: onOpenSettings,
+          ),
+        ],
       ],
     );
   }
