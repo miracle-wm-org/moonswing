@@ -395,11 +395,11 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: HEAD
-      resolved-ref: "5de1c4a0ef3d536144be6618cfefa0e23cae4232"
+      ref: "sync-config-h-0.12"
+      resolved-ref: d061ca297651fd59cc1b0e15cd283a5494a602cc
       url: "https://github.com/miracle-wm-org/miracle.dart.git"
     source: git
-    version: "2.4.0"
+    version: "2.5.0"
   mocktail:
     dependency: transitive
     description:

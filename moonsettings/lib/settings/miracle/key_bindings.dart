@@ -203,6 +203,19 @@ class MiracleKeyBindingsSection extends StatelessWidget {
               _editCustom(index, (binding) => binding.copyWith(command: text)),
         ),
       ),
+      // Miracle refuses a custom command on the lock screen unless it is
+      // allowed here, so a key that should still work there (a media key, a
+      // brightness script) has to say so.
+      footer: _LabelledControl(
+        label: 'Runs while locked',
+        child: SettingsToggle(
+          value: binding.allowOnLockscreen,
+          onChanged: (next) => _editCustom(
+            index,
+            (binding) => binding.copyWith(allowOnLockscreen: next),
+          ),
+        ),
+      ),
     );
   }
 
@@ -272,6 +285,7 @@ class _BindingCard extends StatelessWidget {
     required this.onModifiers,
     required this.onKey,
     required this.onAction,
+    this.footer,
   });
 
   final String shortcut;
@@ -285,6 +299,9 @@ class _BindingCard extends StatelessWidget {
   final ValueChanged<Set<Modifier>> onModifiers;
   final ValueChanged<int> onKey;
   final ValueChanged<KeyboardAction> onAction;
+
+  /// Anything one kind of binding has and the other does not, under the rest.
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -347,6 +364,7 @@ class _BindingCard extends StatelessWidget {
             onChanged: onModifiers,
           ),
         ),
+        if (footer case final footer?) ...[const SizedBox(height: 10), footer],
       ],
     );
   }
@@ -385,7 +403,8 @@ class _LabelledControl extends StatelessWidget {
 String _customSignature(MiracleConfig config) => [
   for (final binding in config.customKeyCommands)
     '${binding.key}|${binding.action.value}|${binding.command}|'
-        '${sortModifiers(binding.modifiers).map((m) => m.wireName).join('+')}',
+        '${sortModifiers(binding.modifiers).map((m) => m.wireName).join('+')}|'
+        '${binding.allowOnLockscreen}',
 ].join('\n');
 
 String _overrideSignature(MiracleConfig config) => [

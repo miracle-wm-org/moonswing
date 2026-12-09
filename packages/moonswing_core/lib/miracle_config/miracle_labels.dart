@@ -176,6 +176,7 @@ String animationTypeLabel(AnimationType type) => switch (type) {
   AnimationType.grow => 'Grow',
   AnimationType.shrink => 'Shrink',
   AnimationType.fade => 'Fade',
+  AnimationType.windowResize => 'Window resize',
 };
 
 /// The name of an easing curve, as <https://easings.net/> writes it.

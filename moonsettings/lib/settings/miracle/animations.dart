@@ -157,7 +157,8 @@ class _EventCard extends StatelessWidget {
   final int index;
 
   /// Runs [body] against the event as the store holds it *now*.
-  void _withEvent(void Function(AnimateableEvent event) body, {
+  void _withEvent(
+    void Function(AnimateableEvent event) body, {
     bool structural = false,
   }) {
     void mutate(MiracleConfig config) {
@@ -385,5 +386,5 @@ String _eventsSignature(MiracleConfig config) => [
 String _partsSignature(AnimateableEvent event) => [
   for (final part in event.parts)
     '${part.type.value}:${part.function.value}:${part.c1}:${part.c2}:'
-        '${part.c3}:${part.c4}:${part.c5}:${part.n1}:${part.d1}',
+        '${part.c3}:${part.c4}:${part.c5}:${part.n1}:${part.d1}:${part.scale}',
 ].join(';');

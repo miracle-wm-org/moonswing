@@ -36,6 +36,9 @@ dependencies:
   miracle:
     git:
       url: https://github.com/miracle-wm-org/miracle.dart.git
+      # The bindings for libmiracle-wm-c 0.12 (miracle.dart#4); back to main
+      # once that is merged.
+      ref: sync-config-h-0.12
   # Settings › Display: output management over the session's own Wayland
   # connection.
   wayland:
