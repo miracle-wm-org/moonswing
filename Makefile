@@ -109,7 +109,7 @@ install: build build-mcp install-portal install-moonkan install-moonlab \
 	@echo "Installed to $(PREFIX). Make sure $(BINDIR) is in your PATH."
 	@echo "For the lock screen, also run: sudo make install-pam"
 
-# The standalone board, and a desktop entry so a launcher finds it.
+# The standalone board, its desktop entry, and its icon.
 install-moonkan: build-moonkan
 	install -d $(BINDIR) $(KANDIR) $(APPSDIR) $(ICONDIR)
 	install -m 755 $(KANBUNDLE)/moonkan $(KANDIR)/moonkan
@@ -117,7 +117,8 @@ install-moonkan: build-moonkan
 	cp -r $(KANBUNDLE)/data/. $(KANDIR)/data/
 	@printf '#!/bin/sh\nexec "$(KANDIR)/moonkan" "$$@"\n' > $(BINDIR)/moonkan
 	chmod 755 $(BINDIR)/moonkan
-	install -m 644 assets/moonkan-icon.svg $(ICONDIR)/org.moonswing.Moonkan.svg
+	install -m 644 moonkan/linux/icons/org.moonswing.Moonkan.svg \
+		$(ICONDIR)/org.moonswing.Moonkan.svg
 	sed 's|@BINDIR@|$(BINDIR)|' moonkan/linux/org.moonswing.Moonkan.desktop.in \
 		> $(APPSDIR)/org.moonswing.Moonkan.desktop
 

@@ -292,8 +292,12 @@ parts:
       mkdir -p "${CRAFT_PART_INSTALL}/moonkan"
       cp -r "${CRAFT_PART_BUILD}/moonkan/build/linux/x64/release/bundle/." \
         "${CRAFT_PART_INSTALL}/moonkan/"
-      # Moonlab (the `moonlab` app below), the same way and into moonlab/, plus
-      # its icon where the desktop entry's ${SNAP}-relative Icon= finds it.
+      # Its icon, where the desktop entry's ${SNAP}-relative Icon= finds it.
+      install -D -m 644 \
+        "${CRAFT_PART_BUILD}/moonkan/linux/icons/org.moonswing.Moonkan.svg" \
+        "${CRAFT_PART_INSTALL}/share/icons/hicolor/scalable/apps/org.moonswing.Moonkan.svg"
+      # Moonlab (the `moonlab` app below), the same way and into moonlab/, with
+      # its icon beside Moonkan's.
       (cd "${CRAFT_PART_BUILD}/moonlab" && flutter pub get && \
         flutter build linux --release)
       mkdir -p "${CRAFT_PART_INSTALL}/moonlab"
@@ -522,11 +526,8 @@ parts:
       # The shipped themes' own wallpapers (`wallpaper = "wallpaper-forest.jpg"`),
       # resolved by name at run time by lib/theme/theme_wallpaper.dart.
       wallpaper-*.jpg: share/moonswing/
-      # Moonkan's icon, which its desktop entry names by path under $SNAP.
-      moonkan-icon.svg: share/icons/hicolor/scalable/apps/org.moonswing.Moonkan.svg
     stage:
       # CREDITS.md is the rest of assets/; nothing should land at the snap root.
       - share/moonswing/wallpaper.jpg
       - share/moonswing/lock-wallpaper.jpg
       - share/moonswing/wallpaper-*.jpg
-      - share/icons/hicolor/scalable/apps/org.moonswing.Moonkan.svg
