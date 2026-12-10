@@ -20,6 +20,7 @@ const Map<String, String> kBuiltInThemes = {
   'glassy': _glassy,
   'forest': _forest,
   'autumn': _autumn,
+  'winter': _winter,
   'dracula': _dracula,
   'midnight': _midnight,
   'carbon': _carbon,
@@ -27,14 +28,14 @@ const Map<String, String> kBuiltInThemes = {
 };
 
 const String _forest = '''
-# Forest — a timber beam on capstones, overgrown, with every menu a trunk.
+# Forest — a band of greenwood on capstones, overgrown, with every menu a trunk.
 #
-# The one shipped theme that is made of something. The bar is a plank of
-# oak (panel_texture) carved with a lit top edge and a shadowed lip
-# (panel_bevel), sitting on a mossy capstone at each end (panel_end_*), and
-# the woods have got to it: ivy hangs off its inner edge, moss drips from it,
-# ferns spring from the stones and amber berries catch the light among the
-# leaves (panel_foliage). The leaves hang past the bar and over the windows
+# The bar is the canopy itself: beech, ivy and fern fronds three deep with sun
+# dappling through them (panel_texture = "canopy"), given a lit top edge and a
+# shadowed lip (panel_bevel), held between a mossy capstone at each end
+# (panel_end_*), and the woods spill off it: ivy hangs off its inner edge,
+# moss drips from it, ferns spring from the stones and amber berries catch the
+# light among the leaves (panel_foliage). The leaves hang past the bar and over the windows
 # beneath it — the bar's surface grows by panel_overhang to hold them, and
 # that strip is cut out of its input region, so the leaves are paint and a
 # click on one lands on the window behind it.
@@ -43,12 +44,13 @@ const String _forest = '''
 # bar rather than floating by it; its join flares like a trunk's foot
 # (popup_attach_radius); its rim is a thick band of bark (popup_border_*)
 # around a dark heartwood card with the faintest grain in it; roots spread
-# along the beam on either side of it (popup_roots); and it *grows* into
+# along the bar on either side of it (popup_roots); and it *grows* into
 # place, narrow and crowned at first and thickening as it rises
 # (popup_animation = "sprout"), while the leaves around its mouth shiver.
 #
-# None of it is an asset. The wood, the stones, the bark and every leaf are
-# drawn from seeded arithmetic (lib/decor/), so this file is the whole theme.
+# None of it is an asset. The canopy, the wood, the stones, the bark and every
+# leaf are drawn from seeded arithmetic (lib/decor/), so this file is the
+# whole theme.
 name = "Forest"
 
 font = "Ubuntu Sans"
@@ -63,9 +65,10 @@ wallpaper = "wallpaper-forest.jpg"
 # Sea green: the one saturated green, spent on what is active. Dark enough to
 # carry kOnAccent's white, so it fills a button rather than only outlining one.
 accent               = "#2E8B57"
-# Birch-pale parchment, which holds its contrast on oak and on heartwood alike.
+# Birch-pale parchment, which holds its contrast on the leaves and on heartwood
+# alike.
 foreground           = "#F4EDDD"
-# Moss over wood: a hovered button on the beam is a patch of moss on it.
+# Moss among the leaves: a hovered button on the bar is a patch of moss in it.
 surface_hover        = "#4A6B35"
 surface_pressed      = "#5E8743"
 workspace_background = "#2B3A22"
@@ -82,26 +85,26 @@ notification_badge   = "#F0A53A"
 notification_badge_foreground = "#231708"
 scrim                = "#8A0E120B"
 
-# The beam is opaque oak: the panel's own fill is the dark under the grain,
-# and the gradient is off because the wood is the picture.
-panel_background     = "#FF1E150D"
+# The bar is opaque: the panel's own fill is the dark under the leaves, and
+# the gradient is off because the canopy is the picture.
+panel_background     = "#FF141C10"
 panel_gradient       = "none"
 # Read only under panel_gradient = "corners"; spelled because a shipped theme
 # leans on no default, and spelled as the bar so that switching the shape on
 # in a copy starts from the bar this theme already has.
-panel_gradient_top_left     = "#FF1E150D"
-panel_gradient_top_right    = "#FF1E150D"
-panel_gradient_bottom_right = "#FF1E150D"
-panel_gradient_bottom_left  = "#FF1E150D"
+panel_gradient_top_left     = "#FF141C10"
+panel_gradient_top_right    = "#FF141C10"
+panel_gradient_bottom_right = "#FF141C10"
+panel_gradient_bottom_left  = "#FF141C10"
 
-# A floating beam, so the leaves hang from something that is visibly hung.
+# A floating bar, so the leaves hang from something that is visibly hung.
 panel_margin         = 6
 panel_radius         = 7.0
 panel_corners        = "auto"
 panel_join_radius    = 0.0
 panel_join           = false
 panel_square_flush_corners = false
-# A dark bark line round the beam, broken where a trunk grows out of it.
+# A dark bark line round the bar, broken where a trunk grows out of it.
 panel_border         = "#E61A0F07"
 panel_border_width   = 1.5
 
@@ -109,15 +112,18 @@ panel_border_width   = 1.5
 # Spelled anyway, because a shipped theme leans on no default, and spelled as
 # the bar so that switching islands on in a copy starts from this bar.
 panel_sections       = false
-panel_section_background = "#FF1E150D"
+panel_section_background = "#FF141C10"
 panel_section_gradient = "none"
 panel_section_radius = 8.0
 panel_section_padding = 8.0
 panel_section_border = "#E61A0F07"
 panel_section_border_width = 0.0
 
-panel_texture        = "wood"
-panel_texture_color  = "#FF6E4A2A"
+# Deep summer green, opaque: each leaf is turned off this towards blue-green
+# or yellow-green and kept near its lightness, so the parchment text reads on
+# every part of it.
+panel_texture        = "canopy"
+panel_texture_color  = "#FF2F5A2A"
 panel_end_texture    = "stone"
 panel_end_color      = "#FF6C7166"
 panel_end_length     = 54.0
@@ -128,12 +134,12 @@ panel_foliage        = "wildwood"
 foliage_color        = "#3F7D38"
 foliage_bloom        = "#E8A33C"
 foliage_density      = 1.0
-# How far the leaves may hang over the windows below the beam.
+# How far the leaves may hang over the windows below the bar.
 panel_overhang       = 64
 
 # The menu is the trunk: a thick bark rim around heartwood with a ghost of
 # grain, its corners rounded like a trunk seen side on, and a foot that flares
-# into the beam.
+# into the bar.
 popup_radius         = 12.0
 popup_gap            = 0.0
 popup_attach_radius  = 14.0
@@ -145,6 +151,12 @@ popup_border_texture = "bark"
 popup_border_texture_color = "#FF6B5340"
 popup_image          = ""
 popup_roots          = 34.0
+
+# Nothing is drawn on the windows themselves.
+window_decor         = "none"
+window_decor_color   = "#CCDDF1FF"
+window_decor_reach   = 56.0
+window_decor_growth  = 45.0
 
 # Shade under the canopy: a deep, soft shadow tinted with the forest floor.
 popup_shadow_color   = "#99070A05"
@@ -161,6 +173,10 @@ popup_animation_duration = 240
 
 overlay_radius       = 14.0
 
+# The notification panel and the clipboard history stand a little off the
+# top and bottom of the screen, as the bar stands off its edge.
+docked_panel_padding = 10
+
 # The overlays lift into place, a little more slowly than the default, and
 # leave faster than they came.
 overlay_animation    = "rise"
@@ -170,12 +186,14 @@ overlay_animation_curve = "ease_out"
 ''';
 
 const String _autumn = '''
-# Autumn — a chestnut beam between two log ends, at the turn of the year.
+# Autumn — a bed of fallen leaves between two log ends, at the turn of the year.
 #
-# Forest's sibling, in October. The bar is a plank of chestnut, planed smooth
-# (panel_texture, a warm tint over a dark fill, so the grain is there but
-# quiet) and carved along its edges (panel_bevel), between two sawn log ends
-# in bark (panel_end_*). What grows off it is the harvest (panel_foliage):
+# Forest's sibling, in October. Where forest's bar is the living canopy, this
+# one is the woodland floor: a drift of fallen maple, oak and beech leaves, heaped
+# three deep in russet, claret, gold and brown (panel_texture = "leaves", a
+# warm tint over a dark fill), sunk a little along its edges (panel_bevel),
+# between two sawn log ends in bark (panel_end_*). What grows off it is the
+# harvest (panel_foliage):
 #
 #  * on a top or side bar, the two corners of the screen are framed in
 #    turning leaves: a heap of maple and oak tucked under the bar's ends
@@ -196,12 +214,12 @@ const String _autumn = '''
 # behind it.
 #
 # Every menu is a tree, the way forest's are: attached, flared at the foot,
-# rimmed in bark around a dark walnut card, rooted along the beam, and grown
+# rimmed in bark around a dark walnut card, rooted along the bar, and grown
 # into place (popup_animation = "sprout").
 #
-# None of it is an asset. The wood, the bark, every leaf and every pumpkin
-# are drawn from seeded arithmetic (lib/decor/), so this file is the whole
-# theme.
+# None of it is an asset. The leaf litter, the wood, the bark, every leaf and
+# every pumpkin are drawn from seeded arithmetic (lib/decor/), so this file is
+# the whole theme.
 name = "Autumn"
 
 font = "Ubuntu Sans"
@@ -216,9 +234,9 @@ wallpaper = "wallpaper-autumn.jpg"
 # Burnt orange: the season's colour, spent on what is active. Dark enough to
 # carry kOnAccent's white, so it fills a button rather than only outlining it.
 accent               = "#B5541C"
-# Cream, which holds its contrast on chestnut and on walnut alike.
+# Cream, which holds its contrast on the leaves and on walnut alike.
 foreground           = "#F7EAD3"
-# Toasted chestnut: a hovered button on the beam is a lighter patch of it.
+# Toasted chestnut: a hovered button on the leaves is a lighter patch of them.
 surface_hover        = "#6E4627"
 surface_pressed      = "#84552F"
 workspace_background = "#3B2716"
@@ -236,8 +254,8 @@ notification_badge   = "#6FA8DC"
 notification_badge_foreground = "#0F1E2C"
 scrim                = "#8A140C06"
 
-# The beam is opaque: the panel's own fill is the dark under the chestnut,
-# and the gradient is off because the wood is the picture.
+# The bar is opaque: the panel's own fill is the dark under the leaves, and
+# the gradient is off because the leaves are the picture.
 panel_background     = "#FF2A190D"
 panel_gradient       = "none"
 # Read only under panel_gradient = "corners"; spelled because a shipped theme
@@ -257,7 +275,7 @@ panel_corners        = "auto"
 panel_join_radius    = 0.0
 panel_join           = false
 panel_square_flush_corners = false
-# A dark line round the beam, broken where a trunk grows out of it.
+# A dark line round the bar, broken where a trunk grows out of it.
 panel_border         = "#E6180C04"
 panel_border_width   = 1.5
 
@@ -272,10 +290,11 @@ panel_section_padding = 8.0
 panel_section_border = "#E6180C04"
 panel_section_border_width = 0.0
 
-# Chestnut at nine tenths, over the dark fill: the grain softened rather than
-# gone, which is what reads as a smooth brown.
-panel_texture        = "wood"
-panel_texture_color  = "#E68A5530"
+# Russet leaves at nine tenths, over the dark fill: each leaf is turned off
+# this towards claret or gold and kept near its lightness, so the drift reads
+# as one warm brown under the modules, and cream text holds on all of it.
+panel_texture        = "leaves"
+panel_texture_color  = "#E68C4A22"
 panel_end_texture    = "bark"
 panel_end_color      = "#FF6A4E36"
 panel_end_length     = 44.0
@@ -294,7 +313,7 @@ panel_overhang       = 130
 
 # The menu is the trunk: a thick bark rim around walnut with a ghost of
 # grain, rounded like a trunk seen side on, with a foot that flares into the
-# beam.
+# bar.
 popup_radius         = 12.0
 popup_gap            = 0.0
 popup_attach_radius  = 14.0
@@ -306,6 +325,12 @@ popup_border_texture = "bark"
 popup_border_texture_color = "#FF6E5038"
 popup_image          = ""
 popup_roots          = 30.0
+
+# Nothing is drawn on the windows themselves.
+window_decor         = "none"
+window_decor_color   = "#CCDDF1FF"
+window_decor_reach   = 56.0
+window_decor_growth  = 45.0
 
 # A long, warm shadow, as from a low autumn sun.
 popup_shadow_color   = "#990A0603"
@@ -321,11 +346,180 @@ popup_animation_duration = 240
 
 overlay_radius       = 14.0
 
+# The notification panel and the clipboard history stand off the top and
+# bottom of the screen.
+docked_panel_padding = 10
+
 # The overlays drift into place and leave faster than they came.
 overlay_animation    = "rise"
 overlay_animation_duration = 170
 overlay_animation_exit_ratio = 0.75
 overlay_animation_curve = "ease_out"
+''';
+
+const String _winter = '''
+# Winter — a clear night after snow: a bar you can see the sky through, snow
+# lying along it, and frost creeping over anything left standing still.
+#
+# Four things make it, and each is a key any theme may use:
+#
+#  * The bar is all but transparent (panel_background) — a breath of the
+#    night's blue, enough to give the type a ground and no more — so what you
+#    see of it is what has settled on it: a drift of snow along its edge, with
+#    icicles under the lip where the bar is a ledge (panel_foliage = "snow").
+#    The snow is loose. Run the pointer along the bar and it is brushed off;
+#    press, or open a menu, and a clump goes — it falls through the room
+#    panel_overhang gives it, and the drift fills back in over a few seconds.
+#    As with forest's leaves that strip is cut out of the bar's input region,
+#    so the snow is paint and a click on it lands on the window behind.
+#
+#  * Every icon is drawn for the season (icon_pack = "winter"): candy-cane
+#    arrows, baubles for the round things, presents for the square ones, a
+#    snowman where a person would be. Drawn, not a font, because they are in
+#    colour.
+#
+#  * The windows frost over (window_decor = "ice"). A crust of crystals
+#    grows in from each window's frame, thickest in the corners, for as long
+#    as the window sits still — window_decor_growth seconds to its full
+#    window_decor_reach — and the moment the window moves it all shatters
+#    where it was and starts again. Miracle WM only: its tree is the one thing
+#    that says where a window is.
+#
+#  * Menus float (popup_gap), as panes of dark ice with a pale rim. They are
+#    the one opaque-ish thing on screen, because a menu is read.
+#
+# None of it is an asset: the snow, the ice and every icon are arithmetic
+# (lib/decor/snow.dart, lib/window_decor/, icons/packs/winter.dart).
+name = "Winter"
+
+font = "Ubuntu Sans"
+font_size = 13.0
+icon_pack = "winter"
+
+# A fir wood under a clear, starry sky, with snow coming down. Rendered by
+# tool/winter_wallpaper.py — see assets/CREDITS.md.
+wallpaper = "wallpaper-winter.jpg"
+
+# Ice blue for what is selected, and snow for what is read. The reds and
+# greens of the season are the icons' own (see the icon pack) and the badge's:
+# an accent in either would have every toggle shouting.
+accent               = "#8CCBFF"
+foreground           = "#F4F9FF"
+surface_hover        = "#33FFFFFF"
+surface_pressed      = "#4DFFFFFF"
+workspace_background = "#33101C30"
+popup_background     = "#E60F1A2C"
+popup_foreground     = "#F4F9FF"
+# Black-alpha, glassy's reason: controls nest, and a white tint adds up.
+control_surface      = "#33000000"
+slider_track         = "#40FFFFFF"
+muted                = "#99DCEBFA"
+divider              = "#26FFFFFF"
+
+# A holly berry: the one warm colour on a cold screen, which is what an
+# unread count should be.
+notification_badge   = "#E5484D"
+notification_badge_foreground = "#FFFFFF"
+scrim                = "#730A1322"
+
+# Mostly not there. An eighth of the night's blue under the modules, flush to
+# the screen edge so the snow has a straight ledge to lie on, with no gradient
+# and no rim — a line along a bar this faint would be the only hard edge on
+# it, and the drift already says where the bar ends.
+panel_background     = "#200F1B30"
+panel_gradient       = "none"
+panel_gradient_top_left     = "#200F1B30"
+panel_gradient_top_right    = "#200F1B30"
+panel_gradient_bottom_right = "#200F1B30"
+panel_gradient_bottom_left  = "#200F1B30"
+
+panel_margin         = 0
+panel_radius         = 0.0
+panel_corners        = "auto"
+panel_join_radius    = 0.0
+panel_join           = false
+panel_square_flush_corners = false
+panel_border         = "#40DDEEFF"
+panel_border_width   = 0.0
+
+# One ledge, not islands: snow lies along a bar, and a bar cut into panes
+# would have it lying across the gaps between them. Spelled as a pane of the
+# menus' ice, so that turning the islands on in a copy starts from this theme.
+panel_sections       = false
+panel_section_background = "#600F1A2C"
+panel_section_gradient = "none"
+panel_section_radius = 9.0
+panel_section_padding = 10.0
+panel_section_border = "#40DDEEFF"
+panel_section_border_width = 1.0
+
+# Menus: dark ice with a pale rim, floating clear of the bar by a little less
+# than glassy's — far enough that the card is its own thing, near enough that
+# the icicles over its mouth still belong to it. popup_attach_radius is unread
+# while the gap is not zero.
+popup_radius         = 10.0
+popup_border         = "#59CFE8FF"
+popup_border_width   = 1.0
+popup_gap            = 6.0
+popup_attach_radius  = 0.0
+
+# A cold shadow: the night's blue rather than black, wide and soft.
+popup_shadow_color   = "#66030A16"
+popup_shadow_blur    = 26.0
+popup_shadow_spread  = -2.0
+popup_shadow_offset_x = 0.0
+popup_shadow_offset_y = 9.0
+
+# Falls into place from the bar, as everything else here falls.
+popup_animation      = "slide"
+popup_animation_duration = 150
+
+overlay_radius       = 12.0
+
+# The docked panels stand a little off the bars, so the snow lying on one is
+# not cut by a column's end.
+docked_panel_padding = 8
+
+# Overlays come down like snow and are gone a little faster.
+overlay_animation    = "drop"
+overlay_animation_duration = 180
+overlay_animation_exit_ratio = 0.75
+overlay_animation_curve = "ease_out"
+
+# No material on the bar or the menus — it is a theme of weather, not of
+# timber — and the material keys are spelled only because every theme spells
+# every key.
+panel_texture        = "none"
+panel_texture_color  = "#FF6B4A2E"
+panel_end_texture    = "none"
+panel_end_color      = "#FF6E726B"
+panel_end_length     = 0.0
+panel_bevel          = 0.0
+panel_image          = ""
+
+# The snow. foliage_color is the snow itself and foliage_bloom the blue in its
+# shadow and in the icicles; foliage_density is how deep the drift lies. The
+# overhang is the room under a top bar for icicles to hang in and loose snow
+# to fall through before it is gone.
+panel_foliage        = "snow"
+foliage_color        = "#FFFFFFFF"
+foliage_bloom        = "#FFA9D4F5"
+foliage_density      = 1.0
+panel_overhang       = 72
+
+popup_texture        = "none"
+popup_texture_color  = "#206B4A2E"
+popup_border_texture = "none"
+popup_border_texture_color = "#FF5A4030"
+popup_image          = ""
+popup_roots          = 0.0
+
+# The ice on the windows: pale, a little see-through, reaching 56px in from a
+# corner after three quarters of a minute of a window being left alone.
+window_decor         = "ice"
+window_decor_color   = "#CCDDF1FF"
+window_decor_reach   = 56.0
+window_decor_growth  = 45.0
 ''';
 
 const String _dracula = '''
@@ -424,6 +618,10 @@ popup_animation_duration = 120
 
 overlay_radius       = 12.0
 
+# The docked panels (notifications, clipboard) keep a small gap above and
+# below them.
+docked_panel_padding = 6
+
 # Overlays come towards you and settle a fraction past their resting size.
 # The overshoot is read backwards on the way out, so they dip before they
 # go.
@@ -452,6 +650,12 @@ popup_border_texture = "none"
 popup_border_texture_color = "#FF5A4030"
 popup_image          = ""
 popup_roots          = 0.0
+
+# Nothing is drawn on the windows themselves.
+window_decor         = "none"
+window_decor_color   = "#CCDDF1FF"
+window_decor_reach   = 56.0
+window_decor_growth  = 45.0
 ''';
 
 const String _glassy = '''
@@ -584,6 +788,10 @@ popup_animation_duration = 120
 
 overlay_radius       = 12.0
 
+# The docked panels float off the top and bottom by the gap every other pane
+# keeps.
+docked_panel_padding = 8
+
 # Glass dissolves rather than moves: opacity alone, given a touch longer than
 # the default because a fade with nothing else in it is the one effect a short
 # duration hides completely — but eased out, not at both ends, so the card is
@@ -614,6 +822,12 @@ popup_border_texture = "none"
 popup_border_texture_color = "#FF5A4030"
 popup_image          = ""
 popup_roots          = 0.0
+
+# Nothing is drawn on the windows themselves.
+window_decor         = "none"
+window_decor_color   = "#CCDDF1FF"
+window_decor_reach   = 56.0
+window_decor_growth  = 45.0
 ''';
 
 const String _midnight = '''
@@ -760,6 +974,9 @@ popup_animation_duration = 120
 
 overlay_radius       = 12.0
 
+# The docked panels float off the top and bottom by the gap the bar keeps.
+docked_panel_padding = 12
+
 # The stateliest arrival of the shipped themes, on the asymmetric curve:
 # a sharp departure into a long settle, and out again in three quarters of
 # the time.
@@ -788,6 +1005,12 @@ popup_border_texture = "none"
 popup_border_texture_color = "#FF5A4030"
 popup_image          = ""
 popup_roots          = 0.0
+
+# Nothing is drawn on the windows themselves.
+window_decor         = "none"
+window_decor_color   = "#CCDDF1FF"
+window_decor_reach   = 56.0
+window_decor_growth  = 45.0
 ''';
 
 const String _carbon = '''
@@ -964,6 +1187,9 @@ popup_animation_duration = 120
 
 overlay_radius       = 12.0
 
+# The docked panels keep a hairline of desktop above and below them.
+docked_panel_padding = 4
+
 # Overlays unfold out of their own middle, keeping their width — the
 # flat-panel counterpart to the popups this theme attaches to the bar,
 # and quick, because nothing here is meant to read as floating.
@@ -992,6 +1218,12 @@ popup_border_texture = "none"
 popup_border_texture_color = "#FF5A4030"
 popup_image          = ""
 popup_roots          = 0.0
+
+# Nothing is drawn on the windows themselves.
+window_decor         = "none"
+window_decor_color   = "#CCDDF1FF"
+window_decor_reach   = 56.0
+window_decor_growth  = 45.0
 ''';
 
 const String _classic95 = '''
@@ -1126,6 +1358,9 @@ popup_animation_duration = 100
 
 # And so did dialogs, square-cornered.
 overlay_radius       = 0.0
+
+# The docked panels keep the two pixels a menu keeps off its bar.
+docked_panel_padding = 2
 overlay_animation    = "none"
 overlay_animation_duration = 120
 overlay_animation_exit_ratio = 1.0
@@ -1153,4 +1388,10 @@ popup_border_texture = "none"
 popup_border_texture_color = "#FF5A4030"
 popup_image          = ""
 popup_roots          = 0.0
+
+# Nothing is drawn on the windows themselves.
+window_decor         = "none"
+window_decor_color   = "#CCDDF1FF"
+window_decor_reach   = 56.0
+window_decor_growth  = 45.0
 ''';

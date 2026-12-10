@@ -10,7 +10,9 @@
 ///  * [PanelFoliage] paints **over** everything — the leaves are in front of
 ///    the bar and in front of the windows below it. It reaches onto the bar
 ///    only as a fringe on the inner edge (`foliage.dart` keeps it to a third of
-///    the bar), so a module is overhung, never hidden.
+///    the bar), so a module is overhung, never hidden. Where the theme's
+///    foliage is snow it is a [PanelSnow] instead: a drift along the bar's
+///    ground that comes loose where the bar is touched.
 ///
 /// Both are hit-test transparent: a painter that answered hits would swallow
 /// every click on the modules under or over it (the rule `panel_rim.dart`
@@ -23,11 +25,15 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
+import 'package:flutter/scheduler.dart' show Ticker;
+
 import 'package:moonswing/decor/foliage.dart';
+import 'package:moonswing/decor/snow.dart';
 import 'package:moonswing_core/decor/material_textures.dart';
 import 'package:moonswing_core/decor/material_tiles.dart' show shade;
 import 'package:moonswing_core/decor/seeded_random.dart';
 import 'package:moonswing/panel_rim.dart';
+import 'package:moonswing_core/theme/surface_material.dart';
 import 'package:moonswing_core/theme/theme_config.dart';
 import 'package:moonswing_core/theme/tokens.dart';
 
@@ -567,6 +573,42 @@ class _LivePanelDecorPainter extends PanelDecorPainter {
 // Foliage
 // ---------------------------------------------------------------------------
 
+/// What the pointer just did to a bar.
+enum BarTouch {
+  /// It arrived on the bar.
+  enter,
+
+  /// It moved along the bar, already on it.
+  move,
+
+  /// A button went down on the bar.
+  press,
+}
+
+/// The pointer's doings on one bar, for whatever is on the bar to be stirred
+/// by: leaves rustle when it arrives, snow comes loose wherever it goes.
+///
+/// A notifier rather than a stream because the last touch is all anybody
+/// wants: a listener reads [kind] and [along] from inside its callback.
+class BarStir extends ChangeNotifier {
+  BarTouch _kind = BarTouch.enter;
+  double _along = 0;
+
+  /// What the last touch was.
+  BarTouch get kind => _kind;
+
+  /// Where along the bar it was, in the bar's own logical pixels: across the
+  /// screen on a top or bottom bar, down it on a side one.
+  double get along => _along;
+
+  /// Reports a touch.
+  void touch(BarTouch kind, double along) {
+    _kind = kind;
+    _along = along;
+    notifyListeners();
+  }
+}
+
 /// The leaves, over the bar and over the overhang below it, with a rustle when
 /// the pointer arrives on the bar or a popup opens out of it.
 ///
@@ -591,7 +633,8 @@ class PanelFoliage extends StatefulWidget {
     required this.anchor,
     required this.thickness,
     required this.panel,
-    this.rustle,
+    this.stir,
+    this.now,
   });
 
   final ThemeConfig theme;
@@ -604,8 +647,11 @@ class PanelFoliage extends StatefulWidget {
   /// leaves around its mouth.
   final Object? panel;
 
-  /// Fires when the pointer arrives on the bar.
-  final Listenable? rustle;
+  /// What the pointer does on the bar. The leaves answer its arrival alone.
+  final BarStir? stir;
+
+  /// The clock snow falls by; the wall clock when null. See [PanelSnow.now].
+  final DateTime Function()? now;
 
   @override
   State<PanelFoliage> createState() => _PanelFoliageState();
@@ -651,22 +697,22 @@ class _PanelFoliageState extends State<PanelFoliage>
   @override
   void initState() {
     super.initState();
-    widget.rustle?.addListener(_onPointer);
+    widget.stir?.addListener(_onPointer);
     PanelRimBreaks.instance.addListener(_onBreak);
   }
 
   @override
   void didUpdateWidget(PanelFoliage old) {
     super.didUpdateWidget(old);
-    if (!identical(old.rustle, widget.rustle)) {
-      old.rustle?.removeListener(_onPointer);
-      widget.rustle?.addListener(_onPointer);
+    if (!identical(old.stir, widget.stir)) {
+      old.stir?.removeListener(_onPointer);
+      widget.stir?.addListener(_onPointer);
     }
   }
 
   @override
   void dispose() {
-    widget.rustle?.removeListener(_onPointer);
+    widget.stir?.removeListener(_onPointer);
     PanelRimBreaks.instance.removeListener(_onBreak);
     _sway?.dispose();
     _tick.dispose();
@@ -686,7 +732,12 @@ class _PanelFoliageState extends State<PanelFoliage>
     _images = null;
   }
 
-  void _onPointer() => _rustle(null, strength: 0.7);
+  void _onPointer() {
+    // The pointer arriving, not every inch it then travels: leaves that
+    // shivered at each one would never be still under a hand on the bar.
+    if (widget.stir?.kind != BarTouch.enter) return;
+    _rustle(null, strength: 0.7);
+  }
 
   void _onBreak() {
     final b = PanelRimBreaks.instance.of(widget.panel);
@@ -815,7 +866,19 @@ class _PanelFoliageState extends State<PanelFoliage>
 
   @override
   Widget build(BuildContext context) {
-    if (widget.theme.panelReach <= 0 || !widget.theme.panelFoliage.grows) {
+    // Snow is not plants: it lies *on* the bar, so it is there with no
+    // overhang at all, and it has a painter of its own.
+    if (widget.theme.panelFoliage == FoliageStyle.snow) {
+      return PanelSnow(
+        theme: widget.theme,
+        anchor: widget.anchor,
+        thickness: widget.thickness,
+        panel: widget.panel,
+        stir: widget.stir,
+        now: widget.now,
+      );
+    }
+    if (widget.theme.panelReach <= 0 || !widget.theme.panelFoliage.plants) {
       return const SizedBox.shrink();
     }
     final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
@@ -911,6 +974,307 @@ class _FoliagePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_FoliagePainter old) => old.frame != frame;
+
+  @override
+  bool? hitTest(Offset position) => false;
+}
+
+// ---------------------------------------------------------------------------
+// Snow
+// ---------------------------------------------------------------------------
+
+/// How far the pointer has to travel along the bar before its passing knocks
+/// more snow loose. Every motion event would be a blizzard under a slow hand.
+const double kSnowStirTravel = 18.0;
+
+/// How often the drift is repainted while a hollow in it fills back in. Slow
+/// on purpose: the filling takes seconds, and each repaint is a frame for
+/// every surface the shell has.
+const Duration kSnowSettleFrame = Duration(milliseconds: 120);
+
+/// The snow on a bar — `panel_foliage = "snow"`: a drift lying along the
+/// bar's ground, which comes loose where the bar is touched and fills back in.
+///
+/// Three states, and what each costs is the design:
+///
+///  * **At rest** there is no ticker and no timer, and the drift is one
+///    recorded picture.
+///  * **While snow is in the air** a ticker repaints every frame — a second or
+///    two after the last touch.
+///  * **While the drift fills back in**, which takes several seconds and
+///    moves a pixel at a time, a one-shot timer repaints it every
+///    [kSnowSettleFrame] instead. A ticker left running for that long would
+///    ask every surface the shell has for sixty frames a second to show a
+///    hollow closing by a hair.
+///
+/// Nothing here is stepped: the model ([SnowField]) answers for any moment it
+/// is asked about, so which of the three is driving the repaints changes how
+/// often the snow is looked at and never where it is.
+class PanelSnow extends StatefulWidget {
+  const PanelSnow({
+    super.key,
+    required this.theme,
+    required this.anchor,
+    required this.thickness,
+    required this.panel,
+    this.stir,
+    this.now,
+  });
+
+  final ThemeConfig theme;
+  final String anchor;
+
+  /// The bar's own depth; the rest of the surface is overhang.
+  final double thickness;
+
+  /// The panel's own `FlutterView`: a popup opening out of it shakes the snow
+  /// around its mouth.
+  final Object? panel;
+
+  /// What the pointer does on the bar.
+  final BarStir? stir;
+
+  /// The clock the snow falls by. The wall clock when null; a test passes the
+  /// binding's, so that pumping time is what moves the snow.
+  final DateTime Function()? now;
+
+  @override
+  State<PanelSnow> createState() => _PanelSnowState();
+
+  /// The model behind [state], for a test to ask what is in the air.
+  @visibleForTesting
+  static SnowField? debugField(State<PanelSnow> state) =>
+      (state as _PanelSnowState)._field;
+}
+
+class _PanelSnowState extends State<PanelSnow>
+    with SingleTickerProviderStateMixin {
+  SnowField? _field;
+  Object? _fieldKey;
+
+  /// The drift as it lies untouched, recorded once per field.
+  ui.Picture? _rest;
+
+  Ticker? _ticker;
+  Timer? _settle;
+  final ValueNotifier<int> _tick = ValueNotifier(0);
+
+  late final DateTime _epoch = _wall();
+  double _latest = 0;
+  double? _lastStirAlong;
+  PanelRimBreak? _lastBreak;
+
+  DateTime _wall() => (widget.now ?? DateTime.now)();
+
+  /// Seconds since this bar's snow was laid. Never goes backwards: a clock
+  /// stepped back is held where it was rather than rewinding a fall.
+  double _now() {
+    final t = _wall().difference(_epoch).inMicroseconds / 1e6;
+    if (t > _latest) _latest = t;
+    return _latest;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.stir?.addListener(_onPointer);
+    PanelRimBreaks.instance.addListener(_onBreak);
+  }
+
+  @override
+  void didUpdateWidget(PanelSnow old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.stir, widget.stir)) {
+      old.stir?.removeListener(_onPointer);
+      widget.stir?.addListener(_onPointer);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.stir?.removeListener(_onPointer);
+    PanelRimBreaks.instance.removeListener(_onBreak);
+    _ticker?.dispose();
+    _settle?.cancel();
+    _rest?.dispose();
+    _tick.dispose();
+    super.dispose();
+  }
+
+  void _onPointer() {
+    final stir = widget.stir;
+    if (stir == null) return;
+    switch (stir.kind) {
+      case BarTouch.enter:
+        _lastStirAlong = stir.along;
+        _shake(stir.along, 0.55);
+      case BarTouch.move:
+        final last = _lastStirAlong;
+        if (last != null && (stir.along - last).abs() < kSnowStirTravel) return;
+        _lastStirAlong = stir.along;
+        _shake(stir.along, 0.32);
+      case BarTouch.press:
+        _lastStirAlong = stir.along;
+        _shake(stir.along, 1.0);
+    }
+  }
+
+  void _onBreak() {
+    final b = PanelRimBreaks.instance.of(widget.panel);
+    if (b != null && b != _lastBreak) _shake((b.$1 + b.$2) / 2, 0.9);
+    _lastBreak = b;
+  }
+
+  void _shake(double along, double strength) {
+    final field = _field;
+    if (!mounted || field == null) return;
+    field.stir(along, strength, _now());
+    _drive();
+  }
+
+  /// Starts whatever the snow's state now calls for, and stops the rest.
+  void _drive() {
+    final field = _field;
+    if (!mounted || field == null) return;
+    final now = _now();
+    if (field.flying(now)) {
+      _settle?.cancel();
+      _settle = null;
+      final ticker = _ticker ??= createTicker(_onTick);
+      if (!ticker.isActive) ticker.start();
+    } else {
+      if (_ticker?.isActive ?? false) _ticker!.stop();
+      if (field.settling(now)) {
+        _settle ??= Timer(kSnowSettleFrame, () {
+          _settle = null;
+          if (!mounted) return;
+          _tick.value++;
+          _drive();
+        });
+      } else {
+        field.prune(now);
+      }
+    }
+  }
+
+  void _onTick(Duration _) {
+    _tick.value++;
+    final field = _field;
+    if (field == null || !field.flying(_now())) _drive();
+  }
+
+  void _ensureField(Size surface) {
+    final theme = widget.theme;
+    final key = (
+      theme.foliageDensity,
+      theme.panelMargin.isZero,
+      widget.anchor,
+      surface,
+      widget.thickness,
+    );
+    if (key == _fieldKey) return;
+    _fieldKey = key;
+    _rest?.dispose();
+    _rest = null;
+    _ticker?.stop();
+    _settle?.cancel();
+    _settle = null;
+    final density = theme.foliageDensity;
+    final ground = snowGround(
+      anchor: widget.anchor,
+      surface: surface,
+      thickness: widget.thickness,
+      density: density,
+    );
+    _field = SnowField(
+      layDrift(
+        ground,
+        density: density,
+        // A floating bar's snow stops short of its ends; a flush one's runs
+        // into the corner of the screen.
+        taper: theme.panelMargin.isZero || ground.vertical ? 0 : 10,
+        seed: widget.anchor.hashCode,
+      ),
+      density: density,
+      seed: widget.anchor.hashCode,
+    );
+  }
+
+  /// The untouched drift as a picture, recorded on first use.
+  ui.Picture _restPicture(SnowField field) {
+    final existing = _rest;
+    if (existing != null && _restTints == _tints) return existing;
+    existing?.dispose();
+    final recorder = ui.PictureRecorder();
+    paintSnowDrift(
+      Canvas(recorder),
+      field,
+      0,
+      snow: widget.theme.foliageColor,
+      shade: widget.theme.foliageBloom,
+    );
+    _restTints = _tints;
+    return _rest = recorder.endRecording();
+  }
+
+  (Color, Color) get _tints =>
+      (widget.theme.foliageColor, widget.theme.foliageBloom);
+  (Color, Color)? _restTints;
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.theme.foliageDensity <= 0) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: RepaintBoundary(
+        child: LayoutBuilder(builder: (context, constraints) {
+          final size = constraints.biggest;
+          if (size.isEmpty || !size.isFinite) return const SizedBox.shrink();
+          _ensureField(size);
+          return CustomPaint(
+            size: size,
+            painter: _SnowPainter(
+              state: this,
+              tints: _tints,
+              field: _field,
+              repaint: _tick,
+            ),
+          );
+        }),
+      ),
+    );
+  }
+}
+
+class _SnowPainter extends CustomPainter {
+  _SnowPainter({
+    required this.state,
+    required this.tints,
+    required this.field,
+    super.repaint,
+  });
+
+  final _PanelSnowState state;
+  final (Color, Color) tints;
+  final SnowField? field;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final field = state._field;
+    if (field == null) return;
+    final now = state._now();
+    // Nothing of the snow leaves the surface it was laid on.
+    canvas.clipRect(Offset.zero & size);
+    if (field.settling(now)) {
+      paintSnowDrift(canvas, field, now, snow: tints.$1, shade: tints.$2);
+    } else {
+      canvas.drawPicture(state._restPicture(field));
+    }
+    paintSnowParticles(canvas, field, now, snow: tints.$1);
+  }
+
+  @override
+  bool shouldRepaint(_SnowPainter old) =>
+      old.tints != tints || !identical(old.field, field);
 
   @override
   bool? hitTest(Offset position) => false;

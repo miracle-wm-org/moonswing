@@ -10,6 +10,7 @@ import 'package:moonswing/panel_rim.dart';
 import 'package:moonswing/panel_section.dart';
 import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonswing_core/theme/builtin_themes.dart';
+import 'package:moonswing_core/theme/icon_pack.dart';
 import 'package:moonswing_core/theme/overlay_effect.dart';
 import 'package:moonswing_core/theme/panel_gradient.dart';
 import 'package:moonswing_core/theme/popup_effect.dart';
@@ -74,6 +75,7 @@ void main() {
       'popup_shadow_offset_y',
       'popup_animation_duration',
       'overlay_radius',
+      'docked_panel_padding',
       'overlay_animation',
       'overlay_animation_duration',
       'overlay_animation_exit_ratio',
@@ -90,6 +92,9 @@ void main() {
       'popup_border_texture',
       'popup_image',
       'popup_roots',
+      'window_decor',
+      'window_decor_reach',
+      'window_decor_growth',
       'wallpaper',
     };
     for (final entry in kBuiltInThemes.entries) {
@@ -173,15 +178,14 @@ void main() {
 
   test('forest is made of something', () {
     final forest = _shipped('forest');
-    // A timber beam on capstones, carved: the one shipped theme whose bar is
-    // a material rather than a colour.
-    expect(forest.panelTexture, SurfaceMaterial.wood);
+    // A band of greenwood on capstones: the canopy, not a timber beam.
+    expect(forest.panelTexture, SurfaceMaterial.canopy);
     expect(forest.panelEndTexture, SurfaceMaterial.stone);
     expect(forest.panelEndLength, greaterThan(0));
     expect(forest.panelBevel, greaterThan(0));
     expect(forest.panelHasDecor, isTrue);
-    // The wood is the picture, so nothing fades under it, and it is opaque so
-    // the grain is not the wallpaper's.
+    // The leaves are the picture, so nothing fades under it, and it is opaque
+    // so the wallpaper does not show between them.
     expect(forest.panelGradient, PanelGradient.none);
     expect(forest.panelTextureColor.a, 1.0);
     // Floating, so the leaves hang from something that is visibly hung.
@@ -200,7 +204,7 @@ void main() {
     expect(forest.foliageColor.g, greaterThan(forest.foliageColor.r));
   });
 
-  test('every forest menu is a trunk growing out of the beam', () {
+  test('every forest menu is a trunk growing out of the bar', () {
     final forest = _shipped('forest');
     expect(forest.popupGap, 0.0, reason: 'a trunk grows out of the bar');
     expect(forest.popupAttachRadius, greaterThan(0),
@@ -216,7 +220,7 @@ void main() {
     // Its text still reads on the heartwood.
     expect(_contrast(forest.popupForeground, forest.popupBackground),
         greaterThan(7.0));
-    // And on the beam: parchment on oak.
+    // And on the bar: parchment on the leaves.
     expect(_contrast(forest.foreground, forest.panelTextureColor),
         greaterThan(4.5));
     // A rimmed bar that attaches its menus breaks its rim for them.
@@ -225,7 +229,9 @@ void main() {
 
   test('autumn is forest at the turn of the year', () {
     final autumn = _shipped('autumn');
-    expect(autumn.panelTexture, SurfaceMaterial.wood);
+    // Not forest's canopy: the bar is the woodland floor beneath it.
+    expect(autumn.panelTexture, SurfaceMaterial.leaves);
+    expect(autumn.panelTexture, isNot(_shipped('forest').panelTexture));
     expect(autumn.panelEndTexture, SurfaceMaterial.bark);
     expect(autumn.panelEndLength, greaterThan(0));
     expect(autumn.panelGradient, PanelGradient.none);
@@ -265,9 +271,57 @@ void main() {
     for (final slug in kBuiltInThemes.keys) {
       if (slug == 'forest' || slug == 'autumn') continue;
       final theme = _shipped(slug);
-      expect(theme.panelHasDecor, isFalse, reason: slug);
+      expect(theme.panelTexture, SurfaceMaterial.none, reason: slug);
+      expect(theme.panelEndTexture, SurfaceMaterial.none, reason: slug);
       expect(theme.popupHasMaterial, isFalse, reason: slug);
+      // Winter's snow is the one thing on a bar that is not growing out of
+      // a material.
+      if (slug == 'winter') continue;
+      expect(theme.panelHasDecor, isFalse, reason: slug);
       expect(theme.panelReach, 0, reason: slug);
+    }
+  });
+
+  test('winter is a bar you can see through, with snow lying on it', () {
+    final winter = _shipped('winter');
+    expect(winter.panelBackground.a, lessThan(0.25),
+        reason: 'mostly transparent');
+    expect(winter.panelGradient, PanelGradient.none);
+    expect(winter.panelSections, isFalse,
+        reason: 'snow lies along one ledge, not across the gaps of islands');
+    expect(winter.panelMargin.isZero, isTrue);
+    expect(winter.panelFoliage, FoliageStyle.snow);
+    expect(winter.panelFoliage.plants, isFalse, reason: 'nothing grows');
+    expect(winter.panelReach, greaterThan(40),
+        reason: 'room under the bar for icicles, and for snow to fall through');
+    // Snow is white, and the shadow in it is blue.
+    expect(winter.foliageColor, const Color(0xFFFFFFFF));
+    expect(winter.foliageBloom.b, greaterThan(winter.foliageBloom.r));
+  });
+
+  test('winter draws its own icons, and frosts the windows', () {
+    final winter = _shipped('winter');
+    expect(winter.iconPack, IconPack.winter);
+    expect(winter.iconPack.isDrawn, isTrue);
+    expect(winter.windowDecor, WindowDecor.ice);
+    expect(winter.decoratesWindows, isTrue);
+    expect(winter.windowDecorReach, inInclusiveRange(24, 96));
+    // Long enough that ice is something a window left alone earns.
+    expect(winter.windowDecorGrowth, greaterThanOrEqualTo(20));
+    // Its menus float, and are read.
+    expect(winter.popupGap, greaterThan(0));
+    expect(_contrast(winter.popupForeground, winter.popupBackground),
+        greaterThan(7.0));
+  });
+
+  test('only winter draws on the windows', () {
+    for (final slug in kBuiltInThemes.keys) {
+      final theme = _shipped(slug);
+      expect(theme.decoratesWindows, slug == 'winter', reason: slug);
+      if (slug != 'winter') {
+        expect(theme.windowDecor, WindowDecor.none, reason: slug);
+        expect(theme.iconPack.isDrawn, isFalse, reason: slug);
+      }
     }
   });
 

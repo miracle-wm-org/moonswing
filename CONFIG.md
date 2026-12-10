@@ -919,13 +919,14 @@ A theme is a file of its own under `~/.config/moonswing/themes/`. `config.toml` 
 theme = "dracula"
 ```
 
-Seven themes ship with the shell:
+Eight themes ship with the shell:
 
 | Name        | Looks like                                                                 |
 | ----------- | -------------------------------------------------------------------------- |
 | `glassy`    | Cool translucent islands floating over the wallpaper. The default.          |
-| `forest`    | A carved oak beam on mossy capstones, overgrown with ivy and ferns; menus grow out of it like bark-rimmed trunks. |
-| `autumn`    | Forest in October: a chestnut beam, turning leaves in the top corners, pumpkins along a bottom bar. |
+| `forest`    | A band of green leaves and ferns on mossy capstones, overgrown with ivy; menus grow out of it like bark-rimmed trunks. |
+| `autumn`    | Forest in October: a bar of fallen leaves, turning leaves in the top corners, pumpkins along a bottom bar. |
+| `winter`    | A bar you can see through with snow lying on it, Christmas icons, and ice that grows over windows left still. |
 | `dracula`   | The [Dracula](https://draculatheme.com) palette.                            |
 | `midnight`  | Indigo, one type size up, with cards that glow instead of casting a shadow. |
 | `carbon`    | Flat, square graphite; bar menus grow out of the bar on a flared join.      |
@@ -996,7 +997,7 @@ Colours are `#RRGGBB` or `#AARRGGBB` (`AA` is alpha: `"#33FFFFFF"` is white at ~
 | `surface_hover`        | colour | `#853953`      | Button background on hover |
 | `surface_pressed`      | colour | `#612D53`      | Button background when pressed; middle of the `accent` gradient |
 | `workspace_background` | colour | `#2C2C2C`      | The workspaces pod |
-| `popup_background`     | colour | `#2C2C2C`      | Popups, menus and the OSD |
+| `popup_background`     | colour | `#2C2C2C`      | Popups, menus, the OSD, the notification panel and the clipboard history |
 | `popup_foreground`     | colour | `#F3F4F4`      | Text and icons in popups |
 | `control_surface`      | colour | `#39393D`      | Cards, inputs and tiles in popups and Settings |
 | `slider_track`         | colour | `#612D53`      | Unfilled part of sliders and usage bars |
@@ -1022,8 +1023,9 @@ Notes:
 | `material_sharp`    | Material Symbols Sharp    | Square corners and ends (`classic95` uses it) |
 | `lucide`            | Lucide                    | Thin, even strokes, no filled forms |
 | `remix`             | Remix Icon                | Neutral line icons, filled for "on" states |
+| `winter`            | Winter                    | Hand-drawn and in colour: candy-cane arrows, baubles, presents, a snowman (`winter` uses it) |
 
-An icon a pack lacks (brand logos under Material Symbols and Lucide, for example) is drawn from Font Awesome. Icons keep the same size under every pack. Application, tray and file icons come from your desktop icon theme, and weather pictures are their own; neither changes with this key.
+An icon a pack lacks (brand logos under Material Symbols, Lucide and Winter, for example) is drawn from Font Awesome. Winter's reds, greens and golds are its own; the rest of each icon takes the colour the theme gives it. Icons keep the same size under every pack. Application, tray and file icons come from your desktop icon theme, and weather pictures are their own; neither changes with this key.
 
 ### The panel
 
@@ -1161,13 +1163,14 @@ These keys style everything that floats over the bar: popups, menus, flyouts, tr
 | `popup_shadow_offset_y` | float  | `6.0`       | Vertical offset, −64–64; positive is down |
 | `popup_animation`       | enum   | `slide`     | Entrance effect, played in reverse to close |
 | `popup_animation_duration` | int | `120`       | Entrance length in ms, 0–2000; the exit takes 3/4 of it |
+| `docked_panel_padding`  | int    | `0`         | Gap above and below the notification panel and the clipboard history, 0–256 |
 
 - A bar popup opens at the bar's inner edge, centred on its button.
 - **`popup_gap = 0` is attached mode:** the card sits flush, squares its corners on the bar side and drops its rim and shadow there. `carbon` pairs it with `popup_attach_radius = 12`. Keep a gap with a translucent `popup_background` (as `glassy` does with `8`): attached, the two translucent fills show a step in tone.
 - A rimmed bar leaves its rim out where an attached menu is open, so the outline runs round the card.
 - The shadow enlarges the popup's window, and clicks in that margin hit the popup. On the bar side it never reaches past the gap.
 - An off-palette shadow colour with zero offsets and some spread is a glow (`midnight`).
-- The [notification panel](#notifications) and the clipboard history cast the same shadow on their inner edge, using only colour, blur and spread.
+- The [notification panel](#notifications) and the clipboard history are drawn like a popup: `popup_background` with its transparency, and `popup_texture` or `popup_image` where set. They cast the same shadow on their inner edge, using only colour, blur and spread, and stand `docked_panel_padding` off the top and bottom of the screen (measured from the bars).
 - Tooltips never attach. Menus opened at the pointer (desktop menu, category flyouts) ignore the gap. Popup sizes are not themable.
 
 **`popup_animation`** values:
@@ -1187,7 +1190,7 @@ These keys style everything that floats over the bar: popups, menus, flyouts, tr
 
 ### Materials, pictures and foliage
 
-These keys say what a surface is made of and what grows on it. All are off by default, and off costs nothing. `forest` uses all of them; `autumn` is a variation.
+These keys say what a surface is made of and what grows or lies on it. All are off by default, and off costs nothing. `forest` uses all of them; `autumn` is a variation; `winter` uses the foliage keys for its snow.
 
 | Key                   | Type   | Default     | Description |
 | --------------------- | ------ | ----------- | ----------- |
@@ -1198,11 +1201,11 @@ These keys say what a surface is made of and what grows on it. All are off by de
 | `panel_end_length`    | float  | `0.0`       | How far each cap reaches along the bar, 0–256; `0` is none |
 | `panel_bevel`         | float  | `0.0`       | Carved depth of the bar's long edges, 0 (flat) – 1 |
 | `panel_image`         | string | `""`        | A picture tiled over the bar instead of `panel_texture` |
-| `panel_foliage`       | enum   | `none`      | What grows off the bar's inner edge |
-| `foliage_color`       | colour | `#3E7A3A`   | Leaf colour (in `harvest`, the still-green leaves) |
-| `foliage_bloom`       | colour | `#E0A13A`   | Berries and flowers (in `harvest`, turned leaves and pumpkins) |
-| `foliage_density`     | float  | `1.0`       | Amount, as a multiple of the style's own, 0–3 |
-| `panel_overhang`      | int    | `0`         | How far foliage may hang past the bar, 0–160 px |
+| `panel_foliage`       | enum   | `none`      | What grows off the bar's inner edge, or lies on it |
+| `foliage_color`       | colour | `#3E7A3A`   | Leaf colour (in `harvest`, the still-green leaves; in `snow`, the snow) |
+| `foliage_bloom`       | colour | `#E0A13A`   | Berries and flowers (in `harvest`, turned leaves and pumpkins; in `snow`, its shadow and the icicles) |
+| `foliage_density`     | float  | `1.0`       | Amount, as a multiple of the style's own, 0–3 (in `snow`, how deep it lies) |
+| `panel_overhang`      | int    | `0`         | How far foliage may hang past the bar, 0–160 px (in `snow`, the room it falls through) |
 | `popup_texture`       | enum   | `none`      | A popup card's material, under its content |
 | `popup_texture_color` | colour | `#206B4A2E` | Its tint; keep the alpha low so text stays readable |
 | `popup_border_texture` | enum  | `none`      | Material for the popup rim instead of `popup_border` |
@@ -1210,14 +1213,36 @@ These keys say what a surface is made of and what grows on it. All are off by de
 | `popup_image`         | string | `""`        | A picture tiled over popup cards instead of `popup_texture` |
 | `popup_roots`         | float  | `0.0`       | How far roots spread along the bar from an attached popup, 0–96; gap `0` only |
 
-**Materials** (`*_texture`): `none`, `wood` (planks with grain and knots), `stone` (coursed blocks with mossy joints), `bark` (ridged plates), `moss` (a soft bed). They are generated, not image files, and drawn in the tint you give.
+**Materials** (`*_texture`): `none`, `wood` (planks with grain and knots), `stone` (coursed blocks with mossy joints), `bark` (ridged plates), `moss` (a soft bed), `leaves` (fallen maple, oak and beech leaves), `canopy` (green leaves and ferns, dappled with sun). They are generated, not image files, and drawn in the tint you give.
 
-**Foliage** (`panel_foliage`): `none`, `ivy` (trailing vines), `moss` (fine hanging strands, the quietest), `wildwood` (vines, moss, ferns, leaves, and berries/flowers in `foliage_bloom`), `harvest` (autumn leaves heaped in the corners under a top or side bar; pumpkin patches along a bottom bar).
+**Foliage** (`panel_foliage`): `none`, `ivy` (trailing vines), `moss` (fine hanging strands, the quietest), `wildwood` (vines, moss, ferns, leaves, and berries/flowers in `foliage_bloom`), `harvest` (autumn leaves heaped in the corners under a top or side bar; pumpkin patches along a bottom bar), `snow` (a drift lying along the bar, with icicles under a top bar).
 
+- **Snow** is loose: moving the pointer along the bar brushes it off, and a click or an opening popup knocks a clump out. It falls, and the drift fills back in over a few seconds. It lies on the bar with `panel_overhang = 0` too, with nowhere to fall.
 - Plants grow away from the bar: they hang from a top bar, stand up from a bottom one. They rustle when the pointer reaches the bar or a popup opens, and are still otherwise.
 - The overhang does not take clicks and windows still tile up to the bar. If the shell cannot set an input region, nothing hangs.
 - **Pictures:** a path is absolute, starts with `~/`, or is relative to the themes directory. Until it loads (or if it fails) the material is drawn; Settings › Shell › Theme shows why and offers **Retry**.
 - **Roots** (`popup_roots`) are drawn in `popup_border_texture` and grow as the popup opens. Pair them with `popup_animation = "sprout"`.
+
+### Windows
+
+A theme can draw on other programs' windows. Off by default. **Miracle WM only** — on any other compositor nothing is drawn.
+
+```toml
+window_decor        = "ice"
+window_decor_reach  = 56.0
+window_decor_growth = 45.0
+```
+
+| Key                   | Type   | Default     | Description |
+| --------------------- | ------ | ----------- | ----------- |
+| `window_decor`        | enum   | `none`      | `none`, or `ice` |
+| `window_decor_color`  | colour | `#CCDDF1FF` | Its colour; alpha is how solid it is |
+| `window_decor_reach`  | float  | `56.0`      | How far in from a window's corners it grows, 0–160 px; `0` is none |
+| `window_decor_growth` | float  | `45.0`      | Seconds a window sits still before it is fully grown, 1–600 |
+
+- **Ice** grows in from a window's frame, thickest in the corners, while the window stays where it is. Move or resize the window and it shatters; it starts again once the window is still.
+- It is drawn over the windows and takes no clicks. Fullscreen windows get none. If the shell cannot make a click-through surface, nothing is drawn.
+- A floating window is checked a few times a second while it is on screen, because the compositor does not report one being dragged. Tiled windows cost nothing at rest.
 
 ### Overlays
 
@@ -1284,7 +1309,7 @@ An entry with `theme = true` shows whatever wallpaper the active theme names (it
 
 In Settings it is the **Theme default** tile, always first. It cannot be removed; deselecting it returns it to Available.
 
-A theme's `wallpaper` is an absolute path, a `~/` path, or a name beside the theme file. A bare name not found there is looked up among the shell's installed wallpapers (`$PREFIX/share/moonswing` after `make install`, or the snap). The shipped themes use `wallpaper.jpg`, `wallpaper-forest.jpg`, `wallpaper-autumn.jpg`, `wallpaper-dracula.jpg`, `wallpaper-midnight.jpg`, `wallpaper-carbon.jpg` and `wallpaper-classic95.jpg`. Set your own theme's wallpaper in the theme file or with the **Theme wallpaper** row on the Theme page.
+A theme's `wallpaper` is an absolute path, a `~/` path, or a name beside the theme file. A bare name not found there is looked up among the shell's installed wallpapers (`$PREFIX/share/moonswing` after `make install`, or the snap). The shipped themes use `wallpaper.jpg`, `wallpaper-forest.jpg`, `wallpaper-autumn.jpg`, `wallpaper-winter.jpg`, `wallpaper-dracula.jpg`, `wallpaper-midnight.jpg`, `wallpaper-carbon.jpg` and `wallpaper-classic95.jpg`. Set your own theme's wallpaper in the theme file or with the **Theme wallpaper** row on the Theme page.
 
 ### Installed wallpapers
 

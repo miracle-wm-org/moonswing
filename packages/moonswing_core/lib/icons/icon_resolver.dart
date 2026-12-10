@@ -3,6 +3,7 @@ import 'package:moonswing_core/icons/packs/font_awesome.dart';
 import 'package:moonswing_core/icons/packs/lucide.dart';
 import 'package:moonswing_core/icons/packs/material.dart';
 import 'package:moonswing_core/icons/packs/remix.dart';
+import 'package:moonswing_core/icons/packs/winter.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/theme/icon_pack.dart';
 
@@ -30,4 +31,5 @@ PackGlyph? packGlyph(ShellGlyph glyph, IconPack pack) => switch (pack) {
   IconPack.materialSharp => materialGlyph(glyph, pack),
   IconPack.lucide => lucideGlyph(glyph),
   IconPack.remix => remixGlyph(glyph),
+  IconPack.winter => winterGlyph(glyph),
 };

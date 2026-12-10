@@ -63,6 +63,7 @@ enum _ThemeKeyKind {
   overlayCurve,
   material,
   foliage,
+  windowDecor,
   panelGradient,
   margins,
   radii,
@@ -156,6 +157,9 @@ class _ThemeKey {
       case _ThemeKeyKind.foliage:
         return FoliageStyle.fromSlug(map.stringOrNull(key)) ??
             fallback as FoliageStyle;
+      case _ThemeKeyKind.windowDecor:
+        return WindowDecor.fromSlug(map.stringOrNull(key)) ??
+            fallback as WindowDecor;
       case _ThemeKeyKind.panelGradient:
         return PanelGradient.fromValue(map[key]) ?? fallback as PanelGradient;
       case _ThemeKeyKind.margins:
@@ -198,6 +202,8 @@ class _ThemeKey {
         return (value as SurfaceMaterial).slug;
       case _ThemeKeyKind.foliage:
         return (value as FoliageStyle).slug;
+      case _ThemeKeyKind.windowDecor:
+        return (value as WindowDecor).slug;
       case _ThemeKeyKind.panelGradient:
         return (value as PanelGradient).slug;
       case _ThemeKeyKind.margins:
@@ -576,6 +582,18 @@ class ThemeConfig {
   /// that happen to be centred, and keep that key.
   final double overlayRadius;
 
+  /// How far a docked panel — the notification panel, the clipboard history —
+  /// stands off the top and the bottom of its output, in logical pixels.
+  ///
+  /// A layer-shell **margin**, never a padding inside the surface: the panel
+  /// is anchored top and bottom, so the margin shortens its window and the
+  /// gap above and below it is the desktop's, clicks and all. It is measured
+  /// from whatever the panel already keeps clear of — the bars' exclusive
+  /// zones — so on a screen with a top bar it is the gap under the bar.
+  /// Geometry, so it lands at once in a switch; an open panel takes a new
+  /// value in place. 0 runs the panel the full height between the bars.
+  final int dockedPanelPadding;
+
   /// Which animation a full-screen overlay plays as it opens, and — reversed —
   /// as it closes.
   ///
@@ -737,6 +755,28 @@ class ThemeConfig {
   /// it. Read only at [popupGap] 0, where there is a join to grow from.
   final double popupRoots;
 
+  /// What is drawn over the session's windows; see [WindowDecor] and
+  /// `lib/window_decor/`. Needs a compositor the shell can ask where its
+  /// windows are — Miracle WM — and is nothing at all under any other.
+  final WindowDecor windowDecor;
+
+  /// The tint [windowDecor] is drawn in. Its **alpha is the decoration's
+  /// strength**: what is laid over a window somebody is reading stays faint.
+  final Color windowDecorColor;
+
+  /// How far in from a window's edges the decoration may reach, in logical
+  /// pixels, at its deepest — in a corner. 0 draws nothing.
+  final double windowDecorReach;
+
+  /// How long a window has to stay where it is for its decoration to grow in
+  /// fully, in seconds.
+  final double windowDecorGrowth;
+
+  /// Whether anything is drawn over the windows at all: a style, room for it
+  /// and a colour that shows.
+  bool get decoratesWindows =>
+      windowDecor.paints && windowDecorReach > 0 && windowDecorColor.a > 0;
+
   /// How far this bar's surface reaches past the bar: [panelOverhang] when
   /// something grows into it, and 0 otherwise — an overhang with nothing in it
   /// would be a margin of surface for no paint.
@@ -878,6 +918,7 @@ class ThemeConfig {
     this.popupEffect = PopupEffect.slide,
     this.popupAnimationDuration = _kDefaultPopupDurationMs,
     this.overlayRadius = 12.0,
+    this.dockedPanelPadding = 0,
     this.overlayEffect = OverlayEffect.scale,
     this.overlayAnimationDuration = _kDefaultOverlayDurationMs,
     this.overlayExitRatio = _kDefaultOverlayExitRatio,
@@ -904,6 +945,10 @@ class ThemeConfig {
     this.popupBorderTextureColor = const Color(0xFF5A4030),
     this.popupImage = '',
     this.popupRoots = 0.0,
+    this.windowDecor = WindowDecor.none,
+    this.windowDecorColor = const Color(0xCCDDF1FF),
+    this.windowDecorReach = 56.0,
+    this.windowDecorGrowth = 45.0,
     this.wallpaper = '',
   });
 
@@ -1032,6 +1077,11 @@ class ThemeConfig {
     _ThemeKey(
         'overlay_animation_curve', _ThemeKeyKind.overlayCurve, (t) => t.overlayCurve),
     _ThemeKey('scrim', _ThemeKeyKind.color, (t) => t.scrim),
+    // Geometry: a native margin on the docked panels' windows. The ceiling
+    // leaves a panel on any real output a few hundred pixels of height.
+    _ThemeKey('docked_panel_padding', _ThemeKeyKind.integer,
+        (t) => t.dockedPanelPadding,
+        min: 0.0, max: 256.0),
     _ThemeKey('panel_texture', _ThemeKeyKind.material, (t) => t.panelTexture),
     // The decor tints never blend: each is what a material tile or a plant's
     // picture is *generated* in, so a tint that moved every frame would grow
@@ -1072,6 +1122,22 @@ class ThemeConfig {
     _ThemeKey('popup_image', _ThemeKeyKind.text, (t) => t.popupImage),
     _ThemeKey('popup_roots', _ThemeKeyKind.number, (t) => t.popupRoots,
         min: 0.0, max: 96.0),
+    _ThemeKey('window_decor', _ThemeKeyKind.windowDecor, (t) => t.windowDecor),
+    // A tint a picture is drawn in, like the other decor tints: it lands with
+    // the theme rather than moving through a switch.
+    _ThemeKey('window_decor_color', _ThemeKeyKind.color,
+        (t) => t.windowDecorColor,
+        blend: false),
+    // Laid over a window somebody is working in, so the ceiling is a frame
+    // round it and never a sheet across it.
+    _ThemeKey('window_decor_reach', _ThemeKeyKind.number,
+        (t) => t.windowDecorReach,
+        min: 0.0, max: 160.0),
+    // Seconds. The floor keeps the growth an animation rather than a flash;
+    // the ceiling is ten minutes, past which nobody would ever see it finish.
+    _ThemeKey('window_decor_growth', _ThemeKeyKind.number,
+        (t) => t.windowDecorGrowth,
+        min: 1.0, max: 600.0),
     _ThemeKey('wallpaper', _ThemeKeyKind.text, (t) => t.wallpaper),
   ];
 
@@ -1183,6 +1249,7 @@ class ThemeConfig {
       overlayExitRatio: v('overlay_animation_exit_ratio'),
       overlayCurve: v('overlay_animation_curve'),
       scrim: v('scrim'),
+      dockedPanelPadding: v('docked_panel_padding'),
       panelTexture: v('panel_texture'),
       panelTextureColor: v('panel_texture_color'),
       panelEndTexture: v('panel_end_texture'),
@@ -1201,6 +1268,10 @@ class ThemeConfig {
       popupBorderTextureColor: v('popup_border_texture_color'),
       popupImage: (v<String>('popup_image')).trim(),
       popupRoots: v('popup_roots'),
+      windowDecor: v('window_decor'),
+      windowDecorColor: v('window_decor_color'),
+      windowDecorReach: v('window_decor_reach'),
+      windowDecorGrowth: v('window_decor_growth'),
       wallpaper: (v<String>('wallpaper')).trim(),
     );
   }

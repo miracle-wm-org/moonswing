@@ -41,7 +41,22 @@ enum SurfaceMaterial {
       'Ridged bark with deep fissures running along the trunk, and lichen.'),
 
   /// A soft bed of moss: thousands of fine tufts, with no edges anywhere in it.
-  moss('moss', 'Moss', 'A soft bed of fine moss, with no edges in it.');
+  moss('moss', 'Moss', 'A soft bed of fine moss, with no edges in it.'),
+
+  /// Fallen leaves: maple, oak and beech heaped three deep, each one turned a
+  /// little way round the tint's hue — redder, more golden, browner — veined,
+  /// spotted and casting its own shadow on the ones beneath, with the odd twig
+  /// among them. What `autumn`'s bar is made of.
+  leaves('leaves', 'Fallen leaves',
+      'A bed of fallen maple, oak and beech leaves, turned every shade of the '
+          'tint.'),
+
+  /// Living foliage seen from below: beech, ivy and fern fronds three deep,
+  /// every one turned a little way round the tint's hue, veined and shadowed
+  /// on the ones beneath, with dapples of sun falling through. What
+  /// `forest`'s bar is made of.
+  canopy('canopy', 'Canopy',
+      'Layered green leaves — beech, ivy and fern — with sun dappling through.');
 
   const SurfaceMaterial(this.slug, this.label, this.description);
 
@@ -105,7 +120,20 @@ enum FoliageStyle {
   /// the pumpkins are mostly the bloom. What `autumn` grows.
   harvest('harvest', 'Harvest',
       'Turning leaves in the corners of a top or side bar, and pumpkin '
-          'patches along a bottom one.');
+          'patches along a bottom one.'),
+
+  /// Winter: nothing grows at all. A drift of snow lies along the bar's
+  /// ground — the lower edge of a top or bottom bar, the foot of a side one —
+  /// with icicles under a bar that has room beneath it, and the snow comes
+  /// loose where the bar is disturbed: under the pointer, at a click, around
+  /// the mouth of a menu. It falls into the overhang (or, from a bar already
+  /// on the ground, is kicked up and settles), and the drift it left fills in
+  /// again over a few seconds. `foliage_color` is the snow and
+  /// `foliage_bloom` the shade in its hollows and the ice. What `winter`
+  /// carries.
+  snow('snow', 'Snow',
+      'A drift of snow along the bar, with icicles under it, that falls off '
+          'where the pointer disturbs it and settles back.');
 
   const FoliageStyle(this.slug, this.label, this.description);
 
@@ -121,10 +149,60 @@ enum FoliageStyle {
   /// Whether anything grows at all.
   bool get grows => this != FoliageStyle.none;
 
+  /// Whether this style is drawn from plants — the sprigs of
+  /// `lib/decor/foliage.dart` — rather than by a painter of its own, as
+  /// [snow] is (`lib/decor/snow.dart`).
+  bool get plants => grows && this != FoliageStyle.snow;
+
   /// The style [slug] names, or null when this build has none by that name.
   static FoliageStyle? fromSlug(String? slug) {
     if (slug == null) return null;
     for (final s in FoliageStyle.values) {
+      if (s.slug == slug) return s;
+    }
+    return null;
+  }
+}
+
+/// What is drawn over the session's *windows* — other programs' — by a
+/// full-screen, click-through surface that follows each one's place on screen.
+///
+/// The shell cannot paint into another client's surface, so this is paint laid
+/// over it: `lib/window_decor/` reads where the windows are from the
+/// compositor (miracle's IPC; nothing is drawn under any other), and each
+/// style here is a rule for what a window wears and what happens to it when
+/// the window moves. Off is absent: no surface is created, no tree is read and
+/// nothing wakes.
+enum WindowDecor {
+  /// Nothing. The off switch, and the default.
+  none('none', 'None', 'Nothing is drawn over the windows.'),
+
+  /// Ice: frost creeps in from a window's corners and edges for as long as
+  /// the window stays where it is, and shatters — shards flying off and gone —
+  /// the moment it moves or is resized. It only starts again once the window
+  /// has come to rest. What `winter` freezes its windows in.
+  ice('ice', 'Ice',
+      'Frost creeps in from the edges of a window that stays put, and '
+          'shatters when the window moves.');
+
+  const WindowDecor(this.slug, this.label, this.description);
+
+  /// How a theme file spells this style.
+  final String slug;
+
+  /// The settings UI's name for it.
+  final String label;
+
+  /// One sentence for the settings UI's dropdown.
+  final String description;
+
+  /// Whether anything is drawn at all.
+  bool get paints => this != WindowDecor.none;
+
+  /// The style [slug] names, or null when this build has none by that name.
+  static WindowDecor? fromSlug(String? slug) {
+    if (slug == null) return null;
+    for (final s in WindowDecor.values) {
       if (s.slug == slug) return s;
     }
     return null;

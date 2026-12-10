@@ -237,7 +237,7 @@ FoliagePlan growFoliage({
   double endCaps = 0.0,
   int seed = 0,
 }) {
-  if (!style.grows || length <= 0 || reach <= 0 || density <= 0) {
+  if (!style.plants || length <= 0 || reach <= 0 || density <= 0) {
     return FoliagePlan.empty;
   }
   final rng = SeededRandom(
@@ -268,7 +268,10 @@ FoliagePlan growFoliage({
     FoliageStyle.ivy => (1.6, 2.6, 0.0, 0.08, 0),
     FoliageStyle.moss => (0.2, 0.6, 2.4, 0.0, 0),
     FoliageStyle.wildwood => (1.3, 2.4, 0.8, 0.3, 4),
-    FoliageStyle.none || FoliageStyle.harvest => (0.0, 0.0, 0.0, 0.0, 0),
+    // Not plants: the bar's snow is `snow.dart`'s.
+    FoliageStyle.none ||
+    FoliageStyle.harvest ||
+    FoliageStyle.snow => (0.0, 0.0, 0.0, 0.0, 0),
   };
   int count(double perHundred) {
     final n = perHundred * density * length / 100;

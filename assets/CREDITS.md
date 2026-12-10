@@ -47,8 +47,8 @@ which the default `[background]` section of `config.toml` shows through its
 
 Each shipped theme names a desktop wallpaper of its own (`wallpaper` in the theme file), which
 is what the **Theme default** tile in Settings › Background shows while that theme is active.
-Glassy, the default theme, names `wallpaper.jpg` above, and Classic 95 names `wallpaper-classic95.jpg`
-below; the other five are photographs and
+Glassy, the default theme, names `wallpaper.jpg` above, and Classic 95 and Winter name
+`wallpaper-classic95.jpg` and `wallpaper-winter.jpg` below; the other five are photographs and
 artwork from the [Ubuntu wallpaper contests](https://launchpad.net/ubuntu-wallpapers), taken
 from Ubuntu 24.04's `ubuntu-wallpapers-<release>` packages, whose
 `/usr/share/doc/<package>/copyright` gives each file's author and licence.
@@ -88,6 +88,20 @@ it, only the colour.
 - **Source:** generated with Pillow, and reproduced by
   `python3 -c "from PIL import Image; Image.new('RGB', (3840, 2160), (0, 128, 128)).save('assets/wallpaper-classic95.jpg', quality=95, subsampling=0, optimize=True)"`.
   JPEG's colour conversion rounds the blue channel to 129, which no eye can tell apart.
+
+Installed and staged with the other `wallpaper-*.jpg` files above.
+
+## `wallpaper-winter.jpg`
+
+Winter's desktop: a fir wood on a clear night after snow — stars, two ranges of hills, drifts
+lying blue in the starlight, firs heavy with snow down either side of a clearing, and snow still
+falling in front of it all.
+
+- **Credit:** original work for this repository. It is not a photograph and contains nobody
+  else's artwork: every star, hill, tree and flake is drawn from a fixed seed.
+- **License:** GPL-3.0, the same as the shell.
+- **Source:** `tool/winter_wallpaper.py` renders it, deterministically, with numpy and Pillow.
+  **Edit the script, not the JPEG.**
 
 Installed and staged with the other `wallpaper-*.jpg` files above.
 
