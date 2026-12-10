@@ -2437,14 +2437,55 @@ class _MoonswingRootState extends State<MoonswingRoot> {
   }
 
   /// Gives every panel surface [reach] past its bar; [_panelTheme]'s commit.
+  ///
+  /// **The surfaces are resized from the main loop, never from where this is
+  /// called.** A shrink is committed from a post-frame callback — the frame
+  /// after the restyle — and a switch that also moves `panel_margin` has just
+  /// changed every bar's width, so that frame is the one the embedder's draw
+  /// handler is waiting for: `wait_for_frame` runs engine tasks, Dart
+  /// included, from *inside* the bar's GTK draw (see [runOnGlibIdle]). A size
+  /// request, a resize, an input region and a forced commit sent from in there
+  /// land in the middle of GTK's own frame, and the bar was left drawn at the
+  /// top of a surface the compositor still placed at the old, taller length:
+  /// each switch from Forest (margin 6, an overhang) to Glassy (margin 8, none)
+  /// lifted the bottom bar off its edge, while Glassy to Forest — whose resize
+  /// is sent from the theme store's notification, outside any draw — never did.
+  ///
+  /// The depths [_panelsReached] waits for are written now, so a grow cannot
+  /// read the views at their old depth as arrived before the resize is sent;
+  /// the reach applied is the one committed when the main loop gets to it, so
+  /// a switch back in the meantime costs no round trip through the old one.
   void _commitPanelReach(int reach) {
     if (!mounted) return;
+    _forEachPanel((controller, panelConfig) {
+      _panelDepths[controller] = panelConfig.height + (reach > 0 ? reach : 0);
+    });
+    if (_panelReachQueued) return;
+    _panelReachQueued = true;
+    runOnGlibIdle(() {
+      _panelReachQueued = false;
+      if (!mounted) return;
+      final latest = _panelTheme.committed;
+      _forEachPanel((controller, panelConfig) {
+        _applyPanelReach(controller, panelConfig, latest);
+      });
+    });
+  }
+
+  /// Whether [_commitPanelReach] has a resize waiting for the main loop.
+  bool _panelReachQueued = false;
+
+  /// Calls [action] with every live panel surface and the geometry it was
+  /// built from ([_panelGeometry], as in [_onThemeChanged]).
+  void _forEachPanel(
+    void Function(LayershellWindowController controller, PanelConfig config)
+    action,
+  ) {
     for (final surfaces in _surfaces.values) {
       surfaces.panels.forEach((key, controller) {
-        // Built geometry, as in [_onThemeChanged].
         final panelConfig = _panelGeometry[key];
-        if (panelConfig == null) return;
-        _applyPanelReach(controller, panelConfig, reach);
+        if (panelConfig == null || controller.isDestroyed) return;
+        action(controller, panelConfig);
       });
     }
   }
