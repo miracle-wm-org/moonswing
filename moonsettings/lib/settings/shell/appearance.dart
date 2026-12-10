@@ -937,6 +937,59 @@ class _AppearanceSectionState extends State<AppearanceSection> {
                   ),
                 ),
               ],
+              // What the theme draws on other programs' windows. Off at its
+              // default, and Miracle WM's alone: its tree is the one thing
+              // that says where a window is.
+              ThemeGroup.windows: [
+                SettingsRow.field(
+                  SettingsCatalog.windowDecor,
+                  info:
+                      'Drawn on a click-through surface over each screen, at '
+                      'the places Miracle WM says the windows are. On any '
+                      'other compositor nothing is drawn. A window that '
+                      'floats is watched a few times a second while it is on '
+                      'screen, since the compositor does not report it '
+                      'being dragged.',
+                  control: _themeDropdown<WindowDecor>(
+                    key: ValueKey('window_decor-$active'),
+                    items: [
+                      for (final decor in WindowDecor.values)
+                        SettingsDropdownItem<WindowDecor>(
+                          value: decor,
+                          label: decor.label,
+                          description: decor.description,
+                        ),
+                    ],
+                    read: (t) => t.windowDecor,
+                    onSelected: (v) => _themes.edit('window_decor', v.slug),
+                  ),
+                ),
+                SettingsRow.field(
+                  SettingsCatalog.windowDecorReach,
+                  control: SettingsNumberField(
+                    key: ValueKey('window_decor_reach-$active'),
+                    // The ThemeConfig defaults, not 0 — see popup_radius.
+                    value: current['window_decor_reach'] as num? ?? 56,
+                    isInt: false,
+                    onChanged: (v) => _themes.edit(
+                      'window_decor_reach',
+                      v.toDouble().clamp(0.0, 160.0),
+                    ),
+                  ),
+                ),
+                SettingsRow.field(
+                  SettingsCatalog.windowDecorGrowth,
+                  control: SettingsNumberField(
+                    key: ValueKey('window_decor_growth-$active'),
+                    value: current['window_decor_growth'] as num? ?? 45,
+                    isInt: false,
+                    onChanged: (v) => _themes.edit(
+                      'window_decor_growth',
+                      v.toDouble().clamp(1.0, 600.0),
+                    ),
+                  ),
+                ),
+              ],
             };
             return SliverMainAxisGroup(
               slivers: [

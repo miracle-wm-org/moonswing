@@ -12,6 +12,7 @@ import 'package:moonswing_core/decor/material_decoration.dart';
 import 'package:moonswing_core/decor/material_textures.dart';
 import 'package:moonswing_core/decor/material_tiles.dart';
 import 'package:moonswing/decor/panel_decor.dart';
+import 'package:moonswing/decor/snow.dart';
 import 'package:moonswing_core/decor/seeded_random.dart';
 import 'package:moonswing/native/input_region.dart';
 import 'package:moonswing/panel_rim.dart';
@@ -534,8 +535,8 @@ void main() {
   group('the bar', () {
     setUp(PanelRimBreaks.instance.clearAll);
 
-    Widget bar(ThemeConfig theme, {Object? panel, Listenable? rustle,
-        VoidCallback? onTap}) {
+    Widget bar(ThemeConfig theme, {Object? panel, BarStir? rustle,
+        VoidCallback? onTap, DateTime Function()? now}) {
       const thickness = 32.0;
       return Directionality(
         textDirection: TextDirection.ltr,
@@ -571,7 +572,8 @@ void main() {
                   anchor: 'top',
                   thickness: thickness,
                   panel: panel,
-                  rustle: rustle,
+                  stir: rustle,
+                  now: now,
                 ),
               ),
             ]),
@@ -599,7 +601,7 @@ void main() {
     for (final slug in ['forest', 'autumn']) {
       testWidgets('$slug paints, rests, rustles and rests again',
           (tester) async {
-        final rustle = ValueNotifier(0);
+        final rustle = BarStir();
         addTearDown(rustle.dispose);
         await tester.pumpWidget(bar(_shipped(slug), rustle: rustle));
         expect(decorPaint(tester).painter, isNotNull);
@@ -612,13 +614,130 @@ void main() {
         expect(tester.binding.transientCallbackCount, 0,
             reason: 'nothing animates at rest');
 
-        rustle.value++;
+        rustle.touch(BarTouch.enter, 100);
         await tester.pump();
         expect(tester.binding.transientCallbackCount, greaterThan(0));
         await tester.pumpAndSettle();
         expect(tester.binding.transientCallbackCount, 0);
       });
     }
+
+    testWidgets('leaves answer the pointer arriving, not its travelling',
+        (tester) async {
+      final stir = BarStir();
+      addTearDown(stir.dispose);
+      await tester.pumpWidget(bar(_shipped('forest'), rustle: stir));
+      await tester.pumpAndSettle();
+      stir.touch(BarTouch.move, 200);
+      stir.touch(BarTouch.press, 200);
+      await tester.pump();
+      expect(tester.binding.transientCallbackCount, 0);
+    });
+
+    group('snow', () {
+      final snowy = ThemeConfig.fromMap(
+          const {'panel_foliage': 'snow', 'panel_overhang': 64});
+
+      SnowField field(WidgetTester tester) => PanelSnow.debugField(
+          tester.state<State<PanelSnow>>(find.byType(PanelSnow)))!;
+
+      testWidgets('lies at rest with nothing animating', (tester) async {
+        await tester.pumpWidget(bar(snowy, now: tester.binding.clock.now));
+        expect(find.byType(PanelSnow), findsOneWidget);
+        expect(
+            find.descendant(
+                of: find.byType(PanelSnow),
+                matching: find.byType(CustomPaint)),
+            findsOneWidget);
+        await tester.pump(const Duration(seconds: 30));
+        expect(tester.binding.transientCallbackCount, 0);
+        expect(tester.binding.hasScheduledFrame, isFalse);
+        expect(field(tester).particleCount, 0);
+      });
+
+      testWidgets('a press knocks it loose, and it falls, fills in and rests',
+          (tester) async {
+        final stir = BarStir();
+        addTearDown(stir.dispose);
+        await tester.pumpWidget(
+            bar(snowy, rustle: stir, now: tester.binding.clock.now));
+        final snow = field(tester);
+        final before = snow.heightAt(300, 0);
+        expect(before, greaterThan(1));
+
+        stir.touch(BarTouch.press, 300);
+        await tester.pump();
+        expect(snow.particleCount, greaterThan(0));
+        expect(tester.binding.transientCallbackCount, greaterThan(0),
+            reason: 'snow in the air is drawn every frame');
+
+        // In the air: lower than the ledge it left, and a hollow behind it.
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(snow.settling(0.4), isTrue);
+        expect(snow.heightAt(300, 0.4), lessThan(before));
+
+        // Landed: the ticker is gone, but the drift is still filling in — on
+        // a slow timer, not on every frame.
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pump();
+        expect(tester.binding.transientCallbackCount, 0,
+            reason: 'nothing in the air, so no ticker');
+
+        // And then nothing at all.
+        await tester.pump(const Duration(seconds: 12));
+        await tester.pump(const Duration(seconds: 1));
+        expect(tester.binding.transientCallbackCount, 0);
+        expect(tester.binding.hasScheduledFrame, isFalse);
+        expect(snow.particleCount, 0);
+        expect(snow.heightAt(300, 60), before);
+      });
+
+      testWidgets('the pointer has to travel before it stirs again',
+          (tester) async {
+        final stir = BarStir();
+        addTearDown(stir.dispose);
+        await tester.pumpWidget(
+            bar(snowy, rustle: stir, now: tester.binding.clock.now));
+        final snow = field(tester);
+        stir.touch(BarTouch.enter, 100);
+        final first = snow.particleCount;
+        expect(first, greaterThan(0));
+        stir.touch(BarTouch.move, 104);
+        stir.touch(BarTouch.move, 110);
+        expect(snow.particleCount, first, reason: 'not yet far enough');
+        stir.touch(BarTouch.move, 100 + kSnowStirTravel + 1);
+        expect(snow.particleCount, greaterThan(first));
+        await tester.pump(const Duration(seconds: 20));
+        await tester.pump(const Duration(seconds: 1));
+      });
+
+      testWidgets('it lies on the bar with no overhang at all',
+          (tester) async {
+        final flat = ThemeConfig.fromMap(
+            const {'panel_foliage': 'snow', 'panel_overhang': 0});
+        final stir = BarStir();
+        addTearDown(stir.dispose);
+        await tester.pumpWidget(
+            bar(flat, rustle: stir, now: tester.binding.clock.now));
+        final snow = field(tester);
+        expect(snow.ground.open, isFalse,
+            reason: 'nowhere to fall, so nothing falls');
+        expect(snow.heightAt(300, 0), greaterThan(1));
+        stir.touch(BarTouch.press, 300);
+        await tester.pump(const Duration(seconds: 20));
+        await tester.pump(const Duration(seconds: 1));
+        expect(tester.binding.transientCallbackCount, 0);
+      });
+
+      testWidgets('a module under the snow still takes the click',
+          (tester) async {
+        var taps = 0;
+        await tester.pumpWidget(bar(snowy,
+            onTap: () => taps++, now: tester.binding.clock.now));
+        await tester.tapAt(const Offset(400, 30));
+        expect(taps, 1);
+      });
+    });
 
     testWidgets('roots grow when a popup opens and go when it closes',
         (tester) async {
@@ -639,7 +758,7 @@ void main() {
     testWidgets('the leaves are rasterized once, and look the same',
         (tester) async {
       final forest = _shipped('forest');
-      final rustle = ValueNotifier(0);
+      final rustle = BarStir();
       addTearDown(rustle.dispose);
       await tester.pumpWidget(bar(forest, rustle: rustle));
       final state = tester.state<State<PanelFoliage>>(find.byType(PanelFoliage));
@@ -714,7 +833,7 @@ void main() {
       expect(off / drawn, lessThan(0.01));
 
       // And a rustle swings the images about their roots, then rests.
-      rustle.value++;
+      rustle.touch(BarTouch.enter, 100);
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pumpAndSettle();
       expect(tester.binding.transientCallbackCount, 0);

@@ -1,4 +1,4 @@
-/// Which icon font draws the shell's interface glyphs — a theme key,
+/// Which icon set draws the shell's interface glyphs — a theme key,
 /// `icon_pack`.
 ///
 /// Every interface icon is a `ShellGlyph` (`lib/icons/shell_glyph.dart`) named
@@ -64,6 +64,20 @@ enum IconPack {
     'Remix Icon',
     'Neutral line icons, filled where a state wants to read as on.',
     opticalScale: 1.2,
+  ),
+
+  /// The shell's own winter set: every glyph drawn for Christmas and the snow
+  /// — candy-cane arrows, baubles for the round ones, presents for the square
+  /// ones, a snowman for a person. The one pack that is not a font: each glyph
+  /// is a few paths (`lib/icons/packs/winter.dart`), drawn in the colour the
+  /// call site asked for with the trimmings — berries, holly, gold, snow — in
+  /// their own. What `winter` wears.
+  winter(
+    'winter',
+    'Winter',
+    'Hand-drawn Christmas and winter icons: candy-cane arrows, baubles, '
+        'presents and snow. Has no brand logos.',
+    opticalScale: 1.15,
   );
 
   const IconPack(
@@ -85,8 +99,9 @@ enum IconPack {
   /// How much larger than the requested size this pack's glyphs are drawn, so
   /// that one reads as big as a Font Awesome glyph at the same size.
   ///
-  /// Font Awesome's glyphs fill their em box; the others are drawn on a
-  /// 24-unit grid with padding around the live area. The numbers are measured
+  /// Font Awesome's glyphs fill their em box; the others — the shell's own
+  /// drawn pack included — are drawn on a 24-unit grid with padding around the
+  /// live area. The numbers are measured
   /// rather than chosen: the median extent of the glyphs the shell uses, over
   /// the em, is 1.0 for Font Awesome, 0.83 for Material Symbols and Remix and
   /// 0.92 for Lucide. The layout box is never scaled — only the glyph inside
@@ -99,6 +114,10 @@ enum IconPack {
       this == materialRounded ||
       this == materialOutlined ||
       this == materialSharp;
+
+  /// Whether this pack is drawn from paths rather than set from a font — and
+  /// so is in more colours than the one a call site passes.
+  bool get isDrawn => this == winter;
 
   /// The pack [slug] names, or null if this build has no such pack.
   ///

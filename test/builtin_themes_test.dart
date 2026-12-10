@@ -10,6 +10,7 @@ import 'package:moonswing/panel_rim.dart';
 import 'package:moonswing/panel_section.dart';
 import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonswing_core/theme/builtin_themes.dart';
+import 'package:moonswing_core/theme/icon_pack.dart';
 import 'package:moonswing_core/theme/overlay_effect.dart';
 import 'package:moonswing_core/theme/panel_gradient.dart';
 import 'package:moonswing_core/theme/popup_effect.dart';
@@ -91,6 +92,9 @@ void main() {
       'popup_border_texture',
       'popup_image',
       'popup_roots',
+      'window_decor',
+      'window_decor_reach',
+      'window_decor_growth',
       'wallpaper',
     };
     for (final entry in kBuiltInThemes.entries) {
@@ -267,9 +271,57 @@ void main() {
     for (final slug in kBuiltInThemes.keys) {
       if (slug == 'forest' || slug == 'autumn') continue;
       final theme = _shipped(slug);
-      expect(theme.panelHasDecor, isFalse, reason: slug);
+      expect(theme.panelTexture, SurfaceMaterial.none, reason: slug);
+      expect(theme.panelEndTexture, SurfaceMaterial.none, reason: slug);
       expect(theme.popupHasMaterial, isFalse, reason: slug);
+      // Winter's snow is the one thing on a bar that is not growing out of
+      // a material.
+      if (slug == 'winter') continue;
+      expect(theme.panelHasDecor, isFalse, reason: slug);
       expect(theme.panelReach, 0, reason: slug);
+    }
+  });
+
+  test('winter is a bar you can see through, with snow lying on it', () {
+    final winter = _shipped('winter');
+    expect(winter.panelBackground.a, lessThan(0.25),
+        reason: 'mostly transparent');
+    expect(winter.panelGradient, PanelGradient.none);
+    expect(winter.panelSections, isFalse,
+        reason: 'snow lies along one ledge, not across the gaps of islands');
+    expect(winter.panelMargin.isZero, isTrue);
+    expect(winter.panelFoliage, FoliageStyle.snow);
+    expect(winter.panelFoliage.plants, isFalse, reason: 'nothing grows');
+    expect(winter.panelReach, greaterThan(40),
+        reason: 'room under the bar for icicles, and for snow to fall through');
+    // Snow is white, and the shadow in it is blue.
+    expect(winter.foliageColor, const Color(0xFFFFFFFF));
+    expect(winter.foliageBloom.b, greaterThan(winter.foliageBloom.r));
+  });
+
+  test('winter draws its own icons, and frosts the windows', () {
+    final winter = _shipped('winter');
+    expect(winter.iconPack, IconPack.winter);
+    expect(winter.iconPack.isDrawn, isTrue);
+    expect(winter.windowDecor, WindowDecor.ice);
+    expect(winter.decoratesWindows, isTrue);
+    expect(winter.windowDecorReach, inInclusiveRange(24, 96));
+    // Long enough that ice is something a window left alone earns.
+    expect(winter.windowDecorGrowth, greaterThanOrEqualTo(20));
+    // Its menus float, and are read.
+    expect(winter.popupGap, greaterThan(0));
+    expect(_contrast(winter.popupForeground, winter.popupBackground),
+        greaterThan(7.0));
+  });
+
+  test('only winter draws on the windows', () {
+    for (final slug in kBuiltInThemes.keys) {
+      final theme = _shipped(slug);
+      expect(theme.decoratesWindows, slug == 'winter', reason: slug);
+      if (slug != 'winter') {
+        expect(theme.windowDecor, WindowDecor.none, reason: slug);
+        expect(theme.iconPack.isDrawn, isFalse, reason: slug);
+      }
     }
   });
 

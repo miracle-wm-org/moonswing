@@ -1,9 +1,11 @@
-/// What a pack's table answers for one `ShellGlyph`: the font glyph to draw,
-/// and which of the two ways it is drawn.
+/// What a pack's table answers for one `ShellGlyph`: the glyph to draw, and
+/// which of the three ways it is drawn.
 library;
 
 import 'package:flutter/widgets.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+
+import 'package:moonswing_core/icons/glyph_art.dart';
 
 /// One glyph out of one pack.
 sealed class PackGlyph {
@@ -52,4 +54,26 @@ final class FontGlyph extends PackGlyph {
 
   @override
   String toString() => 'FontGlyph($data, fill: $fill)';
+}
+
+/// A glyph the shell draws itself, from paths — `glyph_art.dart` — rather
+/// than sets from a font: a pack that wants more than one colour, or a
+/// drawing no font has.
+///
+/// Compared by the identity of its [art]: a pack's table names `const`
+/// drawings, so the same drawing is the same object.
+final class DrawnGlyph extends PackGlyph {
+  const DrawnGlyph(this.art);
+
+  final GlyphArt art;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DrawnGlyph && identical(other.art, art);
+
+  @override
+  int get hashCode => identityHashCode(art);
+
+  @override
+  String toString() => 'DrawnGlyph(${art.inks.length} inks)';
 }

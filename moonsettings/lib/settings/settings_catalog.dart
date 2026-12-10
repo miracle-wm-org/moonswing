@@ -28,6 +28,7 @@ enum ThemeGroup {
   bar('Bar'),
   popup('Popups'),
   overlay('Overlays'),
+  windows('Windows'),
   controls('Controls'),
   notifications('Notifications');
 
@@ -181,10 +182,13 @@ abstract final class SettingsCatalog {
     'Icon pack',
     section: 'Theme',
     description:
-        'Which icon font draws the icons in the panels, menus and settings. '
-        'An icon a pack does not have is drawn from Font Awesome.',
+        'Which set draws the icons in the panels, menus and settings: an '
+        'icon font, or Winter’s hand-drawn ones. An icon a pack does not '
+        'have is drawn from Font Awesome.',
     tags: const [
       'icons',
+      'winter',
+      'christmas',
       'glyphs',
       'symbols',
       'font awesome',
@@ -596,9 +600,13 @@ abstract final class SettingsCatalog {
     section: 'Theme',
     description:
         'What grows off the bar: ivy, hanging moss, a whole wildwood, or the '
-        'harvest — turning leaves, and pumpkins.',
+        'harvest — turning leaves, and pumpkins. Or what lies on it: snow, '
+        'which falls off where the pointer disturbs it.',
     tags: const [
       'bar',
+      'snow',
+      'icicles',
+      'winter',
       'leaves',
       'plants',
       'vines',
@@ -615,8 +623,10 @@ abstract final class SettingsCatalog {
     'theme.foliage_density',
     'Foliage density',
     section: 'Theme',
-    description: 'How much grows, as a multiple of the style’s own amount.',
-    tags: const ['bar', 'leaves', 'plants', 'amount'],
+    description:
+        'How much grows, as a multiple of the style’s own amount; for snow, '
+        'how deep it lies.',
+    tags: const ['bar', 'leaves', 'plants', 'snow', 'amount'],
   );
 
   static final panelOverhang = shellField(
@@ -624,9 +634,10 @@ abstract final class SettingsCatalog {
     'Foliage overhang',
     section: 'Theme',
     description:
-        'How far the foliage may hang past the bar, over the windows below. '
-        'Clicks on it reach the window underneath.',
-    tags: const ['bar', 'leaves', 'hang', 'overhang', 'reach'],
+        'How far the foliage may hang past the bar, over the windows below — '
+        'for snow, the room it falls through. Clicks on it reach the window '
+        'underneath.',
+    tags: const ['bar', 'leaves', 'snow', 'hang', 'overhang', 'reach'],
   );
 
   static final popupTexture = shellField(
@@ -675,6 +686,39 @@ abstract final class SettingsCatalog {
         'How far roots spread along the bar from an attached menu, in its rim '
         'material. Zero grows none.',
     tags: const ['menu', 'roots', 'trunk', 'tree', 'attach'],
+  );
+
+  static final windowDecor = shellField(
+    'theme.window_decor',
+    'Window decoration',
+    section: 'Theme',
+    description:
+        'What the theme draws on other programs’ windows. Ice grows in from '
+        'a window’s frame while it sits still and shatters when it moves. '
+        'Miracle WM only.',
+    tags: const [
+      'windows', 'ice', 'frost', 'winter', 'overlay', 'decoration', 'miracle',
+    ],
+  );
+
+  static final windowDecorReach = shellField(
+    'theme.window_decor_reach',
+    'Window decoration reach',
+    section: 'Theme',
+    description:
+        'How far in from a window’s corners the decoration grows, in pixels. '
+        'Zero draws none.',
+    tags: const ['windows', 'ice', 'frost', 'size', 'reach'],
+  );
+
+  static final windowDecorGrowth = shellField(
+    'theme.window_decor_growth',
+    'Window decoration growth',
+    section: 'Theme',
+    description:
+        'How many seconds a window sits still before its decoration is fully '
+        'grown.',
+    tags: const ['windows', 'ice', 'frost', 'time', 'seconds', 'speed'],
   );
 
   /// The palette. The Theme page draws each [ThemeGroup]'s colours in this
@@ -789,7 +833,7 @@ abstract final class SettingsCatalog {
         'foliage_color',
         'Foliage',
         'The canopy’s colour. Every leaf is jittered off it; in a harvest, '
-            'what is still green.',
+            'what is still green; for snow, the snow.',
       ),
     ),
     ThemeColorSetting(
@@ -799,7 +843,8 @@ abstract final class SettingsCatalog {
         'foliage_bloom',
         'Foliage blooms',
         'Berries and flowers among the leaves; in a harvest, the colour '
-            'the leaves turn and the pumpkins are.',
+            'the leaves turn and the pumpkins are; for snow, its shadow and '
+            'the icicles.',
       ),
     ),
     ThemeColorSetting(
@@ -863,6 +908,16 @@ abstract final class SettingsCatalog {
         'scrim',
         'Overlay scrim',
         'The wash over the desktop behind a full-screen overlay.',
+      ),
+    ),
+    ThemeColorSetting(
+      'window_decor_color',
+      ThemeGroup.windows,
+      _color(
+        'window_decor_color',
+        'Window decoration',
+        'The colour of what is drawn on the windows. Its alpha is how solid '
+            'the ice is.',
       ),
     ),
     ThemeColorSetting(
@@ -3347,6 +3402,9 @@ abstract final class SettingsCatalog {
     popupBorderTexture,
     popupImage,
     popupRoots,
+    windowDecor,
+    windowDecorReach,
+    windowDecorGrowth,
     for (final colour in themeColors) colour.field,
     ...moduleFields,
     panelHeight,
