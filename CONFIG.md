@@ -924,8 +924,8 @@ Seven themes ship with the shell:
 | Name        | Looks like                                                                 |
 | ----------- | -------------------------------------------------------------------------- |
 | `glassy`    | Cool translucent islands floating over the wallpaper. The default.          |
-| `forest`    | A carved oak beam on mossy capstones, overgrown with ivy and ferns; menus grow out of it like bark-rimmed trunks. |
-| `autumn`    | Forest in October: a chestnut beam, turning leaves in the top corners, pumpkins along a bottom bar. |
+| `forest`    | A band of green leaves and ferns on mossy capstones, overgrown with ivy; menus grow out of it like bark-rimmed trunks. |
+| `autumn`    | Forest in October: a bar of fallen leaves, turning leaves in the top corners, pumpkins along a bottom bar. |
 | `dracula`   | The [Dracula](https://draculatheme.com) palette.                            |
 | `midnight`  | Indigo, one type size up, with cards that glow instead of casting a shadow. |
 | `carbon`    | Flat, square graphite; bar menus grow out of the bar on a flared join.      |
@@ -1211,7 +1211,7 @@ These keys say what a surface is made of and what grows on it. All are off by de
 | `popup_image`         | string | `""`        | A picture tiled over popup cards instead of `popup_texture` |
 | `popup_roots`         | float  | `0.0`       | How far roots spread along the bar from an attached popup, 0–96; gap `0` only |
 
-**Materials** (`*_texture`): `none`, `wood` (planks with grain and knots), `stone` (coursed blocks with mossy joints), `bark` (ridged plates), `moss` (a soft bed). They are generated, not image files, and drawn in the tint you give.
+**Materials** (`*_texture`): `none`, `wood` (planks with grain and knots), `stone` (coursed blocks with mossy joints), `bark` (ridged plates), `moss` (a soft bed), `leaves` (fallen maple, oak and beech leaves), `canopy` (green leaves and ferns, dappled with sun). They are generated, not image files, and drawn in the tint you give.
 
 **Foliage** (`panel_foliage`): `none`, `ivy` (trailing vines), `moss` (fine hanging strands, the quietest), `wildwood` (vines, moss, ferns, leaves, and berries/flowers in `foliage_bloom`), `harvest` (autumn leaves heaped in the corners under a top or side bar; pumpkin patches along a bottom bar).
 

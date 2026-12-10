@@ -174,15 +174,14 @@ void main() {
 
   test('forest is made of something', () {
     final forest = _shipped('forest');
-    // A timber beam on capstones, carved: the one shipped theme whose bar is
-    // a material rather than a colour.
-    expect(forest.panelTexture, SurfaceMaterial.wood);
+    // A band of greenwood on capstones: the canopy, not a timber beam.
+    expect(forest.panelTexture, SurfaceMaterial.canopy);
     expect(forest.panelEndTexture, SurfaceMaterial.stone);
     expect(forest.panelEndLength, greaterThan(0));
     expect(forest.panelBevel, greaterThan(0));
     expect(forest.panelHasDecor, isTrue);
-    // The wood is the picture, so nothing fades under it, and it is opaque so
-    // the grain is not the wallpaper's.
+    // The leaves are the picture, so nothing fades under it, and it is opaque
+    // so the wallpaper does not show between them.
     expect(forest.panelGradient, PanelGradient.none);
     expect(forest.panelTextureColor.a, 1.0);
     // Floating, so the leaves hang from something that is visibly hung.
@@ -201,7 +200,7 @@ void main() {
     expect(forest.foliageColor.g, greaterThan(forest.foliageColor.r));
   });
 
-  test('every forest menu is a trunk growing out of the beam', () {
+  test('every forest menu is a trunk growing out of the bar', () {
     final forest = _shipped('forest');
     expect(forest.popupGap, 0.0, reason: 'a trunk grows out of the bar');
     expect(forest.popupAttachRadius, greaterThan(0),
@@ -217,7 +216,7 @@ void main() {
     // Its text still reads on the heartwood.
     expect(_contrast(forest.popupForeground, forest.popupBackground),
         greaterThan(7.0));
-    // And on the beam: parchment on oak.
+    // And on the bar: parchment on the leaves.
     expect(_contrast(forest.foreground, forest.panelTextureColor),
         greaterThan(4.5));
     // A rimmed bar that attaches its menus breaks its rim for them.
@@ -226,7 +225,9 @@ void main() {
 
   test('autumn is forest at the turn of the year', () {
     final autumn = _shipped('autumn');
-    expect(autumn.panelTexture, SurfaceMaterial.wood);
+    // Not forest's canopy: the bar is the woodland floor beneath it.
+    expect(autumn.panelTexture, SurfaceMaterial.leaves);
+    expect(autumn.panelTexture, isNot(_shipped('forest').panelTexture));
     expect(autumn.panelEndTexture, SurfaceMaterial.bark);
     expect(autumn.panelEndLength, greaterThan(0));
     expect(autumn.panelGradient, PanelGradient.none);

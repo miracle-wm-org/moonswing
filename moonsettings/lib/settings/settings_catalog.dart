@@ -540,9 +540,19 @@ abstract final class SettingsCatalog {
     'Panel material',
     section: 'Theme',
     description:
-        'What the bar is made of — wood, stone, bark or moss — painted over '
-        'its colour.',
-    tags: const ['bar', 'texture', 'wood', 'stone', 'bark', 'moss', 'material'],
+        'What the bar is made of — wood, stone, bark, moss, fallen leaves or '
+        'a green canopy — painted over its colour.',
+    tags: const [
+      'bar',
+      'texture',
+      'wood',
+      'stone',
+      'bark',
+      'moss',
+      'leaves',
+      'canopy',
+      'material',
+    ],
   );
 
   static final panelEndTexture = shellField(
