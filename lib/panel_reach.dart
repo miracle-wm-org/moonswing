@@ -57,6 +57,10 @@ class PanelReachSequencer {
   final ThemeConfig Function() target;
 
   /// Commits a reach to every panel surface.
+  ///
+  /// A shrink calls this from a post-frame callback, which can be running
+  /// inside a bar's GTK draw (the embedder's `wait_for_frame`), so the root
+  /// sends the native resize from the main loop rather than from here.
   final void Function(int reach) commit;
 
   /// Whether every panel's view has laid out at the depth last committed.
