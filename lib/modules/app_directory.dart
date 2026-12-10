@@ -1,7 +1,7 @@
 // The dock's app-directory button and its popup.
 //
 // [AppDirectoryButton] sits at the right edge of the dock. Tapping it opens a
-// [PopupWindow] listing every installed application, with global type-to-search.
+// popup window listing every installed application, with global type-to-search.
 // Categories are browsed by hovering: each opens a child popup anchored to its
 // right, flipping left when there is not enough room. The popup is sized by that
 // category browser and stays that size, so search results scroll inside it rather
