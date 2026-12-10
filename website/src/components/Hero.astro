@@ -1,0 +1,445 @@
+---
+// The landing page's hero, in place of Starlight's: the whole first screen is
+// a night sky — stars, a moon part-way over the horizon — with the pitch on
+// one side and Moonswing itself on the other. Only the landing page has a
+// `hero:` in its frontmatter, so no other page is drawn by this.
+//
+// In the light theme the same sky is dawn: the stars fade, the moon pales.
+// The screenshot follows the theme too (see `media.ts`).
+import { LinkButton } from '@astrojs/starlight/components';
+import { media, mulberry32 } from './landing/media';
+
+const { hero } = Astro.locals.starlightRoute.entry.data;
+const title = hero?.title ?? 'Moonswing';
+const tagline = hero?.tagline;
+const actions = hero?.actions ?? [];
+
+// The star field is drawn at build time from a fixed seed, so every build of
+// the page has the same sky and nothing is computed in the browser.
+const random = mulberry32(20261210);
+const stars = Array.from({ length: 260 }, (_, i) => {
+  const big = random() < 0.08;
+  return {
+    x: +(random() * 1600).toFixed(1),
+    // Thinner towards the horizon, as a real sky's glow hides them.
+    y: +(Math.pow(random(), 1.45) * 780).toFixed(1),
+    r: +(big ? 1.3 + random() * 1.1 : 0.35 + random() * 0.85).toFixed(2),
+    o: +(0.35 + random() * 0.65).toFixed(2),
+    twinkle: big || random() < 0.18,
+    delay: +(random() * 6).toFixed(2),
+    key: i,
+  };
+});
+
+// Craters as offsets on a moon of radius 100, and how dark each is.
+const craters = [
+  [-38, -30, 22, 0.16], [12, -48, 14, 0.12], [34, -12, 26, 0.15], [-10, 8, 16, 0.1],
+  [-48, 22, 12, 0.12], [22, 34, 18, 0.12], [-22, 50, 10, 0.1], [52, 20, 9, 0.1],
+  [4, -20, 7, 0.14], [-60, -8, 8, 0.1], [40, -46, 8, 0.1],
+];
+---
+
+<section class="night-hero not-content" aria-labelledby="hero-title">
+  <div class="sky" aria-hidden="true">
+    <svg class="stars" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+      {
+        stars.map((s) => (
+          <circle
+            cx={s.x}
+            cy={s.y}
+            r={s.r}
+            opacity={s.o}
+            class={s.twinkle ? 'twinkle' : undefined}
+            style={s.twinkle ? `animation-delay:-${s.delay}s` : undefined}
+          />
+        ))
+      }
+    </svg>
+    <span class="shooting-star"></span>
+    <span class="shooting-star late"></span>
+
+    <div class="moon-track">
+      <div class="moon-glow"></div>
+      <svg class="moon" viewBox="-110 -110 220 220">
+        <defs>
+          <radialGradient id="moon-face" cx="-0.25" cy="-0.3" r="1.15">
+            <stop offset="0" stop-color="var(--moon-light)" />
+            <stop offset="0.55" stop-color="var(--moon-mid)" />
+            <stop offset="1" stop-color="var(--moon-dark)" />
+          </radialGradient>
+          <clipPath id="moon-clip"><circle r="100" /></clipPath>
+        </defs>
+        <circle r="100" fill="url(#moon-face)" />
+        <g clip-path="url(#moon-clip)" fill="var(--moon-crater)">
+          <path d="M-70 -40 C-40 -70 10 -60 0 -30 C-10 -5 -50 -10 -70 -40 Z" opacity="0.13" />
+          <path d="M10 10 C40 -10 80 10 70 40 C55 70 15 60 10 10 Z" opacity="0.11" />
+          <path d="M-60 20 C-40 10 -20 40 -40 60 C-60 70 -80 40 -60 20 Z" opacity="0.09" />
+          {craters.map(([x, y, r, o]) => <circle cx={x} cy={y} r={r} opacity={o} />)}
+        </g>
+      </svg>
+    </div>
+
+    <svg class="horizon" viewBox="0 0 1600 300" preserveAspectRatio="none">
+      <path
+        class="hills-far"
+        d="M0 170 C120 130 220 150 330 120 C450 88 560 140 700 128 C840 116 930 70 1060 92 C1190 114 1270 150 1390 128 C1480 112 1550 120 1600 112 L1600 300 L0 300 Z"
+      />
+      <path
+        class="hills-near"
+        d="M0 228 C160 190 300 214 430 196 C560 178 640 210 780 204 C930 198 1010 168 1150 176 C1290 184 1380 214 1500 200 C1550 194 1580 196 1600 192 L1600 300 L0 300 Z"
+      />
+    </svg>
+    <svg class="trees" viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice">
+      {
+        [
+          [70, 214, 1], [110, 222, 0.7], [1330, 206, 1.1], [1372, 214, 0.75], [1420, 208, 0.9],
+          [1500, 200, 1.2], [520, 200, 0.6], [548, 204, 0.45],
+        ].map(([x, y, s]) => (
+          <path
+            transform={`translate(${x} ${y}) scale(${s})`}
+            d="M0 -78 L14 -44 L7 -44 L20 -16 L10 -16 L26 12 L-26 12 L-10 -16 L-20 -16 L-7 -44 L-14 -44 Z M-3 12 L3 12 L3 22 L-3 22 Z"
+          />
+        ))
+      }
+    </svg>
+  </div>
+
+  <div class="hero-body">
+    <div class="copy">
+      <p class="eyebrow">A Wayland desktop shell, written in Flutter</p>
+      <h1 id="hero-title">{title}</h1>
+      {tagline && <p class="tagline" set:html={tagline} />}
+      <div class="actions">
+        {
+          actions.map(({ attrs, icon, link, text, variant }) => (
+            <LinkButton href={link} variant={variant} icon={icon?.name} {...attrs}>
+              {text}
+              {icon?.html && <Fragment set:html={icon.html} />}
+            </LinkButton>
+          ))
+        }
+      </div>
+      <p class="fine-print">Nightly snap for amd64 · any <code>wlr-layer-shell</code> compositor, best on miracle-wm</p>
+    </div>
+
+    <figure class="screenshot">
+      <img
+        class="only-dark"
+        src={media('hero-dark.webp')}
+        width="1920"
+        height="1080"
+        alt="Moonswing's default Glassy theme: a full moon on the wallpaper, the top and bottom bars, and the clock's popup open with the month, world clocks, today's cards and two running timers."
+        fetchpriority="high"
+      />
+      <img
+        class="only-light"
+        src={media('hero-light.webp')}
+        width="1920"
+        height="1080"
+        alt="Moonswing's Forest theme: a forest stream on the wallpaper, leafy bars, and the clock's popup open with the month, world clocks, today's cards and two running timers."
+        loading="lazy"
+      />
+    </figure>
+  </div>
+
+  <a class="scroll-cue" href="#see-it-run">
+    <span>See it run</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+  </a>
+</section>
+
+<style>
+  .night-hero {
+    /* The sky's colours; the light theme's dawn is below. */
+    --sky-top: #03050f;
+    --sky-mid: #0b1230;
+    --sky-low: #1d2752;
+    --sky-glow: rgba(255, 226, 160, 0.18);
+    --star: #f4f1ff;
+    --star-opacity: 1;
+    --moon-light: #fffbea;
+    --moon-mid: #ece3c4;
+    --moon-dark: #bfb38f;
+    --moon-crater: #6d6450;
+    --moon-halo: rgba(255, 236, 180, 0.32);
+    --hill-far: #121a3c;
+    --hill-near: #070b1e;
+    --hero-text: #f5f6ff;
+    --hero-muted: #b9c0e3;
+
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    /* Out of Starlight's centred column to the window's edges, and up under
+       nothing but the header. */
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    margin-top: -1.5rem;
+    min-height: calc(100svh - var(--sl-nav-height));
+    display: grid;
+    align-items: center;
+    color: var(--hero-text);
+    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 48%, var(--sky-low) 78%);
+  }
+
+  :global(:root[data-theme='light']) .night-hero {
+    --sky-top: #7f97d9;
+    --sky-mid: #b4c0ec;
+    --sky-low: #f6d9cf;
+    --sky-glow: rgba(255, 214, 170, 0.55);
+    --star-opacity: 0;
+    --moon-light: #ffffff;
+    --moon-mid: #f1f1f6;
+    --moon-dark: #cfd3e6;
+    --moon-crater: #8f96b8;
+    --moon-halo: rgba(255, 255, 255, 0.4);
+    --hill-far: #8a92c4;
+    --hill-near: #4b5288;
+    --hero-text: #121633;
+    --hero-muted: #303760;
+  }
+
+  .sky,
+  .sky > * {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .sky {
+    z-index: -1;
+  }
+
+  .stars {
+    width: 100%;
+    height: 100%;
+    fill: var(--star);
+    opacity: var(--star-opacity);
+    transition: opacity 0.6s ease;
+  }
+  .stars .twinkle {
+    animation: twinkle 4.8s ease-in-out infinite;
+  }
+  @keyframes twinkle {
+    0%,
+    100% {
+      opacity: 0.25;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  .shooting-star {
+    inset: auto;
+    top: 14%;
+    left: 62%;
+    width: 140px;
+    height: 1.5px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.95), transparent);
+    border-radius: 1px;
+    opacity: 0;
+    transform: rotate(-24deg);
+    animation: shoot 11s ease-in 3s infinite;
+  }
+  .shooting-star.late {
+    top: 26%;
+    left: 22%;
+    animation-delay: 8.5s;
+    animation-duration: 17s;
+  }
+  @keyframes shoot {
+    0% {
+      opacity: 0;
+      translate: 0 0;
+    }
+    2% {
+      opacity: calc(var(--star-opacity) * 1);
+    }
+    7% {
+      opacity: 0;
+      translate: -320px 140px;
+    }
+    100% {
+      opacity: 0;
+      translate: -320px 140px;
+    }
+  }
+
+  /* The moon sits on the horizon, about two fifths of it still below the
+     hills, and rises the last stretch as the page opens. */
+  .moon-track {
+    inset: auto;
+    left: 50%;
+    bottom: 7%;
+    width: min(62vmin, 640px);
+    aspect-ratio: 1;
+    translate: -50% 42%;
+    animation: rise 2.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  @keyframes rise {
+    from {
+      translate: -50% 75%;
+    }
+  }
+  .moon {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0 34px var(--moon-halo));
+  }
+  .moon-glow {
+    position: absolute;
+    inset: -45%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, var(--sky-glow), transparent 70%);
+  }
+
+  .horizon,
+  .trees {
+    top: auto;
+    height: 30%;
+    width: 100%;
+  }
+  .hills-far {
+    fill: var(--hill-far);
+  }
+  .hills-near,
+  .trees {
+    fill: var(--hill-near);
+  }
+
+  .hero-body {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(2rem, 4vw, 3.5rem);
+    align-items: center;
+    width: min(100% - 2 * var(--sl-nav-pad-x), 84rem);
+    margin-inline: auto;
+    padding-block: clamp(2.5rem, 7vh, 5rem) clamp(7rem, 22vh, 12rem);
+  }
+  @media (min-width: 64rem) {
+    .hero-body {
+      grid-template-columns: minmax(20rem, 0.85fr) minmax(0, 1.25fr);
+    }
+  }
+
+  .eyebrow {
+    margin: 0 0 0.75rem;
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--sl-color-accent-high);
+  }
+  :global(:root[data-theme='light']) .eyebrow {
+    color: var(--sl-color-accent);
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(3rem, 7vw, 5.25rem);
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    color: var(--hero-text);
+    text-shadow: 0 0 40px rgba(160, 180, 255, 0.25);
+  }
+  .tagline {
+    margin: 1.25rem 0 0;
+    max-width: 32rem;
+    font-size: clamp(1.1rem, 1.6vw, 1.3rem);
+    line-height: 1.55;
+    color: var(--hero-muted);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    margin-top: 2rem;
+  }
+  .fine-print {
+    margin: 1.5rem 0 0;
+    font-size: var(--sl-text-xs);
+    color: var(--hero-muted);
+    opacity: 0.85;
+  }
+  .fine-print code {
+    font-size: inherit;
+    background: none;
+    padding: 0;
+    color: inherit;
+  }
+
+  .screenshot {
+    margin: 0;
+    border-radius: 0.9rem;
+    padding: 0.45rem;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.04));
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow:
+      0 2rem 5rem -1.5rem rgba(0, 0, 0, 0.75),
+      0 0 0 1px rgba(0, 0, 0, 0.35),
+      0 0 70px -10px rgba(140, 160, 255, 0.35);
+    animation: float-in 1.2s 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .screenshot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 0.55rem;
+  }
+  @keyframes float-in {
+    from {
+      opacity: 0;
+      translate: 0 1.5rem;
+    }
+  }
+
+  .scroll-cue {
+    position: absolute;
+    left: 50%;
+    bottom: 1.25rem;
+    translate: -50% 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.1rem;
+    font-size: var(--sl-text-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: #e6e9ff;
+    opacity: 0.8;
+  }
+  .scroll-cue:hover {
+    opacity: 1;
+  }
+  .scroll-cue svg {
+    width: 1.4rem;
+    height: 1.4rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    animation: nudge 2s ease-in-out infinite;
+  }
+  @keyframes nudge {
+    50% {
+      translate: 0 4px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .moon-track,
+    .screenshot,
+    .stars .twinkle,
+    .scroll-cue svg {
+      animation: none;
+    }
+    .shooting-star {
+      display: none;
+    }
+  }
+</style>

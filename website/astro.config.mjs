@@ -38,12 +38,19 @@ export default defineConfig({
         // `npm run sync`.
         { tag: 'meta', attrs: { property: 'og:image', content: `${site}${base}/og.png` } },
         { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
-        { tag: 'meta', attrs: { name: 'theme-color', content: '#1a1e25' } },
+        { tag: 'meta', attrs: { name: 'theme-color', content: '#0b0f1f' } },
       ],
       social: [{ icon: 'github', label: 'GitHub', href: repo }],
       editLink: { baseUrl: `${repo}/edit/main/website/` },
       lastUpdated: true,
       customCss: ['./src/styles/moonswing.css'],
+      // The landing page's night-sky hero, the Docs links beside the title,
+      // and a search that lists every page before anything is typed.
+      components: {
+        Hero: './src/components/Hero.astro',
+        Search: './src/components/Search.astro',
+        SiteTitle: './src/components/SiteTitle.astro',
+      },
       sidebar: [
         { label: 'Getting started', items: [{ autogenerate: { directory: 'start' } }] },
         { label: 'Configuration', items: configurationSidebar() },

@@ -38,6 +38,7 @@ two places:
 | `src/content/docs/configuration/` | `../CONFIG.md`, split into pages |
 | `public/favicon.svg`, `public/favicon.png` | `../assets/moonswing-mark.svg` |
 | `src/assets/moonswing-banner.svg`, `public/og.png` | `../assets/moonswing-banner.svg` |
+| `public/app-icons/` | each app's `../<app>/linux/icons/*.svg` |
 
 All of it is gitignored. **Do not edit those files** — edit `CONFIG.md` or the SVGs in
 `assets/` at the root of the repository, and re-run `npm run sync`.
@@ -53,6 +54,26 @@ Links within `CONFIG.md` (`[…](#anchor)`) are rewritten to whichever page the 
 Everything else — the landing page, `start/`, `privacy.md` and `terms.md` — is hand-written
 Markdown under `src/content/docs/`. Architecture notes for contributors live in `CLAUDE.md`
 at the repository root, not on the site.
+
+## The landing page
+
+`src/content/docs/index.mdx` is the page; its pieces are components. Starlight's own `Hero`,
+`Search` and `SiteTitle` are overridden in `astro.config.mjs`:
+
+| Component | What it is |
+|---|---|
+| `src/components/Hero.astro` | the full-window night sky: stars, the rising moon, the hills, and a screenshot |
+| `src/components/landing/DemoVideo.astro` | the demo video under it, played only while on screen |
+| `src/components/landing/Features.astro` | the feature cards, each linking to its page |
+| `src/components/landing/Apps.astro` | the six apps, each with its screenshot |
+| `src/components/SiteTitle.astro` | the title, with the Docs and Configuration links beside it |
+| `src/components/Search.astro` | Starlight's search, listing every page while the field is empty |
+
+The screenshots and video are in `public/media/`, two of each: `-dark` shows Moonswing's
+default theme and `-light` the Forest theme, and the page shows whichever matches the site's
+theme. They are shot from the nightly snap running in miracle-wm by
+[`tool/website_media/`](../tool/website_media/README.md) — **reshoot them whenever the
+shell or an app looks different**, rather than editing them by hand.
 
 ## Deploying
 

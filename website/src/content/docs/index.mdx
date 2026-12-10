@@ -3,11 +3,9 @@ title: Moonswing
 description: A Flutter desktop shell for Wayland — panels, wallpaper, desktop icons, overlays, notifications, tray, screen sharing and a lock screen.
 template: splash
 editUrl: false
+lastUpdated: false
 hero:
   tagline: A largely AI-coded, just-for-fun Wayland desktop shell, built entirely in Flutter.
-  image:
-    alt: A silhouette of someone with long hair on a swing hung from a branch, in front of a full moon
-    file: ../../assets/moonswing-banner.svg
   actions:
     - text: Install
       link: start/install/
@@ -21,15 +19,21 @@ hero:
       icon: external
 ---
 
-{/* Links are relative: Starlight prefixes `base` onto markdown links, not onto
-    component props or hero actions. */}
+import DemoVideo from '../../components/landing/DemoVideo.astro';
+import Features from '../../components/landing/Features.astro';
+import Apps from '../../components/landing/Apps.astro';
 
-One Flutter process draws the whole session: panels, wallpaper and desktop icons, overlays,
-popups, an on-screen display and a lock screen. It is also the notification daemon, tray host,
-screen-sharing and input-capture portal, polkit agent and screen locker.
+{/* The hero is src/components/Hero.astro. Links are relative: Starlight
+    prefixes `base` onto markdown links, not onto component props or hero
+    actions. The screenshots and video are shot by tool/website_media/. */}
 
-Runs on any compositor with `wlr-layer-shell`; works best on
-[miracle-wm](https://github.com/miracle-wm-org/miracle-wm).
+<DemoVideo />
+
+<Features />
+
+<Apps />
+
+<section class="landing-section landing-fine-print">
 
 :::caution
 Unstable, and the config format can change at any time.
@@ -37,3 +41,5 @@ Unstable, and the config format can change at any time.
 
 Everything runs locally; there is no server. Linked Google, GitHub or GitLab accounts are
 talked to directly from your machine — see the [privacy policy](privacy/).
+
+</section>
