@@ -375,8 +375,18 @@ Offset popupGapOffset(String anchor, double gap) {
 /// This is what makes a translucent panel show the wallpaper: without it a
 /// see-through bar reveals a flat black strip. It went unnoticed while every
 /// panel was opaque.
+///
+/// **Committed here, not left to ride the next frame.** A
+/// `LayershellWindowController` is mapped in its constructor (layer_shell
+/// 0.4.1 maps before attaching the view, so the first frame is drawn at the
+/// compositor's size), so the zone set after it only *queues* — and nothing
+/// was coming to send it: Flutter draws into a subsurface of its own, and the
+/// window's own surface is committed only when GTK paints it, which a surface
+/// that never resizes does next to never. The wallpaper sat between the bars
+/// for good, and Glassy's see-through bar showed the black under it.
 void spanFullOutput(LayershellWindowController controller) {
   controller.setExclusiveZone(-1);
+  controller.tryForceCommit();
 }
 
 /// Floats a panel off each screen edge it is anchored to, by [margin] — given

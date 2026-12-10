@@ -1117,6 +1117,8 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     // push the card off-screen.
     final margin = (_liveConfig.value.osd.margin - shadow.bottom).round();
     controller.setMargin(LayerShellEdge.bottom, margin < 0 ? 0 : margin);
+    // The surface is already mapped, so the margin only queues until pushed.
+    controller.tryForceCommit();
     return controller;
   }
 
@@ -1237,6 +1239,8 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     );
     controller.setMargin(LayerShellEdge.top, kNotificationBadgeGap.round());
     controller.setMargin(LayerShellEdge.right, kNotificationBadgeGap.round());
+    // The surface is already mapped, so the margins only queue until pushed.
+    controller.tryForceCommit();
     return controller;
   }
 
