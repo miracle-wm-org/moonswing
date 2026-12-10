@@ -32,6 +32,13 @@ const Map<IconPack, Set<ShellGlyph>> _kFallbacks = {
     ShellGlyph.googleDrive,
   },
   IconPack.remix: {},
+  // Winter is drawn, and a logo is its owner's drawing.
+  IconPack.winter: {
+    ShellGlyph.github,
+    ShellGlyph.gitlab,
+    ShellGlyph.linux,
+    ShellGlyph.googleDrive,
+  },
 };
 
 const Set<ShellGlyph> _materialFallbacks = {
@@ -42,14 +49,16 @@ const Set<ShellGlyph> _materialFallbacks = {
   ShellGlyph.googleDrive,
 };
 
-/// The family each pack's own glyphs are set in.
-String _familyOf(IconPack pack) => switch (pack) {
+/// The family each pack's own glyphs are set in, or null for a pack that is
+/// drawn rather than set from a font.
+String? _familyOf(IconPack pack) => switch (pack) {
   IconPack.fontAwesome => '',
   IconPack.materialRounded => 'MaterialSymbolsRounded',
   IconPack.materialOutlined => 'MaterialSymbolsOutlined',
   IconPack.materialSharp => 'MaterialSymbolsSharp',
   IconPack.lucide => 'Lucide',
   IconPack.remix => 'remix',
+  IconPack.winter => null,
 };
 
 Widget _host(Widget child, {IconPack? pack}) => Directionality(
@@ -102,13 +111,20 @@ void main() {
     test("a pack's own glyphs come from its own font", () {
       for (final pack in IconPack.values) {
         if (pack == IconPack.fontAwesome) continue;
+        final family = _familyOf(pack);
+        expect(family == null, pack.isDrawn, reason: pack.slug);
         for (final glyph in ShellGlyph.values) {
           final own = packGlyph(glyph, pack);
           if (own == null) continue;
+          if (family == null) {
+            // A drawn pack names no font at all: every glyph is its own art.
+            expect(own, isA<DrawnGlyph>(), reason: '${pack.slug} $glyph');
+            continue;
+          }
           expect(own, isA<FontGlyph>(), reason: '${pack.slug} $glyph');
           expect(
             (own as FontGlyph).data.fontFamily,
-            _familyOf(pack),
+            family,
             reason: '${pack.slug} $glyph',
           );
         }
@@ -135,6 +151,7 @@ void main() {
         final key = switch (g) {
           FaGlyph(:final data) => data,
           FontGlyph(:final data) => data,
+          DrawnGlyph(:final art) => art,
         };
         expect(drawn.add(key), isTrue, reason: '$glyph repeats a glyph');
       }

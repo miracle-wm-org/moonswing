@@ -22,6 +22,7 @@ import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing_core/module.dart';
 import 'package:moonswing_core/panel_background.dart';
 import 'package:moonswing_core/panel_join.dart';
+import 'package:moonswing_core/theme/surface_material.dart';
 
 /// Merges live-updatable panel fields (module layout, horizontal padding) onto
 /// the window geometry (anchor/height/layer) the panel's native window was built
@@ -64,12 +65,13 @@ class PanelMain extends StatefulWidget {
 }
 
 class _PanelMainState extends State<PanelMain> {
-  /// Ticks when the pointer arrives on the bar, for [PanelFoliage].
-  final ValueNotifier<int> _rustle = ValueNotifier(0);
+  /// What the pointer does on the bar, for [PanelFoliage]: leaves rustle as it
+  /// arrives, snow comes loose wherever it goes.
+  final BarStir _stir = BarStir();
 
   @override
   void dispose() {
-    _rustle.dispose();
+    _stir.dispose();
     super.dispose();
   }
 
@@ -298,6 +300,11 @@ class _PanelMainState extends State<PanelMain> {
                 surface: constraints.biggest,
                 screenSize: widget.screenSize,
               );
+              final snowed = theme.panelFoliage == FoliageStyle.snow;
+              // Where along the bar a pointer is: the bar and the surface it
+              // sits in share that axis and its origin.
+              double along(Offset local) =>
+                  isVerticalAnchor(anchor) ? local.dy : local.dx;
               return Stack(
                 fit: StackFit.expand,
                 children: [
@@ -305,10 +312,27 @@ class _PanelMainState extends State<PanelMain> {
                   Positioned.fromRect(
                     rect: bar,
                     // The pointer arriving on the bar stirs its leaves; a
-                    // listener only, never a target.
+                    // listener only, never a target. Where the bar carries
+                    // snow, so does every inch it then travels and every
+                    // press — callbacks a theme without snow never pays for.
                     child: MouseRegion(
                       opaque: false,
-                      onEnter: (_) => _rustle.value++,
+                      onEnter: (event) =>
+                          _stir.touch(BarTouch.enter, along(event.localPosition)),
+                      onHover: snowed
+                          ? (event) => _stir.touch(
+                              BarTouch.move, along(event.localPosition))
+                          : null,
+                      child: Listener(
+                        // Translucent: it hears a press anywhere on the bar and
+                        // takes none — the modules' own recognizers never
+                        // know it is there. Present on every theme, so a
+                        // switch never moves the modules to a new depth.
+                        behavior: HitTestBehavior.translucent,
+                        onPointerDown: snowed
+                            ? (event) => _stir.touch(
+                                BarTouch.press, along(event.localPosition))
+                            : null,
                       // DecoratedBox, not Container: Container applies the
                       // decoration's padding — the border's thickness — to its
                       // child, silently insetting every module and changing
@@ -340,9 +364,11 @@ class _PanelMainState extends State<PanelMain> {
                           ),
                         ),
                       ),
+                      ),
                     ),
                   ),
-                  // What grows off the bar, over it and over the overhang.
+                  // What grows off the bar — or lies on it — over it and over
+                  // the overhang.
                   Positioned.fromRect(
                     rect: reach,
                     child: PanelFoliage(
@@ -350,7 +376,7 @@ class _PanelMainState extends State<PanelMain> {
                       anchor: anchor,
                       thickness: thickness,
                       panel: view,
-                      rustle: _rustle,
+                      stir: _stir,
                     ),
                   ),
                 ],

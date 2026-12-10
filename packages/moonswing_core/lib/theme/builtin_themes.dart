@@ -20,6 +20,7 @@ const Map<String, String> kBuiltInThemes = {
   'glassy': _glassy,
   'forest': _forest,
   'autumn': _autumn,
+  'winter': _winter,
   'dracula': _dracula,
   'midnight': _midnight,
   'carbon': _carbon,
@@ -150,6 +151,12 @@ popup_border_texture = "bark"
 popup_border_texture_color = "#FF6B5340"
 popup_image          = ""
 popup_roots          = 34.0
+
+# Nothing is drawn on the windows themselves.
+window_decor         = "none"
+window_decor_color   = "#CCDDF1FF"
+window_decor_reach   = 56.0
+window_decor_growth  = 45.0
 
 # Shade under the canopy: a deep, soft shadow tinted with the forest floor.
 popup_shadow_color   = "#99070A05"
@@ -319,6 +326,12 @@ popup_border_texture_color = "#FF6E5038"
 popup_image          = ""
 popup_roots          = 30.0
 
+# Nothing is drawn on the windows themselves.
+window_decor         = "none"
+window_decor_color   = "#CCDDF1FF"
+window_decor_reach   = 56.0
+window_decor_growth  = 45.0
+
 # A long, warm shadow, as from a low autumn sun.
 popup_shadow_color   = "#990A0603"
 popup_shadow_blur    = 22.0
@@ -342,6 +355,171 @@ overlay_animation    = "rise"
 overlay_animation_duration = 170
 overlay_animation_exit_ratio = 0.75
 overlay_animation_curve = "ease_out"
+''';
+
+const String _winter = '''
+# Winter — a clear night after snow: a bar you can see the sky through, snow
+# lying along it, and frost creeping over anything left standing still.
+#
+# Four things make it, and each is a key any theme may use:
+#
+#  * The bar is all but transparent (panel_background) — a breath of the
+#    night's blue, enough to give the type a ground and no more — so what you
+#    see of it is what has settled on it: a drift of snow along its edge, with
+#    icicles under the lip where the bar is a ledge (panel_foliage = "snow").
+#    The snow is loose. Run the pointer along the bar and it is brushed off;
+#    press, or open a menu, and a clump goes — it falls through the room
+#    panel_overhang gives it, and the drift fills back in over a few seconds.
+#    As with forest's leaves that strip is cut out of the bar's input region,
+#    so the snow is paint and a click on it lands on the window behind.
+#
+#  * Every icon is drawn for the season (icon_pack = "winter"): candy-cane
+#    arrows, baubles for the round things, presents for the square ones, a
+#    snowman where a person would be. Drawn, not a font, because they are in
+#    colour.
+#
+#  * The windows frost over (window_decor = "ice"). A crust of crystals
+#    grows in from each window's frame, thickest in the corners, for as long
+#    as the window sits still — window_decor_growth seconds to its full
+#    window_decor_reach — and the moment the window moves it all shatters
+#    where it was and starts again. Miracle WM only: its tree is the one thing
+#    that says where a window is.
+#
+#  * Menus float (popup_gap), as panes of dark ice with a pale rim. They are
+#    the one opaque-ish thing on screen, because a menu is read.
+#
+# None of it is an asset: the snow, the ice and every icon are arithmetic
+# (lib/decor/snow.dart, lib/window_decor/, icons/packs/winter.dart).
+name = "Winter"
+
+font = "Ubuntu Sans"
+font_size = 13.0
+icon_pack = "winter"
+
+# A fir wood under a clear, starry sky, with snow coming down. Rendered by
+# tool/winter_wallpaper.py — see assets/CREDITS.md.
+wallpaper = "wallpaper-winter.jpg"
+
+# Ice blue for what is selected, and snow for what is read. The reds and
+# greens of the season are the icons' own (see the icon pack) and the badge's:
+# an accent in either would have every toggle shouting.
+accent               = "#8CCBFF"
+foreground           = "#F4F9FF"
+surface_hover        = "#33FFFFFF"
+surface_pressed      = "#4DFFFFFF"
+workspace_background = "#33101C30"
+popup_background     = "#E60F1A2C"
+popup_foreground     = "#F4F9FF"
+# Black-alpha, glassy's reason: controls nest, and a white tint adds up.
+control_surface      = "#33000000"
+slider_track         = "#40FFFFFF"
+muted                = "#99DCEBFA"
+divider              = "#26FFFFFF"
+
+# A holly berry: the one warm colour on a cold screen, which is what an
+# unread count should be.
+notification_badge   = "#E5484D"
+notification_badge_foreground = "#FFFFFF"
+scrim                = "#730A1322"
+
+# Mostly not there. An eighth of the night's blue under the modules, flush to
+# the screen edge so the snow has a straight ledge to lie on, with no gradient
+# and no rim — a line along a bar this faint would be the only hard edge on
+# it, and the drift already says where the bar ends.
+panel_background     = "#200F1B30"
+panel_gradient       = "none"
+panel_gradient_top_left     = "#200F1B30"
+panel_gradient_top_right    = "#200F1B30"
+panel_gradient_bottom_right = "#200F1B30"
+panel_gradient_bottom_left  = "#200F1B30"
+
+panel_margin         = 0
+panel_radius         = 0.0
+panel_corners        = "auto"
+panel_join_radius    = 0.0
+panel_join           = false
+panel_square_flush_corners = false
+panel_border         = "#40DDEEFF"
+panel_border_width   = 0.0
+
+# One ledge, not islands: snow lies along a bar, and a bar cut into panes
+# would have it lying across the gaps between them. Spelled as a pane of the
+# menus' ice, so that turning the islands on in a copy starts from this theme.
+panel_sections       = false
+panel_section_background = "#600F1A2C"
+panel_section_gradient = "none"
+panel_section_radius = 9.0
+panel_section_padding = 10.0
+panel_section_border = "#40DDEEFF"
+panel_section_border_width = 1.0
+
+# Menus: dark ice with a pale rim, floating clear of the bar by a little less
+# than glassy's — far enough that the card is its own thing, near enough that
+# the icicles over its mouth still belong to it. popup_attach_radius is unread
+# while the gap is not zero.
+popup_radius         = 10.0
+popup_border         = "#59CFE8FF"
+popup_border_width   = 1.0
+popup_gap            = 6.0
+popup_attach_radius  = 0.0
+
+# A cold shadow: the night's blue rather than black, wide and soft.
+popup_shadow_color   = "#66030A16"
+popup_shadow_blur    = 26.0
+popup_shadow_spread  = -2.0
+popup_shadow_offset_x = 0.0
+popup_shadow_offset_y = 9.0
+
+# Falls into place from the bar, as everything else here falls.
+popup_animation      = "slide"
+popup_animation_duration = 150
+
+overlay_radius       = 12.0
+
+# The docked panels stand a little off the bars, so the snow lying on one is
+# not cut by a column's end.
+docked_panel_padding = 8
+
+# Overlays come down like snow and are gone a little faster.
+overlay_animation    = "drop"
+overlay_animation_duration = 180
+overlay_animation_exit_ratio = 0.75
+overlay_animation_curve = "ease_out"
+
+# No material on the bar or the menus — it is a theme of weather, not of
+# timber — and the material keys are spelled only because every theme spells
+# every key.
+panel_texture        = "none"
+panel_texture_color  = "#FF6B4A2E"
+panel_end_texture    = "none"
+panel_end_color      = "#FF6E726B"
+panel_end_length     = 0.0
+panel_bevel          = 0.0
+panel_image          = ""
+
+# The snow. foliage_color is the snow itself and foliage_bloom the blue in its
+# shadow and in the icicles; foliage_density is how deep the drift lies. The
+# overhang is the room under a top bar for icicles to hang in and loose snow
+# to fall through before it is gone.
+panel_foliage        = "snow"
+foliage_color        = "#FFFFFFFF"
+foliage_bloom        = "#FFA9D4F5"
+foliage_density      = 1.0
+panel_overhang       = 72
+
+popup_texture        = "none"
+popup_texture_color  = "#206B4A2E"
+popup_border_texture = "none"
+popup_border_texture_color = "#FF5A4030"
+popup_image          = ""
+popup_roots          = 0.0
+
+# The ice on the windows: pale, a little see-through, reaching 56px in from a
+# corner after three quarters of a minute of a window being left alone.
+window_decor         = "ice"
+window_decor_color   = "#CCDDF1FF"
+window_decor_reach   = 56.0
+window_decor_growth  = 45.0
 ''';
 
 const String _dracula = '''
@@ -472,6 +650,12 @@ popup_border_texture = "none"
 popup_border_texture_color = "#FF5A4030"
 popup_image          = ""
 popup_roots          = 0.0
+
+# Nothing is drawn on the windows themselves.
+window_decor         = "none"
+window_decor_color   = "#CCDDF1FF"
+window_decor_reach   = 56.0
+window_decor_growth  = 45.0
 ''';
 
 const String _glassy = '''
@@ -638,6 +822,12 @@ popup_border_texture = "none"
 popup_border_texture_color = "#FF5A4030"
 popup_image          = ""
 popup_roots          = 0.0
+
+# Nothing is drawn on the windows themselves.
+window_decor         = "none"
+window_decor_color   = "#CCDDF1FF"
+window_decor_reach   = 56.0
+window_decor_growth  = 45.0
 ''';
 
 const String _midnight = '''
@@ -815,6 +1005,12 @@ popup_border_texture = "none"
 popup_border_texture_color = "#FF5A4030"
 popup_image          = ""
 popup_roots          = 0.0
+
+# Nothing is drawn on the windows themselves.
+window_decor         = "none"
+window_decor_color   = "#CCDDF1FF"
+window_decor_reach   = 56.0
+window_decor_growth  = 45.0
 ''';
 
 const String _carbon = '''
@@ -1022,6 +1218,12 @@ popup_border_texture = "none"
 popup_border_texture_color = "#FF5A4030"
 popup_image          = ""
 popup_roots          = 0.0
+
+# Nothing is drawn on the windows themselves.
+window_decor         = "none"
+window_decor_color   = "#CCDDF1FF"
+window_decor_reach   = 56.0
+window_decor_growth  = 45.0
 ''';
 
 const String _classic95 = '''
@@ -1186,4 +1388,10 @@ popup_border_texture = "none"
 popup_border_texture_color = "#FF5A4030"
 popup_image          = ""
 popup_roots          = 0.0
+
+# Nothing is drawn on the windows themselves.
+window_decor         = "none"
+window_decor_color   = "#CCDDF1FF"
+window_decor_reach   = 56.0
+window_decor_growth  = 45.0
 ''';

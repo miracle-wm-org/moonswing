@@ -89,6 +89,7 @@ import 'package:moonswing/osd/osd_service.dart';
 import 'package:moonswing/osd/osd_store.dart';
 import 'package:moonswing_core/osd/volume_sound.dart';
 import 'package:moonswing_core/decor/material_textures.dart';
+import 'package:moonswing/native/input_region.dart';
 import 'package:moonswing/native/monitor_geometry.dart';
 import 'package:moonswing_core/panel_join.dart';
 import 'package:moonswing/panel_main.dart';
@@ -124,6 +125,8 @@ import 'package:moonswing/switcher/open_window.dart';
 import 'package:moonswing/switcher/open_window_store.dart';
 import 'package:moonswing/switcher/switcher_controller.dart';
 import 'package:moonswing/switcher/switcher_overlay.dart';
+import 'package:moonswing/window_decor/window_decor_overlay.dart';
+import 'package:moonswing/window_decor/window_geometry_store.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing_core/desktop/app_chooser.dart';
@@ -472,6 +475,12 @@ void _startShellServices({
     startWindowSwitcherService(miracle);
   }
 
+  // What a theme draws on the windows (`window_decor`) is placed from miracle's
+  // tree. Pointing the store at the connection reads nothing: it asks only
+  // while an overlay holds a lease, and the root makes those overlays only
+  // under a theme that decorates windows.
+  if (!miracle.unsupported) startWindowDecorService(miracle);
+
   // Enumerates installed applications while the shell is already on screen, so
   // the launcher can paint the instant its shortcut fires. Until it lands the
   // launcher and app choosers show a loader rather than "No applications".
@@ -665,6 +674,19 @@ class _MoonswingRootState extends State<MoonswingRoot> {
   /// only while there is something to report, or the surface would swallow
   /// clicks. One per monitor; tapping any opens the one panel, on that monitor.
   final Map<String, LayershellWindowController> _badges = {};
+
+  /// What the theme draws on other programs' windows (`window_decor`): one
+  /// full-screen, click-through surface a monitor, keyed like [_osd]. They
+  /// exist only under a theme that decorates windows *and* while the shell is
+  /// connected to miracle, whose tree is the only thing that says where a
+  /// window is — see [_syncWindowDecor].
+  final Map<String, LayershellWindowController> _windowDecor = {};
+
+  /// Set once a decor surface could not be given an empty input region, and
+  /// never cleared: nothing about that changes under a running shell, and a
+  /// surface over the whole output that takes the pointer is a desktop nobody
+  /// can click on.
+  bool _windowDecorRefused = false;
 
   /// Nine of the eleven root-owned overlays — the full-screen ones; the
   /// notification panel and the clipboard history, the two docked panels, are
@@ -944,6 +966,9 @@ class _MoonswingRootState extends State<MoonswingRoot> {
       (NotificationStore.instance, _syncNotificationBadges),
       (FilePickerController.instance, _onFilePickRequested),
       (ThemeStore.instance, _onThemeChanged),
+      // The window decor's surfaces come and go with the connection as well as
+      // with the theme.
+      (widget.miracle, _syncWindowDecor),
       // The only signal a *reconfigured* monitor produces: GDK emits neither
       // `monitor-added` nor `monitor-removed` for a reposition, but every output
       // reports its new geometry over `wl_output`.
@@ -979,6 +1004,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     for (final monitor in distinctMonitors(listMonitors())) {
       _surfaces[monitorKey(monitor)] = _createSurfaces(monitor);
     }
+    if (_wantsWindowDecor) _createWindowDecors();
 
     // React to monitors being plugged in / unplugged at runtime.
     _monitorWatcher = MonitorWatcher(_scheduleMonitorSync);
@@ -1092,6 +1118,80 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     final margin = (_liveConfig.value.osd.margin - shadow.bottom).round();
     controller.setMargin(LayerShellEdge.bottom, margin < 0 ? 0 : margin);
     return controller;
+  }
+
+  /// Whether the windows should be drawn on right now: the theme asks for it
+  /// and there is a compositor to say where they are.
+  bool get _wantsWindowDecor =>
+      !_windowDecorRefused &&
+      widget.miracle.connection != null &&
+      ThemeStore.instance.theme.decoratesWindows;
+
+  /// Builds the window decor's surface for [monitor]: the whole output, above
+  /// the windows, taking nothing.
+  ///
+  /// The top layer rather than the overlay one, so the launcher, the switcher
+  /// and every other overlay still cover it. No keyboard, and an **empty input
+  /// region** — the second surface kind in the shell to have one, and the only
+  /// one where it is the whole surface. It is set before the surface is ever
+  /// registered, and a surface it could not be set on is handed back as null
+  /// and destroyed: the rule that a full-size surface swallows every click
+  /// inside it has no exception that does not go through an input region.
+  LayershellWindowController? _createWindowDecor(MonitorInfo monitor) {
+    final controller = LayershellWindowController(
+      layer: LayerShellLayer.top,
+      anchorEdges: const [
+        LayerShellEdge.top,
+        LayerShellEdge.bottom,
+        LayerShellEdge.left,
+        LayerShellEdge.right,
+      ],
+      keyboardMode: LayerShellKeyboardMode.none,
+      monitor: monitor.gdkMonitor,
+    );
+    // Or the compositor shrinks it into the gap between the panels, and a
+    // window's place in the tree would be off by a bar.
+    spanFullOutput(controller);
+    if (!setInputRegion(controller.windowHandle, Rect.zero)) {
+      _windowDecorRefused = true;
+      debugPrint('window decor: no input region on this platform; the theme\'s '
+          'window decoration is off');
+      _destroyAfterFrame([controller]);
+      return null;
+    }
+    controller.tryForceCommit();
+    return controller;
+  }
+
+  /// One decor surface for every monitor, or none at all if the first is
+  /// refused.
+  void _createWindowDecors() {
+    for (final entry in _surfaces.entries) {
+      final controller = _createWindowDecor(entry.value.monitor);
+      if (controller == null) break;
+      _windowDecor[entry.key] = controller;
+    }
+  }
+
+  /// Creates the window decor's surfaces when the theme and the compositor
+  /// between them call for some, and destroys them when they stop —
+  /// [_onOsdChanged]'s shape and early return, so a colour picked in Settings
+  /// or a reconnect that changes nothing costs a comparison.
+  void _syncWindowDecor() {
+    if (!mounted) return;
+    final wanted = _wantsWindowDecor;
+    if (wanted == _windowDecor.isNotEmpty) return;
+
+    if (wanted) {
+      _createWindowDecors();
+      if (_windowDecor.isNotEmpty) _refreshWindows();
+      return;
+    }
+
+    final removed = _windowDecor.values.toList();
+    _windowDecor.clear();
+    _refreshWindows();
+    _destroyAfterFrame(removed);
   }
 
   /// Creates the indicator windows when [OsdStore] gets a request and destroys
@@ -2202,6 +2302,8 @@ class _MoonswingRootState extends State<MoonswingRoot> {
         if (osd != null) removed.add(osd);
         final badge = _badges.remove(key);
         if (badge != null) removed.add(badge);
+        final decor = _windowDecor.remove(key);
+        if (decor != null) removed.add(decor);
         final selector = _selector.remove(key);
         if (selector != null) removed.add(selector);
         final switcher = _switcher.remove(key);
@@ -2251,6 +2353,12 @@ class _MoonswingRootState extends State<MoonswingRoot> {
       // Same for a monitor plugged in while something is on the list: the
       // badge is per-output precisely so the user sees it wherever they are.
       if (_badges.isNotEmpty) _badges[entry.key] = _createBadge(entry.value);
+      // And the windows on a monitor plugged in under a theme that draws on
+      // them are drawn on like the rest.
+      if (_windowDecor.isNotEmpty) {
+        final decor = _createWindowDecor(entry.value);
+        if (decor != null) _windowDecor[entry.key] = decor;
+      }
       // A monitor plugged in mid-gesture gets one too, for the reason the
       // switcher is per-output at all: it must be on the screen the user is
       // looking at. Never the keyboard one — that surface already exists and
@@ -2404,6 +2512,8 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     // `docked_panel_padding`: an open notification panel or clipboard history
     // moves with it. Committed only where it changed.
     _placeDocks();
+    // `window_decor`: the surfaces exist only under a theme that uses them.
+    _syncWindowDecor();
   }
 
   /// The order panel windows are made in: the top and bottom bars before the
@@ -2548,6 +2658,10 @@ class _MoonswingRootState extends State<MoonswingRoot> {
       ctrl.destroy();
     }
     _badges.clear();
+    for (final ctrl in _windowDecor.values) {
+      ctrl.destroy();
+    }
+    _windowDecor.clear();
     for (final ctrl in _selector.values) {
       ctrl.destroy();
     }
@@ -2774,6 +2888,22 @@ class _MoonswingRootState extends State<MoonswingRoot> {
                 theme: _panelTransition,
               ),
             ),
+        // What the theme draws on the windows of this output. Among the
+        // per-monitor surfaces rather than the overlays: it is there for as
+        // long as the theme is.
+        if (_windowDecor[monitorKey(surfaces.monitor)] case final decor?)
+          (
+            controller: decor,
+            builder: (_) => _windowChrome(
+              WindowDecorOverlay(
+                // Read here rather than captured, as the panels' is: a
+                // reposition replaces the snapshot in place, and the origin
+                // is what turns the tree's coordinates into this surface's.
+                connector: surfaces.monitor.connector,
+                origin: surfaces.monitor.position,
+              ),
+            ),
+          ),
         // The indicator is not tied to any panel, so it lives here beside the
         // background rather than being opened from inside a module.
         if (_osd[monitorKey(surfaces.monitor)] case final osd?)
