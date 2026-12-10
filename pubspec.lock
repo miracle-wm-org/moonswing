@@ -259,10 +259,10 @@ packages:
     description:
       path: "."
       ref: HEAD
-      resolved-ref: b29cebbd2312a70b559a9f09c5a42022fa32da54
+      resolved-ref: 82441990ed40f93805b39c908bcacadef6305d80
       url: "https://github.com/mattkae/layer_shell.dart.git"
     source: git
-    version: "0.4.1"
+    version: "0.4.2"
   leak_tracker:
     dependency: transitive
     description:
