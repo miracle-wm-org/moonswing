@@ -645,6 +645,18 @@ abstract final class SettingsCatalog {
     tags: const ['menu', 'card', 'image', 'picture', 'texture', 'file'],
   );
 
+  static final dockedPanelPadding = shellField(
+    'theme.docked_panel_padding',
+    'Docked panel padding',
+    section: 'Theme',
+    description:
+        'How far the notification panel and the clipboard history stand off '
+        'the top and bottom of the screen, in pixels.',
+    tags: const [
+      'notifications', 'clipboard', 'panel', 'gap', 'margin', 'spacing',
+    ],
+  );
+
   static final popupRoots = shellField(
     'theme.popup_roots',
     'Popup roots',
@@ -3305,6 +3317,7 @@ abstract final class SettingsCatalog {
     popupGap,
     popupAttachRadius,
     popupBorderWidth,
+    dockedPanelPadding,
     popupShadowBlur,
     popupShadowSpread,
     popupShadowOffsetX,

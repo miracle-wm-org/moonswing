@@ -161,6 +161,10 @@ popup_animation_duration = 240
 
 overlay_radius       = 14.0
 
+# The notification panel and the clipboard history stand a little off the
+# top and bottom of the screen, as the bar stands off its edge.
+docked_panel_padding = 10
+
 # The overlays lift into place, a little more slowly than the default, and
 # leave faster than they came.
 overlay_animation    = "rise"
@@ -321,6 +325,10 @@ popup_animation_duration = 240
 
 overlay_radius       = 14.0
 
+# The notification panel and the clipboard history stand off the top and
+# bottom of the screen.
+docked_panel_padding = 10
+
 # The overlays drift into place and leave faster than they came.
 overlay_animation    = "rise"
 overlay_animation_duration = 170
@@ -423,6 +431,10 @@ popup_animation      = "slide"
 popup_animation_duration = 120
 
 overlay_radius       = 12.0
+
+# The docked panels (notifications, clipboard) keep a small gap above and
+# below them.
+docked_panel_padding = 6
 
 # Overlays come towards you and settle a fraction past their resting size.
 # The overshoot is read backwards on the way out, so they dip before they
@@ -583,6 +595,10 @@ popup_animation      = "fade"
 popup_animation_duration = 120
 
 overlay_radius       = 12.0
+
+# The docked panels float off the top and bottom by the gap every other pane
+# keeps.
+docked_panel_padding = 8
 
 # Glass dissolves rather than moves: opacity alone, given a touch longer than
 # the default because a fade with nothing else in it is the one effect a short
@@ -759,6 +775,9 @@ popup_animation      = "slide"
 popup_animation_duration = 120
 
 overlay_radius       = 12.0
+
+# The docked panels float off the top and bottom by the gap the bar keeps.
+docked_panel_padding = 12
 
 # The stateliest arrival of the shipped themes, on the asymmetric curve:
 # a sharp departure into a long settle, and out again in three quarters of
@@ -964,6 +983,9 @@ popup_animation_duration = 120
 
 overlay_radius       = 12.0
 
+# The docked panels keep a hairline of desktop above and below them.
+docked_panel_padding = 4
+
 # Overlays unfold out of their own middle, keeping their width — the
 # flat-panel counterpart to the popups this theme attaches to the bar,
 # and quick, because nothing here is meant to read as floating.
@@ -1126,6 +1148,9 @@ popup_animation_duration = 100
 
 # And so did dialogs, square-cornered.
 overlay_radius       = 0.0
+
+# The docked panels keep the two pixels a menu keeps off its bar.
+docked_panel_padding = 2
 overlay_animation    = "none"
 overlay_animation_duration = 120
 overlay_animation_exit_ratio = 1.0

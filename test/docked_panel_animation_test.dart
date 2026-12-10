@@ -5,6 +5,7 @@ import 'package:toml/toml.dart';
 
 import 'package:moonswing_core/clipboard/clipboard_config.dart';
 import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/decor/material_decoration.dart';
 import 'package:moonswing/docked_panel.dart';
 import 'package:moonswing/modules/notifications.dart';
 import 'package:moonswing/scopes.dart';
@@ -351,13 +352,18 @@ void main() {
       expect(dockedPanelShadowReach(theme), 0);
     });
 
-    // The panel's fill, rule and shadow: the box nearest the content. Its rect
+    // The panel's fill and rule: the box nearest the content. Its rect
     // rather than the content's, which the rule's width pads in.
     final card = find
         .ancestor(of: find.byKey(_content), matching: find.byType(DecoratedBox))
         .first;
-    BoxDecoration decoration(WidgetTester tester) =>
-        tester.widget<DecoratedBox>(card).decoration as BoxDecoration;
+    Decoration decoration(WidgetTester tester) =>
+        tester.widget<DecoratedBox>(card).decoration;
+    // The shadow is painted around the card, never under it.
+    CustomPainter? shadowPainter(WidgetTester tester) => tester
+        .widget<CustomPaint>(
+            find.ancestor(of: card, matching: find.byType(CustomPaint)).first)
+        .painter;
 
     for (final side in DockSide.values) {
       testWidgets('docked ${side.name}, the panel keeps its edge and the strip '
@@ -382,7 +388,8 @@ void main() {
         } else {
           expect(rect.right, closeTo(view.width, 0.01));
         }
-        expect(decoration(tester).boxShadow, hasLength(1));
+        expect(shadowPainter(tester), isNotNull);
+        expect((decoration(tester) as BoxDecoration).boxShadow, isNull);
       });
     }
 
@@ -400,7 +407,75 @@ void main() {
       await tester.pumpAndSettle();
       final view = tester.view.physicalSize / tester.view.devicePixelRatio;
       expect(tester.getRect(card).width, closeTo(view.width, 0.01));
-      expect(decoration(tester).boxShadow, isNull);
+      expect(shadowPainter(tester), isNull);
+    });
+  });
+
+  group('DockedPanel fill', () {
+    ThemeConfig shipped(String slug) =>
+        ThemeConfig.fromMap(TomlDocument.parse(kBuiltInThemes[slug]!).toMap());
+
+    test('is popup_background as the theme spells it, alpha and all', () {
+      for (final slug in kBuiltInThemes.keys) {
+        final theme = shipped(slug);
+        if (theme.popupTexture.paints || theme.popupImage.isNotEmpty) continue;
+        for (final side in DockSide.values) {
+          final decoration =
+              dockedPanelDecoration(theme, side: side) as BoxDecoration;
+          expect(decoration.color, theme.popupBackground, reason: slug);
+          expect(decoration.boxShadow, isNull, reason: slug);
+          expect(decoration.borderRadius, isNull, reason: slug);
+        }
+      }
+      // glassy's is translucent, and stays so.
+      final glassy = shipped('glassy');
+      expect(glassy.popupBackground.a, lessThan(1.0));
+      expect(
+        (dockedPanelDecoration(glassy, side: DockSide.left) as BoxDecoration)
+            .color!
+            .a,
+        glassy.popupBackground.a,
+      );
+    });
+
+    test('carries the popup card\'s material where the theme has one', () {
+      final forest = shipped('forest');
+      expect(forest.popupTexture.paints, isTrue);
+      final decoration = dockedPanelDecoration(forest, side: DockSide.right);
+      expect(decoration, isA<MaterialCardDecoration>());
+      final base = (decoration as MaterialCardDecoration).base as BoxDecoration;
+      expect(base.color, forest.popupBackground);
+      // No rim: a column against the screen edge does without one.
+      expect(decoration.rim, EdgeInsets.zero);
+    });
+
+    test('the rule is on the inner edge alone', () {
+      const theme = ThemeConfig();
+      final left =
+          dockedPanelDecoration(theme, side: DockSide.left) as BoxDecoration;
+      final right =
+          dockedPanelDecoration(theme, side: DockSide.right) as BoxDecoration;
+      expect((left.border! as Border).right.color, theme.divider);
+      expect((left.border! as Border).left, BorderSide.none);
+      expect((right.border! as Border).left.color, theme.divider);
+      expect((right.border! as Border).right, BorderSide.none);
+    });
+
+    test('every shipped theme stands its docked panels off by a padding', () {
+      for (final slug in kBuiltInThemes.keys) {
+        expect(shipped(slug).dockedPanelPadding, greaterThan(0), reason: slug);
+      }
+      expect(const ThemeConfig().dockedPanelPadding, 0);
+      expect(
+        ThemeConfig.fromMap(const {'docked_panel_padding': 9999})
+            .dockedPanelPadding,
+        256,
+      );
+      expect(
+        ThemeConfig.fromMap(const {'docked_panel_padding': 'tall'})
+            .dockedPanelPadding,
+        0,
+      );
     });
   });
 }

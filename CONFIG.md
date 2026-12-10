@@ -996,7 +996,7 @@ Colours are `#RRGGBB` or `#AARRGGBB` (`AA` is alpha: `"#33FFFFFF"` is white at ~
 | `surface_hover`        | colour | `#853953`      | Button background on hover |
 | `surface_pressed`      | colour | `#612D53`      | Button background when pressed; middle of the `accent` gradient |
 | `workspace_background` | colour | `#2C2C2C`      | The workspaces pod |
-| `popup_background`     | colour | `#2C2C2C`      | Popups, menus and the OSD |
+| `popup_background`     | colour | `#2C2C2C`      | Popups, menus, the OSD, the notification panel and the clipboard history |
 | `popup_foreground`     | colour | `#F3F4F4`      | Text and icons in popups |
 | `control_surface`      | colour | `#39393D`      | Cards, inputs and tiles in popups and Settings |
 | `slider_track`         | colour | `#612D53`      | Unfilled part of sliders and usage bars |
@@ -1161,13 +1161,14 @@ These keys style everything that floats over the bar: popups, menus, flyouts, tr
 | `popup_shadow_offset_y` | float  | `6.0`       | Vertical offset, −64–64; positive is down |
 | `popup_animation`       | enum   | `slide`     | Entrance effect, played in reverse to close |
 | `popup_animation_duration` | int | `120`       | Entrance length in ms, 0–2000; the exit takes 3/4 of it |
+| `docked_panel_padding`  | int    | `0`         | Gap above and below the notification panel and the clipboard history, 0–256 |
 
 - A bar popup opens at the bar's inner edge, centred on its button.
 - **`popup_gap = 0` is attached mode:** the card sits flush, squares its corners on the bar side and drops its rim and shadow there. `carbon` pairs it with `popup_attach_radius = 12`. Keep a gap with a translucent `popup_background` (as `glassy` does with `8`): attached, the two translucent fills show a step in tone.
 - A rimmed bar leaves its rim out where an attached menu is open, so the outline runs round the card.
 - The shadow enlarges the popup's window, and clicks in that margin hit the popup. On the bar side it never reaches past the gap.
 - An off-palette shadow colour with zero offsets and some spread is a glow (`midnight`).
-- The [notification panel](#notifications) and the clipboard history cast the same shadow on their inner edge, using only colour, blur and spread.
+- The [notification panel](#notifications) and the clipboard history are drawn like a popup: `popup_background` with its transparency, and `popup_texture` or `popup_image` where set. They cast the same shadow on their inner edge, using only colour, blur and spread, and stand `docked_panel_padding` off the top and bottom of the screen (measured from the bars).
 - Tooltips never attach. Menus opened at the pointer (desktop menu, category flyouts) ignore the gap. Popup sizes are not themable.
 
 **`popup_animation`** values:
