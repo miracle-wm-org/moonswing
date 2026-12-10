@@ -1,0 +1,63 @@
+---
+// Starlight's site title, and beside it the way into the documentation — on
+// the landing page there is no sidebar to find it by.
+import Default from '@astrojs/starlight/components/SiteTitle.astro';
+import { asset } from './landing/media';
+
+const here = Astro.url.pathname;
+const links = [
+  { label: 'Docs', href: asset('start/install/'), section: asset('start/') },
+  { label: 'Configuration', href: asset('configuration/'), section: asset('configuration/') },
+];
+---
+
+<div class="title-row">
+  <Default />
+  <nav aria-label="Documentation" class="top-nav">
+    {
+      links.map((l) => (
+        <a href={l.href} aria-current={here.startsWith(l.section) ? 'page' : undefined}>
+          {l.label}
+        </a>
+      ))
+    }
+  </nav>
+</div>
+
+<style>
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 1.75rem;
+    min-width: 0;
+  }
+  .top-nav {
+    display: none;
+    gap: 1.25rem;
+  }
+  @media (min-width: 50rem) {
+    .top-nav {
+      display: flex;
+    }
+  }
+  .top-nav a {
+    position: relative;
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--sl-color-gray-2);
+    white-space: nowrap;
+  }
+  .top-nav a:hover,
+  .top-nav a[aria-current='page'] {
+    color: var(--sl-color-white);
+  }
+  .top-nav a[aria-current='page']::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -0.45rem;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--sl-color-accent);
+  }
+</style>

@@ -1,0 +1,269 @@
+---
+// The apps that come with the shell: a list to pick one from, and beside it
+// that app's screenshot (in the take matching the site's theme) and what it
+// is. Every panel is in the page, so with no script the first simply shows.
+import { asset, media } from './media';
+
+const apps = [
+  {
+    id: 'moonkan',
+    name: 'Moonkan',
+    kind: 'Todo board',
+    text: 'Cards in five columns, recurring tasks, standup summaries and backups, synced with a CalDAV task list. The clock\'s popup lists what is due today.',
+  },
+  {
+    id: 'mooncal',
+    name: 'Mooncal',
+    kind: 'Calendar',
+    text: 'The month, week and day with every Google, CalDAV and calendar-file event, beside the local time and your world clocks.',
+  },
+  {
+    id: 'moonlab',
+    name: 'Moonlab',
+    kind: 'Code dashboard',
+    text: 'Everything waiting on you across GitHub and GitLab: reviews, your pull and merge requests, issues and your inbox, with anything left too long called stale.',
+  },
+  {
+    id: 'moonmonitor',
+    name: 'Moonmonitor',
+    kind: 'System monitor',
+    text: 'Every core, memory, load, temperature, network and disks on the overview; every process on the next page, sorted, filtered and ended from its row.',
+  },
+  {
+    id: 'moonsettings',
+    name: 'Moonsettings',
+    kind: 'Settings',
+    text: 'Every setting — network, Bluetooth, displays, sound, keyboard, power, accounts, the shell and the window manager — applied live, with a search.',
+  },
+  {
+    id: 'moonfile',
+    name: 'Moonfile',
+    kind: 'File manager',
+    text: 'Browse, open, copy, move, rename, trash and restore. It is also the file chooser every application is shown.',
+  },
+];
+---
+
+<section id="apps" class="landing-section not-content">
+  <header class="section-head">
+    <p class="eyebrow">The apps</p>
+    <h2>Six apps, one look</h2>
+    <p>
+      They come with the shell, follow its theme and share its accounts — and the shell does not
+      have to be running to use them.
+    </p>
+  </header>
+
+  <div class="apps" data-apps>
+    <div class="app-list" role="tablist" aria-label="Moonswing's apps" aria-orientation="vertical">
+      {
+        apps.map((app, i) => (
+          <button
+            role="tab"
+            id={`app-tab-${app.id}`}
+            aria-controls={`app-panel-${app.id}`}
+            aria-selected={i === 0 ? 'true' : 'false'}
+            tabindex={i === 0 ? 0 : -1}
+          >
+            <img src={asset(`app-icons/${app.id}.svg`)} alt="" width="40" height="40" />
+            <span>
+              <strong>{app.name}</strong>
+              <small>{app.kind}</small>
+            </span>
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="app-panels">
+      {
+        apps.map((app, i) => (
+          <div
+            role="tabpanel"
+            id={`app-panel-${app.id}`}
+            aria-labelledby={`app-tab-${app.id}`}
+            hidden={i !== 0}
+          >
+            <figure>
+              <img
+                class="only-dark"
+                src={media(`apps/${app.id}-dark.webp`)}
+                alt={`${app.name}, the ${app.kind.toLowerCase()}, in Moonswing's Glassy theme`}
+                width="1900"
+                height="980"
+                loading="lazy"
+              />
+              <img
+                class="only-light"
+                src={media(`apps/${app.id}-light.webp`)}
+                alt={`${app.name}, the ${app.kind.toLowerCase()}, in Moonswing's Forest theme`}
+                width="1900"
+                height="980"
+                loading="lazy"
+              />
+            </figure>
+            <div class="app-text">
+              <h3>
+                {app.name} <span>{app.kind}</span>
+              </h3>
+              <p>{app.text}</p>
+              <a href={asset(`start/${app.id}/`)}>
+                Read about {app.name} <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<script>
+  // A vertical tab list: click, or the arrow keys, Home and End.
+  for (const root of document.querySelectorAll<HTMLElement>('[data-apps]')) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const select = (tab: HTMLButtonElement, focus = false) => {
+      for (const t of tabs) {
+        const on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        root.querySelector<HTMLElement>(`#${t.getAttribute('aria-controls')}`)!.hidden = !on;
+      }
+      if (focus) tab.focus();
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(tab));
+      tab.addEventListener('keydown', (e) => {
+        const next = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[
+          e.key
+        ];
+        if (next === undefined) return;
+        e.preventDefault();
+        select(tabs[(next + tabs.length) % tabs.length], true);
+      });
+    });
+  }
+</script>
+
+<style>
+  .apps {
+    max-width: 72rem;
+    margin: 0 auto;
+    display: grid;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  @media (min-width: 56rem) {
+    .apps {
+      grid-template-columns: 16rem minmax(0, 1fr);
+    }
+  }
+
+  .app-list {
+    display: grid;
+    gap: 0.4rem;
+  }
+  @media (max-width: 55.99rem) {
+    .app-list {
+      grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+    }
+  }
+  .app-list button {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    width: 100%;
+    padding: 0.65rem 0.8rem;
+    border-radius: 0.8rem;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--sl-color-gray-2);
+    text-align: start;
+    font: inherit;
+    cursor: pointer;
+    transition:
+      background 0.2s ease,
+      border-color 0.2s ease;
+  }
+  .app-list button:hover {
+    background: color-mix(in srgb, var(--sl-color-gray-6) 80%, transparent);
+  }
+  .app-list button[aria-selected='true'] {
+    background: color-mix(in srgb, var(--sl-color-accent-low) 60%, var(--sl-color-gray-6));
+    border-color: color-mix(in srgb, var(--sl-color-accent) 60%, transparent);
+    color: var(--sl-color-white);
+  }
+  .app-list img {
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: none;
+  }
+  .app-list span {
+    display: grid;
+  }
+  .app-list strong {
+    font-size: var(--sl-text-base);
+    color: var(--sl-color-white);
+  }
+  .app-list small {
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+  }
+
+  [role='tabpanel'] {
+    animation: fade 0.35s ease both;
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+      translate: 0 0.4rem;
+    }
+  }
+  figure {
+    margin: 0;
+    padding: 0.4rem;
+    border-radius: 0.9rem;
+    background: var(--sl-color-gray-6);
+    border: 1px solid var(--sl-color-gray-5);
+    box-shadow: 0 2rem 4rem -2rem color-mix(in srgb, var(--sl-color-accent-low) 90%, black);
+  }
+  figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 0.55rem;
+  }
+  .app-text {
+    padding: 1.25rem 0.25rem 0;
+  }
+  .app-text h3 {
+    margin: 0;
+    font-size: var(--sl-text-2xl);
+    color: var(--sl-color-white);
+  }
+  .app-text h3 span {
+    margin-inline-start: 0.4rem;
+    font-size: var(--sl-text-sm);
+    font-weight: 500;
+    color: var(--sl-color-accent-high);
+  }
+  .app-text p {
+    margin: 0.5rem 0 0.75rem;
+    max-width: 46rem;
+    color: var(--sl-color-gray-2);
+    line-height: 1.6;
+  }
+  .app-text a {
+    font-weight: 600;
+    color: var(--sl-color-text-accent);
+    text-decoration: none;
+  }
+  .app-text a:hover {
+    text-decoration: underline;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [role='tabpanel'] {
+      animation: none;
+    }
+  }
+</style>

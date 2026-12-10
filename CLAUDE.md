@@ -123,6 +123,19 @@ users, and terse**: what a thing is, how to set it up, its keys. Architecture an
 belong in this file and in doc comments, never on the site (there is no wiki). The same goes for
 `CONFIG.md`: one or two sentences, an example, a key table, and only the notes a user needs.
 
+**Every change to Moonswing asks whether the website is still true.** The landing page
+(`src/content/docs/index.mdx`, its components in `src/components/`) lists every feature and
+every app, and shows them in `public/media/`: a hero screenshot, a demo video and one
+screenshot per app, each twice — `-dark` in the default theme, `-light` in Forest, swapped with
+the site's theme. A new feature or app is a card or a tab there; a change a user can *see* — a
+bar module, a popup, an app's layout, a shipped theme, the default config — means reshooting the
+media with `tool/website_media/` (`setup-root.sh` once, then `shoot.sh`; its README), which runs
+the nightly snap or `SNAP=` your build in miracle-wm. Say in the pull request which you did, or
+why neither was needed. Never edit the media by hand, and never commit media shot from anything
+but that script: the video is a tour `capture.sh` scripts, so it can always be shot again. A
+change to what the tour clicks — the default bar layout, the clock popup's Calendar button — is a
+change to the coordinates near the top of `capture.sh`.
+
 ## Architecture
 
 ### Startup (`lib/main.dart`, `lib/shell_services.dart`)

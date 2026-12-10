@@ -3,6 +3,7 @@
 //
 //   ../CONFIG.md            -> src/content/docs/configuration/ (see pages.mjs)
 //   ../assets/*.svg         -> public/ and src/assets/ (favicon, hero, card)
+//   ../<app>/linux/icons/   -> public/app-icons/ (the landing page's app list)
 //
 // Both outputs are gitignored. `npm run dev` and `npm run build` run this
 // first, so a CONFIG.md edit is live on the next dev-server reload and lands
@@ -320,6 +321,19 @@ async function generateArtwork() {
     .toFile(join(publicDir, 'og.png'));
 }
 
+/** The apps the landing page lists, each by the icon its own window is given. */
+export const APPS = ['moonkan', 'mooncal', 'moonlab', 'moonmonitor', 'moonsettings', 'moonfile'];
+
+async function copyAppIcons() {
+  const dir = join(publicDir, 'app-icons');
+  await mkdir(dir, { recursive: true });
+  for (const app of APPS) {
+    const name = app[0].toUpperCase() + app.slice(1);
+    await copyFile(join(repo, app, 'linux/icons', `org.moonswing.${name}.svg`), join(dir, `${app}.svg`));
+  }
+}
+
 const pages = await generateConfigPages();
 await generateArtwork();
-console.log(`sync: ${pages} configuration pages from CONFIG.md, artwork from assets/`);
+await copyAppIcons();
+console.log(`sync: ${pages} configuration pages from CONFIG.md, artwork from assets/, app icons`);

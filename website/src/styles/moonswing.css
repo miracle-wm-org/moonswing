@@ -1,52 +1,80 @@
-/* The site's palette is the artwork's: bone and jade over slate. Starlight
-   builds every surface from this ramp, so nothing below restyles a component. */
+/* The site is the night sky the moon swings in: moonlight and periwinkle over
+   deep navy, and a pale dawn for the light theme. Starlight builds every
+   surface from this ramp, so nothing below restyles a component. */
 
 :root {
-  --sl-color-accent-low: #12312e;
-  --sl-color-accent: #3d9a8e;
-  --sl-color-accent-high: #a9ded6;
+  --sl-color-accent-low: #1c2550;
+  --sl-color-accent: #7d95ff;
+  --sl-color-accent-high: #d3dcff;
 
-  --sl-color-white: #f4f6f5;
-  --sl-color-gray-1: #e2e8e6;
-  --sl-color-gray-2: #c0c8c6;
-  --sl-color-gray-3: #8b9694;
-  --sl-color-gray-4: #5b6663;
-  --sl-color-gray-5: #383f43;
-  --sl-color-gray-6: #262c31;
-  --sl-color-black: #1a1e25;
+  --sl-color-white: #f3f5fb;
+  --sl-color-gray-1: #e1e5f2;
+  --sl-color-gray-2: #bcc3db;
+  --sl-color-gray-3: #8890b0;
+  --sl-color-gray-4: #575f80;
+  --sl-color-gray-5: #333a5a;
+  --sl-color-gray-6: #1f2540;
+  --sl-color-black: #0b0f1f;
 
-  --sl-color-bg-nav: color-mix(in srgb, var(--sl-color-black) 88%, transparent);
+  --sl-color-bg-nav: color-mix(in srgb, var(--sl-color-black) 82%, transparent);
+  --sl-color-bg-sidebar: #0d1224;
+
+  /* The landing page's sections share these. */
+  --landing-card: color-mix(in srgb, var(--sl-color-gray-6) 70%, transparent);
+  --landing-card-border: color-mix(in srgb, var(--sl-color-accent) 18%, var(--sl-color-gray-5));
+  --landing-glow: color-mix(in srgb, var(--sl-color-accent) 35%, transparent);
 }
 
 :root[data-theme='light'] {
-  --sl-color-accent-low: #cfe9e5;
-  --sl-color-accent: #2b7a70;
-  --sl-color-accent-high: #10403a;
+  --sl-color-accent-low: #dde3ff;
+  --sl-color-accent: #4a5bd4;
+  --sl-color-accent-high: #1b2266;
 
-  --sl-color-white: #1a1e25;
-  --sl-color-gray-1: #262c31;
-  --sl-color-gray-2: #3d4550;
-  --sl-color-gray-3: #5f6a6d;
-  --sl-color-gray-4: #8d9799;
-  --sl-color-gray-5: #c2cac9;
-  --sl-color-gray-6: #e3e8e6;
-  --sl-color-gray-7: #f0f4f2;
-  --sl-color-black: #fbfcfb;
+  --sl-color-white: #141833;
+  --sl-color-gray-1: #23284a;
+  --sl-color-gray-2: #3b4166;
+  --sl-color-gray-3: #5f6589;
+  --sl-color-gray-4: #8c91b0;
+  --sl-color-gray-5: #c4c8de;
+  --sl-color-gray-6: #e6e8f4;
+  --sl-color-gray-7: #f1f2f9;
+  --sl-color-black: #f8f8fd;
+
+  --sl-color-bg-sidebar: #f3f4fb;
+
+  --landing-card: #ffffff;
+  --landing-card-border: color-mix(in srgb, var(--sl-color-accent) 14%, var(--sl-color-gray-5));
+  --landing-glow: color-mix(in srgb, var(--sl-color-accent) 22%, transparent);
 }
 
-/* The splash page's hero: the artwork is wide and dark, so it wants to bleed
-   rather than sit in a card. */
-.hero > img,
-.hero .hero-html img {
-  width: 100%;
-  max-width: 42rem;
-  border-radius: 0.75rem;
-  border: 1px solid color-mix(in srgb, var(--sl-color-accent) 30%, transparent);
-  box-shadow: 0 1.5rem 3rem -1.5rem color-mix(in srgb, var(--sl-color-accent) 55%, transparent);
+/* A few faint stars behind every page, fixed so they do not scroll past. The
+   landing page's hero draws its own sky over them. */
+:root:not([data-theme='light']) body {
+  background-color: var(--sl-color-black);
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #ffffff55 50%, transparent 51%),
+    radial-gradient(1px 1px at 78% 9%, #ffffff44 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 42% 64%, #ffffff33 50%, transparent 51%),
+    radial-gradient(1px 1px at 88% 72%, #ffffff44 50%, transparent 51%),
+    radial-gradient(1px 1px at 23% 86%, #ffffff33 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 63% 31%, #c9d4ff44 50%, transparent 51%),
+    radial-gradient(60rem 40rem at 85% -10%, #1a2457 0%, transparent 70%);
+  background-attachment: fixed;
 }
 
-/* Site title next to a round mark reads better with the mark a little larger
-   than Starlight's default and not cropped square. */
+/* The hero bleeds to both edges of the window. */
+html {
+  overflow-x: clip;
+}
+
+/* Screenshots and video come in a pair, one per site theme. */
+:root[data-theme='light'] .only-dark,
+:root:not([data-theme='light']) .only-light {
+  display: none !important;
+}
+
+/* Site title next to a round mark reads better with the mark not cropped
+   square. */
 .site-title img {
   border-radius: 50%;
 }
@@ -54,4 +82,55 @@
 /* CONFIG.md leans on wide TOML samples; let them scroll rather than wrap. */
 .sl-markdown-content pre {
   overflow-x: auto;
+}
+
+/* --- The landing page's sections ---------------------------------------- */
+
+.landing-section {
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-block: 5rem 1rem;
+  scroll-margin-top: calc(var(--sl-nav-height) + 1rem);
+}
+
+.landing-section .section-head {
+  max-width: 44rem;
+  margin: 0 auto 2.5rem;
+  text-align: center;
+}
+
+.landing-section .eyebrow {
+  margin: 0 0 0.6rem;
+  font-size: var(--sl-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sl-color-accent);
+}
+
+.landing-section h2 {
+  margin: 0;
+  font-size: clamp(1.75rem, 3.2vw, 2.6rem);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--sl-color-white);
+}
+
+.landing-section .section-head p:not(.eyebrow) {
+  margin: 1rem 0 0;
+  font-size: var(--sl-text-lg);
+  line-height: 1.6;
+  color: var(--sl-color-gray-2);
+}
+
+/* The closing notes are ordinary markdown, set narrow. */
+.landing-fine-print {
+  max-width: 44rem;
+  padding-block: 4rem 2rem;
+  text-align: center;
+  color: var(--sl-color-gray-2);
+}
+.landing-fine-print .starlight-aside {
+  text-align: start;
 }

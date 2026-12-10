@@ -1,0 +1,106 @@
+---
+// The demo: Moonswing in miracle-wm, start to finish, in the take that
+// matches the site's theme. It loads only once it is nearly on screen, and
+// plays only while it is.
+import { media } from './media';
+---
+
+<section id="see-it-run" class="landing-section not-content">
+  <header class="section-head">
+    <p class="eyebrow">See it run</p>
+    <h2>The whole shell, in miracle-wm</h2>
+    <p>
+      The clock's popup, a calendar opened from it, the launcher, the todo board, notifications,
+      workspaces and a live theme switch — recorded from the nightly snap.
+    </p>
+  </header>
+  <div class="video-frame">
+    <video
+      data-themed-video
+      data-dark-src={media('demo-dark.mp4')}
+      data-light-src={media('demo-light.mp4')}
+      data-dark-poster={media('demo-dark.jpg')}
+      data-light-poster={media('demo-light.jpg')}
+      poster={media('demo-dark.jpg')}
+      width="1600"
+      height="900"
+      muted
+      loop
+      playsinline
+      controls
+      preload="none"
+      aria-label="A recording of Moonswing running in miracle-wm"
+    >
+      <source src={media('demo-dark.mp4')} type="video/mp4" />
+    </video>
+  </div>
+</section>
+
+<script>
+  // The take follows the site's theme — Starlight keeps it in <html data-theme>
+  // — and the video only loads and plays while it is in view.
+  const root = document.documentElement;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  for (const video of document.querySelectorAll<HTMLVideoElement>('video[data-themed-video]')) {
+    let visible = false;
+    let loaded = false;
+
+    const pick = () => {
+      const theme = root.dataset.theme === 'light' ? 'light' : 'dark';
+      const src = video.dataset[`${theme}Src`]!;
+      video.poster = video.dataset[`${theme}Poster`]!;
+      const source = video.querySelector('source')!;
+      if (source.getAttribute('src') === src && loaded) return;
+      source.setAttribute('src', src);
+      if (visible) {
+        loaded = true;
+        video.load();
+        if (!reduceMotion) video.play().catch(() => {});
+      } else {
+        loaded = false;
+      }
+    };
+
+    new MutationObserver(pick).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    pick();
+
+    new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        if (visible) {
+          if (!loaded) {
+            loaded = true;
+            video.load();
+          }
+          if (!reduceMotion) video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      },
+      { rootMargin: '200px 0px' },
+    ).observe(video);
+  }
+</script>
+
+<style>
+  .video-frame {
+    position: relative;
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 0.5rem;
+    border-radius: 1rem;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--sl-color-accent) 35%, transparent), transparent 60%),
+      var(--sl-color-gray-6);
+    border: 1px solid color-mix(in srgb, var(--sl-color-accent) 30%, transparent);
+    box-shadow: 0 2.5rem 6rem -2rem color-mix(in srgb, var(--sl-color-accent-low) 90%, black);
+  }
+  video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border-radius: 0.6rem;
+    background: #05070f;
+  }
+</style>

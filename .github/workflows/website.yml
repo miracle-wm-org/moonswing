@@ -1,7 +1,7 @@
 name: Website
 
-# The site is built from CONFIG.md and assets/ as well as website/, so a change
-# to either has to redeploy it.
+# The site is built from CONFIG.md, assets/ and the apps' icons as well as
+# website/, so a change to any of them has to redeploy it.
 on:
   push:
     branches: [main]
@@ -9,12 +9,14 @@ on:
       - 'website/**'
       - 'CONFIG.md'
       - 'assets/*.svg'
+      - '*/linux/icons/*.svg'
       - '.github/workflows/website.yml'
   pull_request:
     paths:
       - 'website/**'
       - 'CONFIG.md'
       - 'assets/*.svg'
+      - '*/linux/icons/*.svg'
       - '.github/workflows/website.yml'
   workflow_dispatch:
 

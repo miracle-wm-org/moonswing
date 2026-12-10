@@ -1,0 +1,119 @@
+---
+// Starlight's search, and under its empty field every page of the site,
+// grouped as the sidebar groups them — so opening search shows what there is
+// to find instead of a blank dialog. Typing hides the list; clearing the
+// field brings it back.
+import Default from '@astrojs/starlight/components/Search.astro';
+import type { StarlightRouteData } from '@astrojs/starlight/route-data';
+
+type Entry = StarlightRouteData['sidebar'][number];
+type Page = { label: string; href: string };
+type Group = { label: string; pages: Page[] };
+
+const groups: Group[] = [];
+const top: Page[] = [];
+
+// Nested groups (each module's page under Modules) flatten into their top
+// group, named by their path so "Clock" still says where it lives.
+function collect(entries: Entry[], into: Page[], prefix = '') {
+  for (const e of entries) {
+    if (e.type === 'link') into.push({ label: prefix + e.label, href: e.href });
+    else collect(e.entries, into, `${prefix}${e.label} › `);
+  }
+}
+for (const e of Astro.locals.starlightRoute.sidebar) {
+  if (e.type === 'link') top.push({ label: e.label, href: e.href });
+  else {
+    const pages: Page[] = [];
+    collect(e.entries, pages);
+    groups.push({ label: e.label, pages });
+  }
+}
+if (top.length) groups.unshift({ label: 'Pages', pages: top });
+---
+
+<Default {...Astro.props} />
+
+<template id="all-pages-template">
+  <nav class="all-pages" aria-label="All pages">
+    {
+      groups.map((g) => (
+        <section>
+          <h2>{g.label}</h2>
+          <ul>
+            {g.pages.map((p) => (
+              <li>
+                <a href={p.href}>{p.label}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </nav>
+</template>
+
+<script>
+  // The dialog is Starlight's; the list goes in after its search box. Pagefind
+  // builds its field late, so the query is read from any input in the dialog.
+  const template = document.getElementById('all-pages-template') as HTMLTemplateElement | null;
+  const frame = document.querySelector('site-search .dialog-frame');
+  if (template && frame) {
+    const list = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
+    frame.append(list);
+    const sync = () => {
+      const input = frame.querySelector<HTMLInputElement>('input');
+      list.hidden = !!input && input.value.trim() !== '';
+    };
+    frame.addEventListener('input', sync);
+    // Pagefind's clear button empties the field without an input event.
+    frame.addEventListener('click', () => requestAnimationFrame(sync));
+    frame.closest('dialog')?.addEventListener('close', () => requestAnimationFrame(sync));
+    sync();
+  }
+</script>
+
+<style is:global>
+  site-search .dialog-frame {
+    /* The list scrolls with the results, not inside a box of its own. */
+    overflow-y: auto;
+  }
+  site-search .all-pages {
+    display: grid;
+    gap: 1.25rem;
+    padding-block: 1rem 0.5rem;
+  }
+  site-search .all-pages[hidden] {
+    display: none;
+  }
+  site-search .all-pages h2 {
+    margin: 0 0 0.4rem;
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sl-color-gray-3);
+  }
+  site-search .all-pages ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  site-search .all-pages a {
+    display: block;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.4rem;
+    background: var(--sl-color-black);
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-sm);
+    text-decoration: none;
+  }
+  site-search .all-pages a:hover,
+  site-search .all-pages a:focus-visible {
+    outline: 1px solid var(--sl-color-accent-high);
+    background: var(--sl-color-accent-low);
+  }
+</style>
