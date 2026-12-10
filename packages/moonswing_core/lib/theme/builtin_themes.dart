@@ -27,14 +27,14 @@ const Map<String, String> kBuiltInThemes = {
 };
 
 const String _forest = '''
-# Forest — a timber beam on capstones, overgrown, with every menu a trunk.
+# Forest — a band of greenwood on capstones, overgrown, with every menu a trunk.
 #
-# The one shipped theme that is made of something. The bar is a plank of
-# oak (panel_texture) carved with a lit top edge and a shadowed lip
-# (panel_bevel), sitting on a mossy capstone at each end (panel_end_*), and
-# the woods have got to it: ivy hangs off its inner edge, moss drips from it,
-# ferns spring from the stones and amber berries catch the light among the
-# leaves (panel_foliage). The leaves hang past the bar and over the windows
+# The bar is the canopy itself: beech, ivy and fern fronds three deep with sun
+# dappling through them (panel_texture = "canopy"), given a lit top edge and a
+# shadowed lip (panel_bevel), held between a mossy capstone at each end
+# (panel_end_*), and the woods spill off it: ivy hangs off its inner edge,
+# moss drips from it, ferns spring from the stones and amber berries catch the
+# light among the leaves (panel_foliage). The leaves hang past the bar and over the windows
 # beneath it — the bar's surface grows by panel_overhang to hold them, and
 # that strip is cut out of its input region, so the leaves are paint and a
 # click on one lands on the window behind it.
@@ -43,12 +43,13 @@ const String _forest = '''
 # bar rather than floating by it; its join flares like a trunk's foot
 # (popup_attach_radius); its rim is a thick band of bark (popup_border_*)
 # around a dark heartwood card with the faintest grain in it; roots spread
-# along the beam on either side of it (popup_roots); and it *grows* into
+# along the bar on either side of it (popup_roots); and it *grows* into
 # place, narrow and crowned at first and thickening as it rises
 # (popup_animation = "sprout"), while the leaves around its mouth shiver.
 #
-# None of it is an asset. The wood, the stones, the bark and every leaf are
-# drawn from seeded arithmetic (lib/decor/), so this file is the whole theme.
+# None of it is an asset. The canopy, the wood, the stones, the bark and every
+# leaf are drawn from seeded arithmetic (lib/decor/), so this file is the
+# whole theme.
 name = "Forest"
 
 font = "Ubuntu Sans"
@@ -63,9 +64,10 @@ wallpaper = "wallpaper-forest.jpg"
 # Sea green: the one saturated green, spent on what is active. Dark enough to
 # carry kOnAccent's white, so it fills a button rather than only outlining one.
 accent               = "#2E8B57"
-# Birch-pale parchment, which holds its contrast on oak and on heartwood alike.
+# Birch-pale parchment, which holds its contrast on the leaves and on heartwood
+# alike.
 foreground           = "#F4EDDD"
-# Moss over wood: a hovered button on the beam is a patch of moss on it.
+# Moss among the leaves: a hovered button on the bar is a patch of moss in it.
 surface_hover        = "#4A6B35"
 surface_pressed      = "#5E8743"
 workspace_background = "#2B3A22"
@@ -82,26 +84,26 @@ notification_badge   = "#F0A53A"
 notification_badge_foreground = "#231708"
 scrim                = "#8A0E120B"
 
-# The beam is opaque oak: the panel's own fill is the dark under the grain,
-# and the gradient is off because the wood is the picture.
-panel_background     = "#FF1E150D"
+# The bar is opaque: the panel's own fill is the dark under the leaves, and
+# the gradient is off because the canopy is the picture.
+panel_background     = "#FF141C10"
 panel_gradient       = "none"
 # Read only under panel_gradient = "corners"; spelled because a shipped theme
 # leans on no default, and spelled as the bar so that switching the shape on
 # in a copy starts from the bar this theme already has.
-panel_gradient_top_left     = "#FF1E150D"
-panel_gradient_top_right    = "#FF1E150D"
-panel_gradient_bottom_right = "#FF1E150D"
-panel_gradient_bottom_left  = "#FF1E150D"
+panel_gradient_top_left     = "#FF141C10"
+panel_gradient_top_right    = "#FF141C10"
+panel_gradient_bottom_right = "#FF141C10"
+panel_gradient_bottom_left  = "#FF141C10"
 
-# A floating beam, so the leaves hang from something that is visibly hung.
+# A floating bar, so the leaves hang from something that is visibly hung.
 panel_margin         = 6
 panel_radius         = 7.0
 panel_corners        = "auto"
 panel_join_radius    = 0.0
 panel_join           = false
 panel_square_flush_corners = false
-# A dark bark line round the beam, broken where a trunk grows out of it.
+# A dark bark line round the bar, broken where a trunk grows out of it.
 panel_border         = "#E61A0F07"
 panel_border_width   = 1.5
 
@@ -109,15 +111,18 @@ panel_border_width   = 1.5
 # Spelled anyway, because a shipped theme leans on no default, and spelled as
 # the bar so that switching islands on in a copy starts from this bar.
 panel_sections       = false
-panel_section_background = "#FF1E150D"
+panel_section_background = "#FF141C10"
 panel_section_gradient = "none"
 panel_section_radius = 8.0
 panel_section_padding = 8.0
 panel_section_border = "#E61A0F07"
 panel_section_border_width = 0.0
 
-panel_texture        = "wood"
-panel_texture_color  = "#FF6E4A2A"
+# Deep summer green, opaque: each leaf is turned off this towards blue-green
+# or yellow-green and kept near its lightness, so the parchment text reads on
+# every part of it.
+panel_texture        = "canopy"
+panel_texture_color  = "#FF2F5A2A"
 panel_end_texture    = "stone"
 panel_end_color      = "#FF6C7166"
 panel_end_length     = 54.0
@@ -128,12 +133,12 @@ panel_foliage        = "wildwood"
 foliage_color        = "#3F7D38"
 foliage_bloom        = "#E8A33C"
 foliage_density      = 1.0
-# How far the leaves may hang over the windows below the beam.
+# How far the leaves may hang over the windows below the bar.
 panel_overhang       = 64
 
 # The menu is the trunk: a thick bark rim around heartwood with a ghost of
 # grain, its corners rounded like a trunk seen side on, and a foot that flares
-# into the beam.
+# into the bar.
 popup_radius         = 12.0
 popup_gap            = 0.0
 popup_attach_radius  = 14.0
@@ -174,12 +179,14 @@ overlay_animation_curve = "ease_out"
 ''';
 
 const String _autumn = '''
-# Autumn — a chestnut beam between two log ends, at the turn of the year.
+# Autumn — a bed of fallen leaves between two log ends, at the turn of the year.
 #
-# Forest's sibling, in October. The bar is a plank of chestnut, planed smooth
-# (panel_texture, a warm tint over a dark fill, so the grain is there but
-# quiet) and carved along its edges (panel_bevel), between two sawn log ends
-# in bark (panel_end_*). What grows off it is the harvest (panel_foliage):
+# Forest's sibling, in October. Where forest's bar is the living canopy, this
+# one is the woodland floor: a drift of fallen maple, oak and beech leaves, heaped
+# three deep in russet, claret, gold and brown (panel_texture = "leaves", a
+# warm tint over a dark fill), sunk a little along its edges (panel_bevel),
+# between two sawn log ends in bark (panel_end_*). What grows off it is the
+# harvest (panel_foliage):
 #
 #  * on a top or side bar, the two corners of the screen are framed in
 #    turning leaves: a heap of maple and oak tucked under the bar's ends
@@ -200,12 +207,12 @@ const String _autumn = '''
 # behind it.
 #
 # Every menu is a tree, the way forest's are: attached, flared at the foot,
-# rimmed in bark around a dark walnut card, rooted along the beam, and grown
+# rimmed in bark around a dark walnut card, rooted along the bar, and grown
 # into place (popup_animation = "sprout").
 #
-# None of it is an asset. The wood, the bark, every leaf and every pumpkin
-# are drawn from seeded arithmetic (lib/decor/), so this file is the whole
-# theme.
+# None of it is an asset. The leaf litter, the wood, the bark, every leaf and
+# every pumpkin are drawn from seeded arithmetic (lib/decor/), so this file is
+# the whole theme.
 name = "Autumn"
 
 font = "Ubuntu Sans"
@@ -220,9 +227,9 @@ wallpaper = "wallpaper-autumn.jpg"
 # Burnt orange: the season's colour, spent on what is active. Dark enough to
 # carry kOnAccent's white, so it fills a button rather than only outlining it.
 accent               = "#B5541C"
-# Cream, which holds its contrast on chestnut and on walnut alike.
+# Cream, which holds its contrast on the leaves and on walnut alike.
 foreground           = "#F7EAD3"
-# Toasted chestnut: a hovered button on the beam is a lighter patch of it.
+# Toasted chestnut: a hovered button on the leaves is a lighter patch of them.
 surface_hover        = "#6E4627"
 surface_pressed      = "#84552F"
 workspace_background = "#3B2716"
@@ -240,8 +247,8 @@ notification_badge   = "#6FA8DC"
 notification_badge_foreground = "#0F1E2C"
 scrim                = "#8A140C06"
 
-# The beam is opaque: the panel's own fill is the dark under the chestnut,
-# and the gradient is off because the wood is the picture.
+# The bar is opaque: the panel's own fill is the dark under the leaves, and
+# the gradient is off because the leaves are the picture.
 panel_background     = "#FF2A190D"
 panel_gradient       = "none"
 # Read only under panel_gradient = "corners"; spelled because a shipped theme
@@ -261,7 +268,7 @@ panel_corners        = "auto"
 panel_join_radius    = 0.0
 panel_join           = false
 panel_square_flush_corners = false
-# A dark line round the beam, broken where a trunk grows out of it.
+# A dark line round the bar, broken where a trunk grows out of it.
 panel_border         = "#E6180C04"
 panel_border_width   = 1.5
 
@@ -276,10 +283,11 @@ panel_section_padding = 8.0
 panel_section_border = "#E6180C04"
 panel_section_border_width = 0.0
 
-# Chestnut at nine tenths, over the dark fill: the grain softened rather than
-# gone, which is what reads as a smooth brown.
-panel_texture        = "wood"
-panel_texture_color  = "#E68A5530"
+# Russet leaves at nine tenths, over the dark fill: each leaf is turned off
+# this towards claret or gold and kept near its lightness, so the drift reads
+# as one warm brown under the modules, and cream text holds on all of it.
+panel_texture        = "leaves"
+panel_texture_color  = "#E68C4A22"
 panel_end_texture    = "bark"
 panel_end_color      = "#FF6A4E36"
 panel_end_length     = 44.0
@@ -298,7 +306,7 @@ panel_overhang       = 130
 
 # The menu is the trunk: a thick bark rim around walnut with a ghost of
 # grain, rounded like a trunk seen side on, with a foot that flares into the
-# beam.
+# bar.
 popup_radius         = 12.0
 popup_gap            = 0.0
 popup_attach_radius  = 14.0

@@ -41,7 +41,22 @@ enum SurfaceMaterial {
       'Ridged bark with deep fissures running along the trunk, and lichen.'),
 
   /// A soft bed of moss: thousands of fine tufts, with no edges anywhere in it.
-  moss('moss', 'Moss', 'A soft bed of fine moss, with no edges in it.');
+  moss('moss', 'Moss', 'A soft bed of fine moss, with no edges in it.'),
+
+  /// Fallen leaves: maple, oak and beech heaped three deep, each one turned a
+  /// little way round the tint's hue — redder, more golden, browner — veined,
+  /// spotted and casting its own shadow on the ones beneath, with the odd twig
+  /// among them. What `autumn`'s bar is made of.
+  leaves('leaves', 'Fallen leaves',
+      'A bed of fallen maple, oak and beech leaves, turned every shade of the '
+          'tint.'),
+
+  /// Living foliage seen from below: beech, ivy and fern fronds three deep,
+  /// every one turned a little way round the tint's hue, veined and shadowed
+  /// on the ones beneath, with dapples of sun falling through. What
+  /// `forest`'s bar is made of.
+  canopy('canopy', 'Canopy',
+      'Layered green leaves — beech, ivy and fern — with sun dappling through.');
 
   const SurfaceMaterial(this.slug, this.label, this.description);
 
