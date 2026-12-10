@@ -712,6 +712,24 @@ class _AppearanceSectionState extends State<AppearanceSection> {
                     ),
                   ),
                 ),
+                SettingsRow.field(
+                  SettingsCatalog.dockedPanelPadding,
+                  info:
+                      'The notification panel and the clipboard history are '
+                      'drawn in the popups\' colours, transparency and '
+                      'material; this is the gap above and below them, '
+                      'measured from the bars.',
+                  control: SettingsNumberField(
+                    key: ValueKey('docked_panel_padding-$active'),
+                    value: current['docked_panel_padding'] as num? ?? 0,
+                    isInt: true,
+                    // The ceiling `ThemeConfig` clamps the key to.
+                    onChanged: (v) => _themes.edit(
+                      'docked_panel_padding',
+                      v.toInt().clamp(0, 256),
+                    ),
+                  ),
+                ),
                 const SettingsSubLabel('Shadow'),
                 SettingsRow.field(
                   SettingsCatalog.popupShadowBlur,

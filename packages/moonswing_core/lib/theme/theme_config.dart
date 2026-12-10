@@ -576,6 +576,18 @@ class ThemeConfig {
   /// that happen to be centred, and keep that key.
   final double overlayRadius;
 
+  /// How far a docked panel — the notification panel, the clipboard history —
+  /// stands off the top and the bottom of its output, in logical pixels.
+  ///
+  /// A layer-shell **margin**, never a padding inside the surface: the panel
+  /// is anchored top and bottom, so the margin shortens its window and the
+  /// gap above and below it is the desktop's, clicks and all. It is measured
+  /// from whatever the panel already keeps clear of — the bars' exclusive
+  /// zones — so on a screen with a top bar it is the gap under the bar.
+  /// Geometry, so it lands at once in a switch; an open panel takes a new
+  /// value in place. 0 runs the panel the full height between the bars.
+  final int dockedPanelPadding;
+
   /// Which animation a full-screen overlay plays as it opens, and — reversed —
   /// as it closes.
   ///
@@ -878,6 +890,7 @@ class ThemeConfig {
     this.popupEffect = PopupEffect.slide,
     this.popupAnimationDuration = _kDefaultPopupDurationMs,
     this.overlayRadius = 12.0,
+    this.dockedPanelPadding = 0,
     this.overlayEffect = OverlayEffect.scale,
     this.overlayAnimationDuration = _kDefaultOverlayDurationMs,
     this.overlayExitRatio = _kDefaultOverlayExitRatio,
@@ -1032,6 +1045,11 @@ class ThemeConfig {
     _ThemeKey(
         'overlay_animation_curve', _ThemeKeyKind.overlayCurve, (t) => t.overlayCurve),
     _ThemeKey('scrim', _ThemeKeyKind.color, (t) => t.scrim),
+    // Geometry: a native margin on the docked panels' windows. The ceiling
+    // leaves a panel on any real output a few hundred pixels of height.
+    _ThemeKey('docked_panel_padding', _ThemeKeyKind.integer,
+        (t) => t.dockedPanelPadding,
+        min: 0.0, max: 256.0),
     _ThemeKey('panel_texture', _ThemeKeyKind.material, (t) => t.panelTexture),
     // The decor tints never blend: each is what a material tile or a plant's
     // picture is *generated* in, so a tint that moved every frame would grow
@@ -1183,6 +1201,7 @@ class ThemeConfig {
       overlayExitRatio: v('overlay_animation_exit_ratio'),
       overlayCurve: v('overlay_animation_curve'),
       scrim: v('scrim'),
+      dockedPanelPadding: v('docked_panel_padding'),
       panelTexture: v('panel_texture'),
       panelTextureColor: v('panel_texture_color'),
       panelEndTexture: v('panel_end_texture'),

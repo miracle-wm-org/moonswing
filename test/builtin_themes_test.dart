@@ -74,6 +74,7 @@ void main() {
       'popup_shadow_offset_y',
       'popup_animation_duration',
       'overlay_radius',
+      'docked_panel_padding',
       'overlay_animation',
       'overlay_animation_duration',
       'overlay_animation_exit_ratio',

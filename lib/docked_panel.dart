@@ -22,15 +22,24 @@
 //   grown by the shadow's reach and that strip is cut out of its input region,
 //   so a click on the shadow lands on the window beneath it.
 //
+// - **It is the theme's popup surface.** `popup_background` as the theme
+//   spells it, alpha and all, with the popup card's material or picture laid
+//   over it where the theme has one ([dockedPanelDecoration]) — never a colour
+//   of its own, and never forced opaque: a translucent theme sees the windows
+//   through it as it sees them through a menu.
+// - **It stands off the top and bottom by `docked_panel_padding`**, a theme
+//   key the root applies as a native margin (`_placeDocks` in `main.dart`).
+//
 // This file is the part of that both panels draw: the flyout in and out of the
-// docked edge (configurable per panel — [DockedPanelAnimation]), the opaque
-// fill with its one inner rule and its shadow, and the header.
+// docked edge (configurable per panel — [DockedPanelAnimation]), the fill with
+// its one inner rule and its shadow, and the header.
 
 import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import 'package:moonswing_core/decor/material_decoration.dart';
 import 'package:moonswing_core/hover_region.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/icons/shell_icon.dart';
@@ -75,6 +84,32 @@ int dockedPanelShadowReach(ThemeConfig theme) {
   final shadow = dockedPanelShadow(theme);
   if (shadow == null) return 0;
   return (shadow.blurRadius + shadow.spreadRadius).ceil();
+}
+
+/// What a docked panel against [side] is painted with: the theme's popup
+/// surface — `popup_background` verbatim, its alpha included, and the card's
+/// material (`popup_texture`, `popup_image`) over it where the theme has one —
+/// with a rule in `divider` down the inner edge.
+///
+/// Deliberately not [popupDecoration]: a full-height surface against the
+/// screen edge, where rounding would cut wallpaper wedges out of the display's
+/// corners and a rim would draw a line down the screen edge. Nor does it carry
+/// the shadow, which [DockedPanel] paints outside the column so a translucent
+/// fill is not darkened by its own shadow beneath it.
+Decoration dockedPanelDecoration(ThemeConfig theme, {required DockSide side}) {
+  final inner = BorderSide(color: theme.divider);
+  final base = BoxDecoration(
+    color: theme.popupBackground,
+    border: side == DockSide.left ? Border(right: inner) : Border(left: inner),
+  );
+  // The card's material, not its rim's: the rim is the part a column against
+  // the screen edge does without.
+  if (!theme.popupTexture.paints && theme.popupImage.isEmpty) return base;
+  return MaterialCardDecoration(
+    base: base,
+    theme: theme,
+    rim: EdgeInsets.zero,
+  );
 }
 
 /// The panel's frame: it arrives out of [side] on creation and goes back
@@ -240,10 +275,6 @@ class _DockedPanelState extends State<DockedPanel>
   @override
   Widget build(BuildContext context) {
     final theme = ThemeScope.of(context);
-    // The inner edge, the one that faces the windows, gets the divider line;
-    // the outer one is the screen edge and a line there would be drawn on
-    // nothing.
-    final inner = BorderSide(color: theme.divider);
     final left = widget.side == DockSide.left;
     final reach = widget.shadowReach.toDouble();
     // The live theme's, so a switch while the panel is up restyles it; the
@@ -272,24 +303,20 @@ class _DockedPanelState extends State<DockedPanel>
                 padding: left
                     ? EdgeInsets.only(right: reach)
                     : EdgeInsets.only(left: reach),
-                // Deliberately not a PopupCard: a full-height surface against
-                // the screen edge, where rounding would cut wallpaper wedges
-                // out of the display's corners and a rim would draw a line
-                // down the screen edge.
-                child: Container(
-                  // Opaque whatever the theme says: this is read over a window
-                  // that would otherwise show through it. Only the alpha is
-                  // overridden, so a palette still tints it.
-                  decoration: BoxDecoration(
-                    color: theme.popupBackground.withValues(alpha: 1.0),
-                    border: left ? Border(right: inner) : Border(left: inner),
-                    // Painted outside the box, into the padding's strip; the
-                    // other three sides fall off the window and are clipped.
-                    boxShadow: shadow == null ? null : [shadow],
+                child: CustomPaint(
+                  // Painted outside the box, into the padding's strip; the
+                  // other three sides fall off the window and are clipped.
+                  painter:
+                      shadow == null ? null : _OutsetShadowPainter(shadow),
+                  child: Container(
+                    // The theme's, alpha and all — see
+                    // [dockedPanelDecoration].
+                    decoration:
+                        dockedPanelDecoration(theme, side: widget.side),
+                    // Its own layer, so a card's hover tint or a time ticking
+                    // re-records the content and leaves the blur's picture be.
+                    child: RepaintBoundary(child: widget.child),
                   ),
-                  // Its own layer, so a card's hover tint or a time ticking
-                  // re-records the content and leaves the blur's picture be.
-                  child: RepaintBoundary(child: widget.child),
                 ),
               ),
             ),
@@ -298,6 +325,45 @@ class _DockedPanelState extends State<DockedPanel>
       ),
     );
   }
+}
+
+/// [shadow] around the box it is painted for, and only outside it.
+///
+/// A [BoxDecoration]'s shadow is painted under the whole box, which an opaque
+/// fill hides and a translucent one does not: the panel would be darkened by
+/// its own shadow, and read as a different colour from every other surface of
+/// the theme. Clipped out of the box, the fill is exactly `popup_background`.
+class _OutsetShadowPainter extends CustomPainter {
+  const _OutsetShadowPainter(this.shadow);
+
+  final BoxShadow shadow;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final box = Offset.zero & size;
+    final reach = shadow.blurRadius + shadow.spreadRadius.abs();
+    canvas.save();
+    canvas.clipPath(Path.combine(
+      PathOperation.difference,
+      Path()..addRect(box.inflate(reach * 2 + 1)),
+      Path()..addRect(box),
+    ));
+    canvas.drawRect(
+      box.shift(shadow.offset).inflate(shadow.spreadRadius),
+      shadow.toPaint(),
+    );
+    canvas.restore();
+  }
+
+  // The column is the panel; the strip the shadow falls in is out of the
+  // window's input region already, and nothing here should take a hit the
+  // content beneath it would not.
+  @override
+  bool? hitTest(Offset position) => false;
+
+  @override
+  bool shouldRepaint(_OutsetShadowPainter oldDelegate) =>
+      oldDelegate.shadow != shadow;
 }
 
 /// A slide's offset at progress `t`: [away] widths out at 0, docked at 1, and

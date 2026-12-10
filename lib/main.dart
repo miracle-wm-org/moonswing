@@ -768,6 +768,11 @@ class _MoonswingRootState extends State<MoonswingRoot> {
   /// side from.
   final Map<LayershellWindowController, _Dock> _docks = {};
 
+  /// The margins [_placeDocks] last committed to each docked window — its
+  /// docked edge's, then `docked_panel_padding` above and below — so a theme
+  /// notification that moves neither commits nothing.
+  final Map<LayershellWindowController, (int, int)> _dockMargins = {};
+
   /// Monitor keys whose background surface currently takes keyboard focus for
   /// an in-place desktop rename. Empty is the normal state.
   final Set<String> _desktopKeyboard = {};
@@ -1881,7 +1886,13 @@ class _MoonswingRootState extends State<MoonswingRoot> {
   /// taken to be the same as any: two panels side by side on different screens
   /// leave a gap, while two on one screen taken for different ones would hide
   /// one under the other.
+  ///
+  /// The theme's `docked_panel_padding` is the top and bottom margin of every
+  /// one of them, re-applied from [_onThemeChanged] so an open panel follows
+  /// an edit or a switch in place. A margin, never a padding inside the
+  /// surface: the gap is the desktop's, and a click in it reaches the desktop.
   void _placeDocks() {
+    final padding = ThemeStore.instance.theme.dockedPanelPadding;
     final placed = <_Dock>[];
     for (final MapEntry(key: controller, value: dock) in _docks.entries) {
       var margin = 0;
@@ -1893,10 +1904,14 @@ class _MoonswingRootState extends State<MoonswingRoot> {
       }
       placed.add(dock);
       if (controller.isDestroyed) continue;
+      if (_dockMargins[controller] == (margin, padding)) continue;
+      _dockMargins[controller] = (margin, padding);
       controller.setMargin(
         dock.side == DockSide.left ? LayerShellEdge.left : LayerShellEdge.right,
         margin,
       );
+      controller.setMargin(LayerShellEdge.top, padding);
+      controller.setMargin(LayerShellEdge.bottom, padding);
       // A margin change on a mapped surface only queues a resize; see
       // [setPanelMargin].
       controller.tryForceCommit();
@@ -1906,6 +1921,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
   /// A docked panel's window is going: the ones still open close up against
   /// the edge again.
   void _undock(LayershellWindowController controller) {
+    _dockMargins.remove(controller);
     if (_docks.remove(controller) == null) return;
     _placeDocks();
   }
@@ -2385,6 +2401,9 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     if (!mounted) return;
     _panelTheme.update();
     _applyPanelMargins();
+    // `docked_panel_padding`: an open notification panel or clipboard history
+    // moves with it. Committed only where it changed.
+    _placeDocks();
   }
 
   /// The order panel windows are made in: the top and bottom bars before the
