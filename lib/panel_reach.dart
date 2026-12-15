@@ -7,13 +7,17 @@ import 'package:moonswing_core/theme/theme_config.dart';
 /// Keeps a theme switch that moves the panels' reach (`panel_overhang`) from
 /// resizing a bar's surface and restyling it in the same frame.
 ///
-/// The engine draws a resized view from the last frame it has until a frame of
-/// the new size arrives, and gives up waiting after 100ms. Drawn from a texture
-/// shorter than the window, that last frame *tiles*, since a GL texture repeats
-/// by default: switching Glassy for Forest grew a 32px bar's surface to 96px,
-/// and the first Forest frame (its material, its foliage grown from nothing)
-/// took longer than the wait, so for a moment there were three Glassy bars
-/// stacked down the screen. So the two halves are never one frame:
+/// The engine holds a resized view back until a frame of the new size arrives,
+/// and gives up waiting after 100ms (`kRenderTimeoutMicroseconds` in
+/// `fl_view_renderer_subsurface.cc`, the renderer every view gets on Wayland).
+/// Past that the window takes its new size around the last frame it has:
+/// switching Glassy for Forest grew a 32px bar's surface to 96px, and the first
+/// Forest frame (its material, its foliage grown from nothing) took longer than
+/// the wait. The engine this was written against stretched that frame over the
+/// window and it *tiled* — for a moment, three Glassy bars stacked down the
+/// screen. Today's presents it at its own size at the top of the surface, which
+/// on a bottom bar still puts the old bar where the bar is not. So the two
+/// halves are never one frame:
 ///
 /// - **Growing**, the surface grows first, under the theme the panels already
 ///   show — a frame that costs no more than the one before it, at the new size,
@@ -59,7 +63,8 @@ class PanelReachSequencer {
   /// Commits a reach to every panel surface.
   ///
   /// A shrink calls this from a post-frame callback, which can be running
-  /// inside a bar's GTK draw (the embedder's `wait_for_frame`), so the root
+  /// inside the embedder's wait for a bar's resized frame (`wait_for_frame`),
+  /// so the root
   /// sends the native resize from the main loop rather than from here.
   final void Function(int reach) commit;
 

@@ -151,17 +151,19 @@ import 'package:layer_shell/layer_shell.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:wayland/wayland.dart';
 
-/// Whether every root-owned window drops out of the semantics tree.
+/// Whether every root-owned window drops out of the semantics tree: only when
+/// `MOONSWING_SEMANTICS=0` asks for it.
 ///
-/// **This switches accessibility off, and it is a stopgap.** The semantics pass
-/// measured as 37% of the shell's UI thread: it is charged per view per frame,
-/// the shell has around seven views, and the Linux embedder offers no way to
-/// refuse it — so the only lever is an empty tree. Set
-/// `MOONSWING_SEMANTICS=1` to put it back; the real fix is a cheap tree.
-final bool kExcludeSemantics = () {
-  final on = Platform.environment['MOONSWING_SEMANTICS'];
-  return on == null || on.isEmpty || on == '0';
-}();
+/// The semantics pass once measured as 37% of the shell's UI thread — charged
+/// per view per frame, over around seven views — because the Linux embedder
+/// enabled semantics as the engine started, so this used to default to on and
+/// leave a screen reader an empty shell. Since flutter/flutter#196281 the
+/// embedder enables them only once an assistive technology registers an AT-SPI
+/// listener or reads a view (`FlAtSpiMonitor`): with none connected there is no
+/// semantics pass to save, and with one connected the tree is what it came
+/// for. `MOONSWING_SEMANTICS=0` is the way back for an engine older than that.
+final bool kExcludeSemantics =
+    Platform.environment['MOONSWING_SEMANTICS'] == '0';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -2380,7 +2382,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     _destroyAfterFrame(removed);
     if (removedLocks.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        // From the main loop, never from inside a GTK draw — see
+        // From the main loop, never from inside a GTK handler — see
         // [runOnGlibIdle].
         runOnGlibIdle(() {
           for (final controller in removedLocks) {
@@ -2570,15 +2572,16 @@ class _MoonswingRootState extends State<MoonswingRoot> {
   /// **The surfaces are resized from the main loop, never from where this is
   /// called.** A shrink is committed from a post-frame callback — the frame
   /// after the restyle — and a switch that also moves `panel_margin` has just
-  /// changed every bar's width, so that frame is the one the embedder's draw
-  /// handler is waiting for: `wait_for_frame` runs engine tasks, Dart
-  /// included, from *inside* the bar's GTK draw (see [runOnGlibIdle]). A size
+  /// changed every bar's width, so that frame is the one the embedder's resize
+  /// is waiting for: `wait_for_frame` runs engine tasks, Dart included, from
+  /// *inside* the bar's GTK handler (see [runOnGlibIdle]). A size
   /// request, a resize, an input region and a forced commit sent from in there
   /// land in the middle of GTK's own frame, and the bar was left drawn at the
   /// top of a surface the compositor still placed at the old, taller length:
   /// each switch from Forest (margin 6, an overhang) to Glassy (margin 8, none)
   /// lifted the bottom bar off its edge, while Glassy to Forest — whose resize
-  /// is sent from the theme store's notification, outside any draw — never did.
+  /// is sent from the theme store's notification, outside any GTK handler —
+  /// never did.
   ///
   /// The depths [_panelsReached] waits for are written now, so a grow cannot
   /// read the views at their old depth as arrived before the resize is sent;
