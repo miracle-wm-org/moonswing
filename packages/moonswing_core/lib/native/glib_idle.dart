@@ -35,11 +35,13 @@ const int _gPriorityDefault = 0;
 /// Runs [callback] from its own GLib main-loop dispatch, never from inside
 /// whatever is running now.
 ///
-/// What this buys is *not* being inside a GTK signal handler. The embedder's
-/// draw handler (`wait_for_frame` in `fl_view_renderer_*.cc`) drops its frame
-/// mutex and runs engine tasks — Dart, since the UI and platform threads are
-/// one — for up to 100ms while it waits for a frame of the window's new size,
-/// then goes on using the `GdkWindow` and renderer it started with. Anything
+/// What this buys is *not* being inside a GTK signal handler. When a view is
+/// resized the embedder (`wait_for_frame` in `fl_view_renderer_*.cc`: on
+/// Wayland the subsurface renderer's `size-allocate` handler, under the OpenGL
+/// renderer its draw handler) drops its frame mutex and runs engine tasks —
+/// Dart, since the UI and platform threads are one — for up to 100ms while it
+/// waits for a frame of the new size, then goes on using the `GdkWindow` and
+/// renderer it started with. Anything
 /// that destroys or unmaps that window from Dart in the meantime leaves the
 /// draw holding freed memory: a SIGSEGV in `gdk_window_get_width`, or a hang
 /// locking a freed mutex. That wait only runs engine tasks, never GLib sources,

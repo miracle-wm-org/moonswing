@@ -148,17 +148,19 @@ import 'package:layer_shell/layer_shell.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:wayland/wayland.dart';
 
-/// Whether every root-owned window drops out of the semantics tree.
+/// Whether every root-owned window drops out of the semantics tree: only when
+/// `MOONSWING_SEMANTICS=0` asks for it.
 ///
-/// **This switches accessibility off, and it is a stopgap.** The semantics pass
-/// measured as 37% of the shell's UI thread: it is charged per view per frame,
-/// the shell has around seven views, and the Linux embedder offers no way to
-/// refuse it — so the only lever is an empty tree. Set
-/// `MOONSWING_SEMANTICS=1` to put it back; the real fix is a cheap tree.
-final bool kExcludeSemantics = () {
-  final on = Platform.environment['MOONSWING_SEMANTICS'];
-  return on == null || on.isEmpty || on == '0';
-}();
+/// The semantics pass once measured as 37% of the shell's UI thread — charged
+/// per view per frame, over around seven views — because the Linux embedder
+/// enabled semantics as the engine started, so this used to default to on and
+/// leave a screen reader an empty shell. Since flutter/flutter#196281 the
+/// embedder enables them only once an assistive technology registers an AT-SPI
+/// listener or reads a view (`FlAtSpiMonitor`): with none connected there is no
+/// semantics pass to save, and with one connected the tree is what it came
+/// for. `MOONSWING_SEMANTICS=0` is the way back for an engine older than that.
+final bool kExcludeSemantics =
+    Platform.environment['MOONSWING_SEMANTICS'] == '0';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

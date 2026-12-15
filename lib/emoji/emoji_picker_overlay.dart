@@ -486,11 +486,11 @@ class _EmojiPickerOverlayState extends State<EmojiPickerOverlay> {
       // seventy. Two rows is enough to stay ahead of a scroll.
       cacheExtent: kEmojiCellSize * 2,
       itemCount: results.length,
-      // Two wrappers per cell this grid has no use for, and a fling builds cells
-      // by the hundred. Nothing in a cell has state worth keeping alive off
-      // screen, and `kExcludeSemantics` drops every window out of the semantics
-      // tree anyway. The repaint boundaries stay: they are what a scroll reuses
-      // rather than re-records.
+      // Two wrappers per cell, and a fling builds cells by the hundred. Nothing
+      // in a cell has state worth keeping alive off screen; the semantic index
+      // is read only while an assistive technology is connected, and is left
+      // off with the keep-alive. The repaint boundaries stay: they are what a
+      // scroll reuses rather than re-records.
       addAutomaticKeepAlives: false,
       addSemanticIndexes: false,
       itemBuilder: (context, i) => _EmojiCell(

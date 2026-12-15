@@ -104,9 +104,13 @@ BoxConstraints popupWindowConstraints(BoxConstraints card, EdgeInsets shadow) {
 ///
 /// A popup is a *sized-to-content* view, and the engine's Linux renderer only
 /// draws a frame of such a view once the GTK allocation, times the scale, is
-/// exactly the frame's size in physical pixels. When it is not, `redraw_cb`
-/// (`fl_view_renderer_opengl.cc`) asks GTK for `frame_width / scale_factor` —
-/// integer division — and returns *without drawing*. So on a scale-2 output a
+/// exactly the frame's size in physical pixels. When it is not,
+/// `fl_view_renderer_resize_to_frame` (`fl_view_renderer.cc`, shared by every
+/// renderer) asks GTK for `frame_width / scale_factor` — integer division — and
+/// the frame callback (`frame_presented_cb` in `fl_view_renderer_subsurface.cc`
+/// on Wayland) returns *without the redraw* that would commit it: a
+/// sized-to-content view's subsurface stays synchronized, so nothing it is
+/// given shows until GTK commits the window. So on a scale-2 output a
 /// card 150.7 logical pixels wide renders a 301-pixel frame, GTK is asked for
 /// 150, allocates 300, and no frame of that popup is ever drawn again: the
 /// surface keeps whatever GTK last painted while it was being resized, which is

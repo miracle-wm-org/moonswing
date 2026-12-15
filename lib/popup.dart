@@ -308,7 +308,8 @@ LayerShellEdge panelStretchEdge(String anchor) =>
 /// compositor places the surface at the depth of what it shows. A commit
 /// forced from here would send the input region on its own, and could land
 /// inside a GTK frame: a shrink is committed from a post-frame callback, which
-/// can be running inside a bar's draw (the embedder's `wait_for_frame`). So it
+/// can be running inside the embedder's wait for a bar's resized frame
+/// (`wait_for_frame`). So it
 /// is safe to call from anywhere, and the caller [settlePanelSize]s once the
 /// view has laid out at the new depth.
 ///
