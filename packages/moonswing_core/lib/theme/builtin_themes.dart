@@ -152,12 +152,6 @@ popup_border_texture_color = "#FF6B5340"
 popup_image          = ""
 popup_roots          = 34.0
 
-# Nothing is drawn on the windows themselves.
-window_decor         = "none"
-window_decor_color   = "#CCDDF1FF"
-window_decor_reach   = 56.0
-window_decor_growth  = 45.0
-
 # Shade under the canopy: a deep, soft shadow tinted with the forest floor.
 popup_shadow_color   = "#99070A05"
 popup_shadow_blur    = 22.0
@@ -326,12 +320,6 @@ popup_border_texture_color = "#FF6E5038"
 popup_image          = ""
 popup_roots          = 30.0
 
-# Nothing is drawn on the windows themselves.
-window_decor         = "none"
-window_decor_color   = "#CCDDF1FF"
-window_decor_reach   = 56.0
-window_decor_growth  = 45.0
-
 # A long, warm shadow, as from a low autumn sun.
 popup_shadow_color   = "#990A0603"
 popup_shadow_blur    = 22.0
@@ -359,9 +347,9 @@ overlay_animation_curve = "ease_out"
 
 const String _winter = '''
 # Winter — a clear night after snow: a bar you can see the sky through, snow
-# lying along it, and frost creeping over anything left standing still.
+# lying along it, and icons drawn for the season.
 #
-# Four things make it, and each is a key any theme may use:
+# Three things make it, and each is a key any theme may use:
 #
 #  * The bar is all but transparent (panel_background) — a breath of the
 #    night's blue, enough to give the type a ground and no more — so what you
@@ -378,18 +366,11 @@ const String _winter = '''
 #    snowman where a person would be. Drawn, not a font, because they are in
 #    colour.
 #
-#  * The windows frost over (window_decor = "ice"). A crust of crystals
-#    grows in from each window's frame, thickest in the corners, for as long
-#    as the window sits still — window_decor_growth seconds to its full
-#    window_decor_reach — and the moment the window moves it all shatters
-#    where it was and starts again. Miracle WM only: its tree is the one thing
-#    that says where a window is.
-#
 #  * Menus float (popup_gap), as panes of dark ice with a pale rim. They are
 #    the one opaque-ish thing on screen, because a menu is read.
 #
-# None of it is an asset: the snow, the ice and every icon are arithmetic
-# (lib/decor/snow.dart, lib/window_decor/, icons/packs/winter.dart).
+# None of it is an asset: the snow and every icon are arithmetic
+# (lib/decor/snow.dart, icons/packs/winter.dart).
 name = "Winter"
 
 font = "Ubuntu Sans"
@@ -513,13 +494,6 @@ popup_border_texture = "none"
 popup_border_texture_color = "#FF5A4030"
 popup_image          = ""
 popup_roots          = 0.0
-
-# The ice on the windows: pale, a little see-through, reaching 56px in from a
-# corner after three quarters of a minute of a window being left alone.
-window_decor         = "ice"
-window_decor_color   = "#CCDDF1FF"
-window_decor_reach   = 56.0
-window_decor_growth  = 45.0
 ''';
 
 const String _dracula = '''
@@ -650,12 +624,6 @@ popup_border_texture = "none"
 popup_border_texture_color = "#FF5A4030"
 popup_image          = ""
 popup_roots          = 0.0
-
-# Nothing is drawn on the windows themselves.
-window_decor         = "none"
-window_decor_color   = "#CCDDF1FF"
-window_decor_reach   = 56.0
-window_decor_growth  = 45.0
 ''';
 
 const String _glassy = '''
@@ -822,12 +790,6 @@ popup_border_texture = "none"
 popup_border_texture_color = "#FF5A4030"
 popup_image          = ""
 popup_roots          = 0.0
-
-# Nothing is drawn on the windows themselves.
-window_decor         = "none"
-window_decor_color   = "#CCDDF1FF"
-window_decor_reach   = 56.0
-window_decor_growth  = 45.0
 ''';
 
 const String _midnight = '''
@@ -1005,12 +967,6 @@ popup_border_texture = "none"
 popup_border_texture_color = "#FF5A4030"
 popup_image          = ""
 popup_roots          = 0.0
-
-# Nothing is drawn on the windows themselves.
-window_decor         = "none"
-window_decor_color   = "#CCDDF1FF"
-window_decor_reach   = 56.0
-window_decor_growth  = 45.0
 ''';
 
 const String _carbon = '''
@@ -1218,12 +1174,6 @@ popup_border_texture = "none"
 popup_border_texture_color = "#FF5A4030"
 popup_image          = ""
 popup_roots          = 0.0
-
-# Nothing is drawn on the windows themselves.
-window_decor         = "none"
-window_decor_color   = "#CCDDF1FF"
-window_decor_reach   = 56.0
-window_decor_growth  = 45.0
 ''';
 
 const String _classic95 = '''
@@ -1388,10 +1338,4 @@ popup_border_texture = "none"
 popup_border_texture_color = "#FF5A4030"
 popup_image          = ""
 popup_roots          = 0.0
-
-# Nothing is drawn on the windows themselves.
-window_decor         = "none"
-window_decor_color   = "#CCDDF1FF"
-window_decor_reach   = 56.0
-window_decor_growth  = 45.0
 ''';

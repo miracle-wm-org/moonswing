@@ -12,12 +12,9 @@
 // ignore_for_file: invalid_use_of_internal_member
 
 import 'dart:async';
-import 'dart:ffi' as ffi;
 import 'dart:math' as math;
-import 'dart:ui' show FlutterView;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show RenderProxyBox, RenderView;
 // BaseWindowController is the one piece of the SDK's windowing layer that
 // layer_shell does not re-export; both host mixins' controllers implement it.
 import 'package:flutter/src/widgets/_window.dart' show BaseWindowController;
@@ -26,10 +23,10 @@ import 'package:flutter/src/widgets/_window.dart' show BaseWindowController;
 // BaseWindowControllerLinux.
 import 'package:flutter/src/widgets/_window_linux.dart';
 import 'package:moonswing/desktop_cursor.dart';
-import 'package:moonswing/native/glib_source.dart';
 import 'package:moonswing/native/input_region.dart';
 import 'package:moonswing/panel_rim.dart';
 import 'package:moonswing/popup_coordinator.dart';
+import 'package:moonswing_core/native_window.dart';
 import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonswing_core/popup_transition.dart';
 import 'package:moonswing/scopes.dart';
@@ -38,6 +35,10 @@ import 'package:moonswing_core/theme/popup_effect.dart';
 import 'package:moonswing_core/theme/tokens.dart';
 import 'package:layer_shell/layer_shell.dart';
 import 'package:layer_shell/src/gtk.dart';
+
+// The rules every native window obeys are core's now, so an app that is not the
+// shell can obey them too; everything here that used them still finds them here.
+export 'package:moonswing_core/native_window.dart';
 
 /// Minimum size floor applied to every popup/tooltip so a sized-to-content
 /// window never collapses to a degenerate size.
@@ -85,182 +86,6 @@ class PopupDelegate extends PopupWindowControllerDelegate {
       return (WindowPositionerAnchor.left, WindowPositionerAnchor.right);
     default: // 'top'
       return (WindowPositionerAnchor.bottom, WindowPositionerAnchor.top);
-  }
-}
-
-/// The positioner offset that puts a shadowed popup's *card* where an
-/// unshadowed one's window would have gone.
-///
-/// A popup surface is grown by [popupShadowInsets] so the shadow has room to
-/// paint, which leaves the card sitting `insets` inside its own window. The
-/// compositor aligns the *window's* [childAnchor] to the anchor rect, so without
-/// this every menu would walk away from its button by the shadow's extent.
-///
-/// The halved cases are not a rounding convenience: [popupAnchorsForBar] returns
-/// edge-*centred* anchors, so an asymmetric shadow would otherwise shift every
-/// bar popup sideways by half the asymmetry.
-Offset popupShadowAnchorOffset(
-  WindowPositionerAnchor childAnchor,
-  EdgeInsets insets,
-) {
-  final double dx;
-  switch (childAnchor) {
-    case WindowPositionerAnchor.left:
-    case WindowPositionerAnchor.topLeft:
-    case WindowPositionerAnchor.bottomLeft:
-      dx = -insets.left;
-    case WindowPositionerAnchor.right:
-    case WindowPositionerAnchor.topRight:
-    case WindowPositionerAnchor.bottomRight:
-      dx = insets.right;
-    case WindowPositionerAnchor.center:
-    case WindowPositionerAnchor.top:
-    case WindowPositionerAnchor.bottom:
-      dx = (insets.right - insets.left) / 2;
-  }
-  final double dy;
-  switch (childAnchor) {
-    case WindowPositionerAnchor.top:
-    case WindowPositionerAnchor.topLeft:
-    case WindowPositionerAnchor.topRight:
-      dy = -insets.top;
-    case WindowPositionerAnchor.bottom:
-    case WindowPositionerAnchor.bottomLeft:
-    case WindowPositionerAnchor.bottomRight:
-      dy = insets.bottom;
-    case WindowPositionerAnchor.center:
-    case WindowPositionerAnchor.left:
-    case WindowPositionerAnchor.right:
-      dy = (insets.bottom - insets.top) / 2;
-  }
-  return Offset(dx, dy);
-}
-
-/// The constraints a shadowed popup's *window* is given, grown from the card's.
-///
-/// [PopupWindowController]'s `constraints` are not layout constraints. The Linux
-/// backend registers a sized-to-content view with an unbounded metrics range —
-/// so they never reach Flutter's layout — and turns them into the GTK window's
-/// `GDK_HINT_MIN_SIZE`/`GDK_HINT_MAX_SIZE` instead. They cap the *surface*, and
-/// with a shadow the surface is the card plus [popupShadowInsets].
-///
-/// This is the third piece of the shadow arithmetic and the one that was
-/// missing: without it GTK clamped the `gtkWindow.resize` back to the card's own
-/// maximum, so every popup pinning a width with `minWidth == maxWidth` mapped a
-/// window exactly as wide as its card and drew that card `insets.left` inside it
-/// — off its button by half the shadow's reach and clipped on the far side. The
-/// loose-constrained menus were never clamped, which is what made it look like
-/// only some popups had drifted.
-///
-/// An infinite maximum stays infinite, and a shadowless theme's zero insets hand
-/// the card's constraints straight back.
-BoxConstraints popupWindowConstraints(BoxConstraints card, EdgeInsets shadow) {
-  if (shadow == EdgeInsets.zero) return card;
-  return BoxConstraints(
-    minWidth: card.minWidth + shadow.horizontal,
-    maxWidth: card.maxWidth.isFinite
-        ? card.maxWidth + shadow.horizontal
-        : card.maxWidth,
-    minHeight: card.minHeight + shadow.vertical,
-    maxHeight: card.maxHeight.isFinite
-        ? card.maxHeight + shadow.vertical
-        : card.maxHeight,
-  );
-}
-
-/// The size a popup's surface is laid out at: [content] rounded up to whole
-/// logical pixels, inside the GTK size hints [window] becomes.
-///
-/// A popup is a *sized-to-content* view, and the engine's Linux renderer only
-/// draws a frame of such a view once the GTK allocation, times the scale, is
-/// exactly the frame's size in physical pixels. When it is not,
-/// `fl_view_renderer_resize_to_frame` (`fl_view_renderer.cc`, shared by every
-/// renderer) asks GTK for `frame_width / scale_factor` — integer division — and
-/// the frame callback (`frame_presented_cb` in `fl_view_renderer_subsurface.cc`
-/// on Wayland) returns *without the redraw* that would commit it: a
-/// sized-to-content view's subsurface stays synchronized, so nothing it is
-/// given shows until GTK commits the window. So on a scale-2 output a
-/// card 150.7 logical pixels wide renders a 301-pixel frame, GTK is asked for
-/// 150, allocates 300, and no frame of that popup is ever drawn again: the
-/// surface keeps whatever GTK last painted while it was being resized, which is
-/// an early frame of the entrance. That was issue #236 — a context menu frozen
-/// nearly transparent partway through its fade, no hover ever showing — and why
-/// only *some* menus: an [IntrinsicWidth] card is as wide as its longest label,
-/// so whether its size came out whole was down to the text.
-///
-/// A whole number of logical pixels is a whole number of physical ones at any
-/// integer scale, which is the only kind GTK3 has. The bounds are the hints'
-/// own, truncated the way the backend truncates them (`toInt()` in
-/// `_window_linux.dart`): a size past the maximum hint is one GTK would clamp,
-/// and the frame would be the wrong size again.
-Size wholePixelPopupSize(Size content, BoxConstraints window) {
-  int whole(double extent, double min, double max) {
-    final lo = math.max(1, min.toInt());
-    final hi = max.isFinite ? math.max(lo, max.toInt()) : 0x7fffffff;
-    // Less a whisker of tolerance, so a width that is whole but for float
-    // noise is not grown by a pixel.
-    return (extent - 1e-6).ceil().clamp(lo, hi);
-  }
-
-  return Size(
-    whole(content.width, window.minWidth, window.maxWidth).toDouble(),
-    whole(content.height, window.minHeight, window.maxHeight).toDouble(),
-  );
-}
-
-/// Lays its child out as it likes and takes [wholePixelPopupSize] of it, the
-/// child at the top-left — so a popup's view is always a size the engine will
-/// draw. The odd fraction of a pixel it adds is transparent.
-class PopupWholePixelBox extends SingleChildRenderObjectWidget {
-  const PopupWholePixelBox({
-    super.key,
-    required this.window,
-    super.child,
-  });
-
-  /// The popup *window's* constraints — what [PopupWindowController] is given,
-  /// which become the GTK size hints.
-  final BoxConstraints window;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) =>
-      RenderPopupWholePixelBox(window);
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    RenderPopupWholePixelBox renderObject,
-  ) {
-    renderObject.window = window;
-  }
-}
-
-/// The render object behind [PopupWholePixelBox].
-class RenderPopupWholePixelBox extends RenderProxyBox {
-  RenderPopupWholePixelBox(this._window);
-
-  BoxConstraints _window;
-  set window(BoxConstraints value) {
-    if (value == _window) return;
-    _window = value;
-    markNeedsLayout();
-  }
-
-  @override
-  void performLayout() {
-    final child = this.child;
-    var content = Size.zero;
-    if (child != null) {
-      child.layout(constraints.loosen(), parentUsesSize: true);
-      content = child.size;
-    }
-    size = constraints.constrain(wholePixelPopupSize(content, _window));
-  }
-
-  @override
-  Size computeDryLayout(BoxConstraints constraints) {
-    final content = child?.getDryLayout(constraints.loosen()) ?? Size.zero;
-    return constraints.constrain(wholePixelPopupSize(content, _window));
   }
 }
 
@@ -409,9 +234,7 @@ void spanFullOutput(LayershellWindowController controller) {
 /// A `set_size` of 0 along the stretched axis is what drops that recorded
 /// length and makes Mir configure on the next commit, from the window's size
 /// less the new margins; gtk-layer-shell sends one only when its cached request
-/// changes, so the bar lets go of one end's anchor and takes it again —
-/// `set_size(length)` then `set_size(0)`, both before the commit, which is the
-/// only one the compositor acts on.
+/// changes, so the bar re-sends its size ([settlePanelSize]).
 void setPanelMargin(
   LayershellWindowController controller, {
   required String anchor,
@@ -420,19 +243,47 @@ void setPanelMargin(
   for (final edge in anchorEdgesForPosition(anchor)) {
     controller.setMargin(edge, margin.of(edge.name));
   }
+  settlePanelSize(controller, anchor: anchor);
+}
+
+/// Sends the compositor a bar's size again, as GTK has it now, and commits it
+/// at once.
+///
+/// gtk-layer-shell sends `set_size` only when the size it would ask for differs
+/// from the last one it sent, so a size the compositor has *lost* is never sent
+/// again. Mir loses one two ways. It records the length the client last acked
+/// as though the client had asked for it — the margin case above. And when the
+/// client acks the last configure it has in flight, Mir takes that configure's
+/// size as the client's, over a `set_size` the client has sent but not yet
+/// committed (`LayerSurfaceV1::ack_configure`). A configure answering one
+/// change (a margin's) that crosses the `set_size` of the next (the reach's)
+/// on the wire is acked in that gap, and Mir goes on placing the surface at
+/// the old depth while GTK draws the new one: the extra depth of a bottom bar
+/// hangs off the bottom of the screen, taking the bar with it, and nothing
+/// would ever send the size again.
+///
+/// So the bar lets go of one end's anchor and takes it again —
+/// `set_size(length)` then `set_size(0)`, gtk-layer-shell sending the size it
+/// has allocated both times — and commits in the same synchronous stretch, so
+/// no ack can come between the size and the commit that applies it. Harmless
+/// when nothing was lost: the same size again, and a configure that moves
+/// nothing.
+void settlePanelSize(
+  LayershellWindowController controller, {
+  required String anchor,
+}) {
+  if (controller.isDestroyed) return;
   final end = panelStretchEdge(anchor);
   controller
     ..setAnchor(end, false)
-    ..setAnchor(end, true);
-  // Once the surface is mapped a margin change only queues a resize, so a live
-  // theme edit would otherwise sit unsent until something else forced a frame.
-  controller.tryForceCommit();
+    ..setAnchor(end, true)
+    ..tryForceCommit();
 }
 
 /// One of the two edges a bar anchored to [anchor] is stretched between: the
 /// screen's left edge for a top or bottom bar, its top edge for a side one.
 ///
-/// Which end does not matter — [setPanelMargin] releases and retakes it within
+/// Which end does not matter — [settlePanelSize] releases and retakes it within
 /// one commit, only to make gtk-layer-shell send a fresh `set_size`.
 LayerShellEdge panelStretchEdge(String anchor) =>
     isVerticalAnchor(anchor) ? LayerShellEdge.top : LayerShellEdge.left;
@@ -449,6 +300,18 @@ LayerShellEdge panelStretchEdge(String anchor) =>
 ///
 /// A docked panel's window goes through here too, for its shadow: a column
 /// against the left or right edge is a vertical bar to this arithmetic.
+///
+/// **This only asks; GTK's next frame sends it.** Nothing here commits: the
+/// size request and resize are queued for GTK's layout, where gtk-layer-shell
+/// sends the `set_size`, and the paint that follows commits it together with
+/// the input region and a frame drawn at that size — one commit, so the
+/// compositor places the surface at the depth of what it shows. A commit
+/// forced from here would send the input region on its own, and could land
+/// inside a GTK frame: a shrink is committed from a post-frame callback, which
+/// can be running inside the embedder's wait for a bar's resized frame
+/// (`wait_for_frame`). So it
+/// is safe to call from anywhere, and the caller [settlePanelSize]s once the
+/// view has laid out at the new depth.
 ///
 /// Answers the reach actually applied.
 int setPanelReach(
@@ -488,7 +351,8 @@ int setPanelReach(
   } else {
     window.resize(math.max(1, current.width.round()), depth);
   }
-  controller.tryForceCommit();
+  // A frame even when the depth did not move, for the input region.
+  window.queueDraw();
   return applied;
 }
 
@@ -661,111 +525,6 @@ extension on State {
   bool get _canRebuild => mounted && context.mounted;
 }
 
-/// Unmaps a native window without destroying it, so a close still *looks*
-/// instant while [WindowTeardown] waits out the frames the destroy needs.
-///
-/// gtk-layer-shell's [GtkWidget] wrapper binds realize/show/destroy but not
-/// hide; this belongs upstream in `layer_shell` on the next pin bump.
-@ffi.Native<ffi.Void Function(ffi.Pointer<ffi.NativeType>)>(
-    symbol: 'gtk_widget_hide')
-external void _gtkWidgetHide(ffi.Pointer<ffi.NativeType> widget);
-
-/// Destroys a native window only once Flutter has let go of its view, and one
-/// frame after that.
-///
-/// `gtk_widget_destroy` on a window whose Flutter view is still live aborts the
-/// process. The GTK destroy cascade disposes the embedder's per-view renderer,
-/// whose `frame_mutex` the *raster* thread holds while it composites, and
-/// `g_mutex_clear` on a held mutex is a glib `abort()`. The same abort answers a
-/// *second* destroy, because `gtk_widget_destroy` goes through
-/// `g_object_run_dispose`, which re-runs dispose on an already-disposed widget.
-///
-/// Upstream defends against neither: `PopupWindowControllerLinux.destroy` calls
-/// `gtk_widget_destroy` *before* it unregisters the view. A single
-/// `addPostFrameCallback` hop is not enough either — it assumes the rebuild that
-/// drops the view happened in the frame it landed after. Under the dock, whose
-/// tooltips open and close a surface per hover, that assumption fails.
-///
-/// The probe and callbacks are injected so the loop is a plain widget test
-/// (`test/popup_teardown_test.dart`).
-class WindowTeardown {
-  WindowTeardown({
-    required this.viewAttached,
-    required this.destroy,
-    this.hide,
-    this.maxFrames = 8,
-  });
-
-  /// Whether Flutter is still rendering into the window's view.
-  final bool Function() viewAttached;
-
-  /// Tears the native window down. Called exactly once.
-  final VoidCallback destroy;
-
-  /// Unmaps the surface immediately, if it can be. Called at most once, before
-  /// any frame is waited on.
-  final VoidCallback? hide;
-
-  /// Frames to wait before destroying anyway.
-  ///
-  /// A window nobody ever detaches would otherwise leak on every close, which is
-  /// worse than the residual race — and a view can legitimately outlive its
-  /// owner's expectations.
-  final int maxFrames;
-
-  bool _started = false;
-  bool _done = false;
-  bool _detached = false;
-  int _frames = 0;
-
-  /// Whether [destroy] has run.
-  bool get isDone => _done;
-
-  void start() {
-    if (_started) return;
-    _started = true;
-    hide?.call();
-    _scheduleFrame();
-  }
-
-  void _scheduleFrame() {
-    final binding = WidgetsBinding.instance;
-    binding.addPostFrameCallback(_onFrame);
-    // addPostFrameCallback does not request a frame of its own, and a shell
-    // with nothing animating produces none — the callback would never run.
-    binding.scheduleFrame();
-  }
-
-  void _onFrame(Duration _) {
-    if (_done) return;
-    _frames++;
-    if (viewAttached()) {
-      if (_frames >= maxFrames) {
-        debugPrint('WindowTeardown: view still attached after $_frames frames; '
-            'destroying anyway');
-        _finish();
-        return;
-      }
-      _scheduleFrame();
-      return;
-    }
-    // Detach is observed on the platform thread; the raster thread may still be
-    // presenting the last frame that carried this view. One more frame is the
-    // only wait Dart can express for that.
-    if (_detached) {
-      _finish();
-      return;
-    }
-    _detached = true;
-    _scheduleFrame();
-  }
-
-  void _finish() {
-    _done = true;
-    destroy();
-  }
-}
-
 /// Runs [callback] after the next frame, and asks for that frame.
 ///
 /// `addPostFrameCallback` alone does not request a frame, and a shell with
@@ -777,52 +536,6 @@ void afterNextFrame(VoidCallback callback) {
   final binding = WidgetsBinding.instance;
   binding.addPostFrameCallback((_) => callback());
   binding.scheduleFrame();
-}
-
-/// Whether the framework still holds a render tree for [view].
-///
-/// The framework's own view of it: the engine only drops the view when the
-/// window is destroyed, which is the thing being waited for, so
-/// `platformDispatcher.views` would never answer no.
-bool viewIsAttached(FlutterView view) => WidgetsBinding.instance.renderViews
-    .any((RenderView rv) => identical(rv.flutterView, view));
-
-/// Starts a [WindowTeardown] for [controller]'s window.
-///
-/// [hide] unmaps the surface up front so the close is visually immediate; pass
-/// false where an unmap would show something that must stay covered (the lock
-/// screen, whose surfaces hide the desktop).
-void destroyWindowWhenDetached(
-  BaseWindowController controller, {
-  bool hide = true,
-}) {
-  if (controller.isDestroyed) return;
-  final FlutterView view = controller.rootView;
-  WindowTeardown(
-    viewAttached: () => viewIsAttached(view),
-    // Both native halves go through the GLib main loop rather than running
-    // where they are asked for: this Dart may be running *inside* GTK's draw
-    // handler for this very window — the embedder's wait for a frame of a new
-    // size runs engine tasks, and so Dart, for up to 100ms, which is enough
-    // frames for the whole teardown — and GTK goes on using the window's
-    // GdkWindow and renderer after that wait returns. Destroying it there was a
-    // SIGSEGV in `gdk_window_get_width` (or a hang on the freed frame mutex).
-    // See [runOnGlibIdle].
-    hide: hide ? () => runOnGlibIdle(() => _hideWindowOf(controller)) : null,
-    // destroy() is idempotent in both controller implementations, so a
-    // compositor-initiated destroy arriving mid-wait costs nothing.
-    destroy: () => runOnGlibIdle(() {
-      if (!controller.isDestroyed) controller.destroy();
-    }),
-  ).start();
-}
-
-void _hideWindowOf(BaseWindowController controller) {
-  // windowHandle throws once the controller is destroyed, and hiding a freed
-  // GtkWidget is the same class of bug this file exists to close.
-  if (controller.isDestroyed) return;
-  final native = controller as BaseWindowControllerLinux;
-  _gtkWidgetHide(native.windowHandle.cast());
 }
 
 /// [child] under a [PopupAttachScope], or [child] itself when [edge] is null.

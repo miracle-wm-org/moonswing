@@ -6,8 +6,16 @@
 // (NetworkManager, BlueZ, PulseAudio, …) the pages talk to directly. The shell
 // need not be running.
 
-import 'dart:async';
+// The window is the windowing API's, which is still `@internal`.
+// ignore_for_file: implementation_imports
+// ignore_for_file: invalid_use_of_internal_member
 
+import 'dart:async';
+import 'dart:ui' show AppExitType;
+
+import 'package:flutter/services.dart';
+import 'package:flutter/src/foundation/_features.dart' show isWindowingEnabled;
+import 'package:flutter/src/widgets/_window.dart';
 import 'package:flutter/widgets.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:moonswing_accounts/github_account_store.dart';
@@ -86,16 +94,44 @@ Future<void> main(List<String> arguments) async {
     ..bind(store)
     ..watchNotMiracle(notMiracle);
 
-  runApp(
-    MoonsettingsApp(
-      notMiracle: notMiracle,
-      route: routeFromArguments(arguments),
-    ),
+  final app = MoonsettingsApp(
+    notMiracle: notMiracle,
+    route: routeFromArguments(arguments),
   );
+  if (isWindowingEnabled) {
+    // A window of the windowing API's rather than the runner's, because only
+    // such a window can have popups of its own: the colour picker hangs off
+    // its swatch as a popup window (`WindowPopup`), which may reach past this
+    // window's edge. The runner's window is never drawn into, so never shown.
+    runWidget(
+      Window(
+        controller: WindowController(
+          size: const Size(1180, 780),
+          title: 'Moonsettings',
+          delegate: _MainWindowDelegate(),
+        ),
+        child: app,
+      ),
+    );
+  } else {
+    // A build without `--enable-windowing`: the runner's window, and the
+    // picker floats inside it.
+    runApp(app);
+  }
 
   // The installed applications, for Default Apps and the dock's pins: a walk
   // of every desktop entry, so after the first frame, as the shell does it.
   WidgetsBinding.instance.addPostFrameCallback(
     (_) => unawaited(AppIndex.instance.start()),
   );
+}
+
+/// Closing the window is quitting the app. The runner's own window keeps the
+/// GTK application alive, so it would not end on its own.
+class _MainWindowDelegate with WindowControllerDelegate {
+  @override
+  void onWindowDestroyed() {
+    super.onWindowDestroyed();
+    unawaited(ServicesBinding.instance.exitApplication(AppExitType.required));
+  }
 }

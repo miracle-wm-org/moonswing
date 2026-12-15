@@ -92,9 +92,6 @@ void main() {
       'popup_border_texture',
       'popup_image',
       'popup_roots',
-      'window_decor',
-      'window_decor_reach',
-      'window_decor_growth',
       'wallpaper',
     };
     for (final entry in kBuiltInThemes.entries) {
@@ -299,29 +296,20 @@ void main() {
     expect(winter.foliageBloom.b, greaterThan(winter.foliageBloom.r));
   });
 
-  test('winter draws its own icons, and frosts the windows', () {
+  test('winter draws its own icons', () {
     final winter = _shipped('winter');
     expect(winter.iconPack, IconPack.winter);
     expect(winter.iconPack.isDrawn, isTrue);
-    expect(winter.windowDecor, WindowDecor.ice);
-    expect(winter.decoratesWindows, isTrue);
-    expect(winter.windowDecorReach, inInclusiveRange(24, 96));
-    // Long enough that ice is something a window left alone earns.
-    expect(winter.windowDecorGrowth, greaterThanOrEqualTo(20));
     // Its menus float, and are read.
     expect(winter.popupGap, greaterThan(0));
     expect(_contrast(winter.popupForeground, winter.popupBackground),
         greaterThan(7.0));
   });
 
-  test('only winter draws on the windows', () {
+  test('only winter draws its icons', () {
     for (final slug in kBuiltInThemes.keys) {
-      final theme = _shipped(slug);
-      expect(theme.decoratesWindows, slug == 'winter', reason: slug);
-      if (slug != 'winter') {
-        expect(theme.windowDecor, WindowDecor.none, reason: slug);
-        expect(theme.iconPack.isDrawn, isFalse, reason: slug);
-      }
+      if (slug == 'winter') continue;
+      expect(_shipped(slug).iconPack.isDrawn, isFalse, reason: slug);
     }
   });
 

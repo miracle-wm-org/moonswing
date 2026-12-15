@@ -926,7 +926,7 @@ Eight themes ship with the shell:
 | `glassy`    | Cool translucent islands floating over the wallpaper. The default.          |
 | `forest`    | A band of green leaves and ferns on mossy capstones, overgrown with ivy; menus grow out of it like bark-rimmed trunks. |
 | `autumn`    | Forest in October: a bar of fallen leaves, turning leaves in the top corners, pumpkins along a bottom bar. |
-| `winter`    | A bar you can see through with snow lying on it, Christmas icons, and ice that grows over windows left still. |
+| `winter`    | A bar you can see through with snow lying on it, and Christmas icons. |
 | `dracula`   | The [Dracula](https://draculatheme.com) palette.                            |
 | `midnight`  | Indigo, one type size up, with cards that glow instead of casting a shadow. |
 | `carbon`    | Flat, square graphite; bar menus grow out of the bar on a flared join.      |
@@ -1222,27 +1222,6 @@ These keys say what a surface is made of and what grows or lies on it. All are o
 - The overhang does not take clicks and windows still tile up to the bar. If the shell cannot set an input region, nothing hangs.
 - **Pictures:** a path is absolute, starts with `~/`, or is relative to the themes directory. Until it loads (or if it fails) the material is drawn; Settings › Shell › Theme shows why and offers **Retry**.
 - **Roots** (`popup_roots`) are drawn in `popup_border_texture` and grow as the popup opens. Pair them with `popup_animation = "sprout"`.
-
-### Windows
-
-A theme can draw on other programs' windows. Off by default. **Miracle WM only** — on any other compositor nothing is drawn.
-
-```toml
-window_decor        = "ice"
-window_decor_reach  = 56.0
-window_decor_growth = 45.0
-```
-
-| Key                   | Type   | Default     | Description |
-| --------------------- | ------ | ----------- | ----------- |
-| `window_decor`        | enum   | `none`      | `none`, or `ice` |
-| `window_decor_color`  | colour | `#CCDDF1FF` | Its colour; alpha is how solid it is |
-| `window_decor_reach`  | float  | `56.0`      | How far in from a window's corners it grows, 0–160 px; `0` is none |
-| `window_decor_growth` | float  | `45.0`      | Seconds a window sits still before it is fully grown, 1–600 |
-
-- **Ice** grows in from a window's frame, thickest in the corners, while the window stays where it is. Move or resize the window and it shatters; it starts again once the window is still.
-- It is drawn over the windows and takes no clicks. Fullscreen windows get none. If the shell cannot make a click-through surface, nothing is drawn.
-- A floating window is checked a few times a second while it is on screen, because the compositor does not report one being dragged. Tiled windows cost nothing at rest.
 
 ### Overlays
 
