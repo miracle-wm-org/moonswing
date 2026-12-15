@@ -405,9 +405,7 @@ void spanFullOutput(LayershellWindowController controller) {
 /// A `set_size` of 0 along the stretched axis is what drops that recorded
 /// length and makes Mir configure on the next commit, from the window's size
 /// less the new margins; gtk-layer-shell sends one only when its cached request
-/// changes, so the bar lets go of one end's anchor and takes it again —
-/// `set_size(length)` then `set_size(0)`, both before the commit, which is the
-/// only one the compositor acts on.
+/// changes, so the bar re-sends its size ([settlePanelSize]).
 void setPanelMargin(
   LayershellWindowController controller, {
   required String anchor,
@@ -416,19 +414,47 @@ void setPanelMargin(
   for (final edge in anchorEdgesForPosition(anchor)) {
     controller.setMargin(edge, margin.of(edge.name));
   }
+  settlePanelSize(controller, anchor: anchor);
+}
+
+/// Sends the compositor a bar's size again, as GTK has it now, and commits it
+/// at once.
+///
+/// gtk-layer-shell sends `set_size` only when the size it would ask for differs
+/// from the last one it sent, so a size the compositor has *lost* is never sent
+/// again. Mir loses one two ways. It records the length the client last acked
+/// as though the client had asked for it — the margin case above. And when the
+/// client acks the last configure it has in flight, Mir takes that configure's
+/// size as the client's, over a `set_size` the client has sent but not yet
+/// committed (`LayerSurfaceV1::ack_configure`). A configure answering one
+/// change (a margin's) that crosses the `set_size` of the next (the reach's)
+/// on the wire is acked in that gap, and Mir goes on placing the surface at
+/// the old depth while GTK draws the new one: the extra depth of a bottom bar
+/// hangs off the bottom of the screen, taking the bar with it, and nothing
+/// would ever send the size again.
+///
+/// So the bar lets go of one end's anchor and takes it again —
+/// `set_size(length)` then `set_size(0)`, gtk-layer-shell sending the size it
+/// has allocated both times — and commits in the same synchronous stretch, so
+/// no ack can come between the size and the commit that applies it. Harmless
+/// when nothing was lost: the same size again, and a configure that moves
+/// nothing.
+void settlePanelSize(
+  LayershellWindowController controller, {
+  required String anchor,
+}) {
+  if (controller.isDestroyed) return;
   final end = panelStretchEdge(anchor);
   controller
     ..setAnchor(end, false)
-    ..setAnchor(end, true);
-  // Once the surface is mapped a margin change only queues a resize, so a live
-  // theme edit would otherwise sit unsent until something else forced a frame.
-  controller.tryForceCommit();
+    ..setAnchor(end, true)
+    ..tryForceCommit();
 }
 
 /// One of the two edges a bar anchored to [anchor] is stretched between: the
 /// screen's left edge for a top or bottom bar, its top edge for a side one.
 ///
-/// Which end does not matter — [setPanelMargin] releases and retakes it within
+/// Which end does not matter — [settlePanelSize] releases and retakes it within
 /// one commit, only to make gtk-layer-shell send a fresh `set_size`.
 LayerShellEdge panelStretchEdge(String anchor) =>
     isVerticalAnchor(anchor) ? LayerShellEdge.top : LayerShellEdge.left;
@@ -445,6 +471,17 @@ LayerShellEdge panelStretchEdge(String anchor) =>
 ///
 /// A docked panel's window goes through here too, for its shadow: a column
 /// against the left or right edge is a vertical bar to this arithmetic.
+///
+/// **This only asks; GTK's next frame sends it.** Nothing here commits: the
+/// size request and resize are queued for GTK's layout, where gtk-layer-shell
+/// sends the `set_size`, and the paint that follows commits it together with
+/// the input region and a frame drawn at that size — one commit, so the
+/// compositor places the surface at the depth of what it shows. A commit
+/// forced from here would send the input region on its own, and could land
+/// inside a GTK frame: a shrink is committed from a post-frame callback, which
+/// can be running inside a bar's draw (the embedder's `wait_for_frame`). So it
+/// is safe to call from anywhere, and the caller [settlePanelSize]s once the
+/// view has laid out at the new depth.
 ///
 /// Answers the reach actually applied.
 int setPanelReach(
@@ -484,7 +521,8 @@ int setPanelReach(
   } else {
     window.resize(math.max(1, current.width.round()), depth);
   }
-  controller.tryForceCommit();
+  // A frame even when the depth did not move, for the input region.
+  window.queueDraw();
   return applied;
 }
 

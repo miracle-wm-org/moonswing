@@ -26,6 +26,11 @@ import 'package:moonswing_core/theme/theme_config.dart';
 /// before it drew. Every other change (a colour, a font) reaches [shown] at
 /// once, so a colour-picker drag restyles the bars as live as everything else.
 ///
+/// And either way, once the views have laid out at the depth committed (or
+/// [maxFrames] have passed), [settle] is called: the root re-sends each
+/// surface's size to the compositor, so whatever a configure crossing the
+/// resize on the wire left it believing is put right — see `settlePanelSize`.
+///
 /// The probes and the frame wait are injected so the order is a plain widget
 /// test (`test/panel_reach_test.dart`).
 class PanelReachSequencer {
@@ -34,12 +39,14 @@ class PanelReachSequencer {
     required this.target,
     required this.commit,
     required this.reached,
+    void Function()? settle,
     Future<void> Function()? nextFrame,
     int Function(ThemeConfig theme)? reachOf,
     this.maxFrames = 30,
   }) : shown = ValueNotifier(initial),
        _reachOf = reachOf ?? _foliageReach,
        _committed = (reachOf ?? _foliageReach)(initial),
+       settle = settle ?? _nothing,
        _nextFrame = nextFrame ?? _scheduleFrame;
 
   static int _foliageReach(ThemeConfig theme) => theme.panelReach;
@@ -59,12 +66,18 @@ class PanelReachSequencer {
   /// Commits a reach to every panel surface.
   ///
   /// A shrink calls this from a post-frame callback, which can be running
-  /// inside a bar's GTK draw (the embedder's `wait_for_frame`), so the root
-  /// sends the native resize from the main loop rather than from here.
+  /// inside a bar's GTK draw (the embedder's `wait_for_frame`), so it may only
+  /// *ask* for the new size — `setPanelReach` queues it, and GTK's next frame
+  /// sends it — never commit anything itself.
   final void Function(int reach) commit;
 
   /// Whether every panel's view has laid out at the depth last committed.
   final bool Function() reached;
+
+  /// Called once a committed reach has been laid out, or given up on.
+  final void Function() settle;
+
+  static void _nothing() {}
 
   /// Frames to wait for the compositor to resize the surfaces before
   /// restyling anyway. A compositor that never configures the new size would
@@ -105,13 +118,9 @@ class PanelReachSequencer {
         if (wanted > _committed) {
           _committed = wanted;
           commit(_committed);
-          for (var frames = 0; frames < maxFrames; frames++) {
-            await _nextFrame();
-            if (_disposed) return;
-            // Checked after the frame, so the frame the probe saw at the new
-            // depth was laid out under the old theme; the restyle is the next.
-            if (reached()) break;
-          }
+          // Checked after each frame, so the frame the probe saw at the new
+          // depth was laid out under the old theme; the restyle is the next.
+          if (!await _awaitReached()) return;
           // Round again for the restyle, against whatever the store holds now.
           _dirty = true;
           continue;
@@ -128,12 +137,25 @@ class PanelReachSequencer {
           if (reach < _committed) {
             _committed = reach;
             commit(_committed);
+            if (!await _awaitReached()) return;
           }
         }
       } while (_dirty && !_disposed);
     } finally {
       _running = false;
     }
+  }
+
+  /// Waits, a frame at a time, for the views to lay out at the depth just
+  /// committed — at most [maxFrames] — then [settle]s. False once disposed.
+  Future<bool> _awaitReached() async {
+    for (var frames = 0; frames < maxFrames; frames++) {
+      await _nextFrame();
+      if (_disposed) return false;
+      if (reached()) break;
+    }
+    settle();
+    return true;
   }
 
   void dispose() {

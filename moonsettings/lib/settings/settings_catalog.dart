@@ -28,7 +28,6 @@ enum ThemeGroup {
   bar('Bar'),
   popup('Popups'),
   overlay('Overlays'),
-  windows('Windows'),
   controls('Controls'),
   notifications('Notifications');
 
@@ -688,39 +687,6 @@ abstract final class SettingsCatalog {
     tags: const ['menu', 'roots', 'trunk', 'tree', 'attach'],
   );
 
-  static final windowDecor = shellField(
-    'theme.window_decor',
-    'Window decoration',
-    section: 'Theme',
-    description:
-        'What the theme draws on other programs’ windows. Ice grows in from '
-        'a window’s frame while it sits still and shatters when it moves. '
-        'Miracle WM only.',
-    tags: const [
-      'windows', 'ice', 'frost', 'winter', 'overlay', 'decoration', 'miracle',
-    ],
-  );
-
-  static final windowDecorReach = shellField(
-    'theme.window_decor_reach',
-    'Window decoration reach',
-    section: 'Theme',
-    description:
-        'How far in from a window’s corners the decoration grows, in pixels. '
-        'Zero draws none.',
-    tags: const ['windows', 'ice', 'frost', 'size', 'reach'],
-  );
-
-  static final windowDecorGrowth = shellField(
-    'theme.window_decor_growth',
-    'Window decoration growth',
-    section: 'Theme',
-    description:
-        'How many seconds a window sits still before its decoration is fully '
-        'grown.',
-    tags: const ['windows', 'ice', 'frost', 'time', 'seconds', 'speed'],
-  );
-
   /// The palette. The Theme page draws each [ThemeGroup]'s colours in this
   /// order, after the rest of that group's rows.
   static final List<ThemeColorSetting> themeColors = [
@@ -908,16 +874,6 @@ abstract final class SettingsCatalog {
         'scrim',
         'Overlay scrim',
         'The wash over the desktop behind a full-screen overlay.',
-      ),
-    ),
-    ThemeColorSetting(
-      'window_decor_color',
-      ThemeGroup.windows,
-      _color(
-        'window_decor_color',
-        'Window decoration',
-        'The colour of what is drawn on the windows. Its alpha is how solid '
-            'the ice is.',
       ),
     ),
     ThemeColorSetting(
@@ -3402,9 +3358,6 @@ abstract final class SettingsCatalog {
     popupBorderTexture,
     popupImage,
     popupRoots,
-    windowDecor,
-    windowDecorReach,
-    windowDecorGrowth,
     for (final colour in themeColors) colour.field,
     ...moduleFields,
     panelHeight,
