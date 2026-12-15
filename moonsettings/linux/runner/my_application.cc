@@ -35,8 +35,11 @@ static void my_application_activate(GApplication* application) {
 
   gtk_window_set_title(window, "Moonsettings");
   // The installed icon (org.moonswing.Moonsettings in hicolor), for a window
-  // list or a dock that asks the window rather than the desktop entry.
-  gtk_window_set_icon_name(window, "org.moonswing.Moonsettings");
+  // list or a dock that asks the window rather than the desktop entry. The
+  // default for every window, not this one's: with windowing on, `main()`
+  // shows a window of its own and this one is never drawn into, so never
+  // shown — it is what a build without windowing draws in.
+  gtk_window_set_default_icon_name("org.moonswing.Moonsettings");
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
