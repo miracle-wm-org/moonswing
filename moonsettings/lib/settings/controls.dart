@@ -26,6 +26,7 @@ import 'package:moonswing_core/search_list.dart';
 import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing_core/theme/font_face_warmer.dart';
 import 'package:moonswing_core/theme/tokens.dart';
+import 'package:moonswing_core/window_popup.dart';
 import 'package:moonswing_host/moonswing_host.dart'
     show
         MoonswingPageColumn,
@@ -3454,8 +3455,14 @@ String formatHexColor(Color c) {
 }
 
 /// A color swatch + hex text field. The hex is typed straight into the row;
-/// clicking the swatch opens a visual color picker ([SettingsColorPicker])
-/// floated over the settings window.
+/// clicking the swatch opens a visual color picker ([SettingsColorPicker]).
+///
+/// The picker is a popup window of its own ([WindowPopup]) — an xdg_popup the
+/// compositor hangs off the swatch — so it is never cut off by the settings
+/// window's edge, and a swatch near the bottom of the window opens it above
+/// rather than half out of sight. Only a field drawn in a window the windowing
+/// API made can have one; anywhere else (a widget test, a host started with
+/// `runApp`) the picker floats in the root [Overlay] as it used to.
 ///
 /// The two are peers rather than a control and its escape hatch. Somebody who
 /// knows the value wants — `#1E1E2E` out of a palette they are matching, a
@@ -3489,9 +3496,20 @@ class ColorFieldState extends State<SettingsColorField> {
   late final TextEditingController _controller;
   final _focusNode = FocusNode();
   final _link = LayerLink();
-  // The picker floats in the root overlay (not a nearby OverlayPortal target)
-  // so a nested Navigator's clipped Overlay can't cut it off. See _open().
+
+  /// The swatch, which the native popup is anchored to and which a press on
+  /// leaves to [_toggle] rather than dismissing.
+  final _swatchKey = GlobalKey();
+
+  /// The picker as a window of its own, while one is open. See [_open].
+  WindowPopup? _popup;
+
+  /// The picker in the root overlay, while one is open where no popup window
+  /// can be — the root overlay, not a nearby OverlayPortal target, so a nested
+  /// Navigator's clipped Overlay can't cut it off. See [_open].
   OverlayEntry? _pickerEntry;
+
+  bool get _pickerOpen => _popup != null || _pickerEntry != null;
 
   /// The last hex this field reported, or was seeded with.
   ///
@@ -3515,7 +3533,8 @@ class ColorFieldState extends State<SettingsColorField> {
       // A field being typed into and a picker floating over the same value are
       // two editors for one colour, and the picker snapshots its HSV at open, so
       // it is the one that goes. Reached by tabbing in: a *click* on the field
-      // lands on the picker's own dismiss barrier first.
+      // has already closed it, as a press outside the popup window or on the
+      // overlay picker's own dismiss barrier.
       _close();
     } else {
       _settle();
@@ -3573,13 +3592,14 @@ class ColorFieldState extends State<SettingsColorField> {
     if (widget.initial != oldWidget.initial && !same) {
       _controller.text = widget.initial;
       _committed = widget.initial;
-      _close();
+      // A build follows, which drops the popup's view.
+      _close(rebuild: false);
     }
   }
 
   @override
   void dispose() {
-    _close();
+    _close(rebuild: false);
     _focusNode.removeListener(_onFocusChanged);
     _controller.dispose();
     _focusNode.dispose();
@@ -3587,7 +3607,7 @@ class ColorFieldState extends State<SettingsColorField> {
   }
 
   void _toggle() {
-    if (_pickerEntry != null) {
+    if (_pickerOpen) {
       _close();
     } else {
       _open();
@@ -3603,25 +3623,77 @@ class ColorFieldState extends State<SettingsColorField> {
   ScrollPosition? _hostScroll;
 
   void _onHostScroll() {
-    if (_pickerEntry != null) _close();
+    if (_pickerOpen) _close();
+  }
+
+  /// Room around the picker card in its popup window, for the card's shadow,
+  /// which the surface would otherwise clip. Even top and bottom, so a picker
+  /// flipped above the swatch sits as far off it as one below.
+  static const _popupMargin = EdgeInsets.symmetric(horizontal: 18, vertical: 24);
+
+  /// The swatch's rect in its window's coordinates, or null once it is gone.
+  Rect? _swatchRect() {
+    final box = _swatchKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
+  }
+
+  /// A press on the swatch is [_toggle]'s, which closes the picker on its own;
+  /// dismissing it on the way down would have the tap open it straight again.
+  bool _pressOnSwatch(PointerDownEvent event) {
+    if (!mounted || event.viewId != View.of(context).viewId) return false;
+    return _swatchRect()?.contains(event.position) ?? false;
   }
 
   void _open() {
-    if (_pickerEntry != null) return;
-    // Insert into the root overlay so the picker can extend past the settings
-    // content pane (whose nested Navigator Overlay would otherwise clip it).
-    final entry = OverlayEntry(builder: (context) => _buildPicker());
-    _pickerEntry = entry;
-    Overlay.of(context, rootOverlay: true).insert(entry);
+    if (_pickerOpen) return;
+    final anchor = _swatchRect();
+    final popup = anchor == null
+        ? null
+        : WindowPopup.open(
+            context,
+            anchorRect: anchor,
+            // 8px off the swatch, as the overlay's card sits.
+            positioner: dropdownPositioner(gap: 8),
+            margin: _popupMargin,
+            onDismissed: _onPopupDismissed,
+            keepOpenFor: _pressOnSwatch,
+          );
+    if (popup != null) {
+      setState(() => _popup = popup);
+    } else {
+      // No window to hang a popup from. Insert into the root overlay so the
+      // picker can extend past the settings content pane (whose nested
+      // Navigator Overlay would otherwise clip it).
+      final entry = OverlayEntry(builder: (context) => _buildPicker());
+      _pickerEntry = entry;
+      Overlay.of(context, rootOverlay: true).insert(entry);
+    }
     _hostScroll = Scrollable.maybeOf(context)?.position
       ?..isScrollingNotifier.addListener(_onHostScroll);
   }
 
-  void _close() {
+  /// [rebuild] is false where a rebuild is already coming or can no longer
+  /// be asked for — `didUpdateWidget` and `dispose`.
+  void _close({bool rebuild = true}) {
     _hostScroll?.isScrollingNotifier.removeListener(_onHostScroll);
     _hostScroll = null;
     _pickerEntry?.remove();
     _pickerEntry = null;
+    final popup = _popup;
+    if (popup == null) return;
+    _popup = null;
+    popup.close();
+    if (rebuild) setState(() {});
+  }
+
+  /// The popup went away on its own — a press outside it, focus moving to
+  /// another window, the compositor.
+  void _onPopupDismissed() {
+    _hostScroll?.isScrollingNotifier.removeListener(_onHostScroll);
+    _hostScroll = null;
+    _popup = null;
+    if (mounted && context.mounted) setState(() {});
   }
 
   void _apply(Color color) {
@@ -3641,6 +3713,7 @@ class ColorFieldState extends State<SettingsColorField> {
       mainAxisSize: MainAxisSize.min,
       children: [
         CompositedTransformTarget(
+          key: _swatchKey,
           link: _link,
           // The swatch follows the text through the controller rather than a
           // `setState`, for `SettingsTextField`'s hint's reason: a rebuild per
@@ -3699,7 +3772,20 @@ class ColorFieldState extends State<SettingsColorField> {
       ],
     );
 
-    if (!widget.locked) return row;
+    if (!widget.locked) {
+      // Always a ViewAnchor, its view null while the picker is shut, so that
+      // opening one does not change the depth of the row — and remount the
+      // field being typed into.
+      return ViewAnchor(
+        view: _popup?.view(
+          SettingsColorPicker(
+            initial: parseHexColor(_controller.text) ?? const Color(0xFF000000),
+            onChanged: _apply,
+          ),
+        ),
+        child: row,
+      );
+    }
     // A shipped theme is read-only, so the row is a *button* offering to
     // duplicate it: the `IgnorePointer` keeps the field from being typed into,
     // and the region around it answers the click the swatch used to.
