@@ -5,14 +5,10 @@
 // ignore_for_file: implementation_imports
 // ignore_for_file: invalid_use_of_internal_member
 
-import 'dart:ffi' as ffi;
 import 'dart:math' as math;
-import 'dart:ui' show FlutterView;
 
-import 'package:flutter/rendering.dart' show RenderProxyBox, RenderView;
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter/src/widgets/_window.dart' show BaseWindowController;
-import 'package:flutter/src/widgets/_window_linux.dart'
-    show BaseWindowControllerLinux;
 import 'package:flutter/src/widgets/_window_positioner.dart'
     show WindowPositionerAnchor;
 import 'package:flutter/widgets.dart';
@@ -195,156 +191,30 @@ class RenderPopupWholePixelBox extends RenderProxyBox {
   }
 }
 
-/// Unmaps a native window without destroying it, so a close still *looks*
-/// instant while [WindowTeardown] waits out the frames the destroy needs.
+/// Destroys [controller]'s native window from the GLib main loop, without
+/// waiting for Flutter to let go of its view. Calling it again, or for a window
+/// the compositor has already destroyed, does nothing.
 ///
-/// gtk-layer-shell's [GtkWidget] wrapper binds realize/show/destroy but not
-/// hide; this belongs upstream in `layer_shell` on the next pin bump.
-@ffi.Native<ffi.Void Function(ffi.Pointer<ffi.NativeType>)>(
-    symbol: 'gtk_widget_hide')
-external void _gtkWidgetHide(ffi.Pointer<ffi.NativeType> widget);
-
-/// Destroys a native window only once Flutter has let go of its view, and one
-/// frame after that.
+/// The view may still be mounted, and the raster thread may still be presenting
+/// a frame to it, and neither matters: the embedder keeps a view's renderer, its
+/// task runner and its frame mutex until the view is *finalized* (flutter#198302,
+/// flutter#198307), and the raster thread holds a strong reference on the view
+/// while it presents. A frame the framework still renders for a view the
+/// destroy removed is dropped by the engine. Before those changes the destroy
+/// cascade freed the renderer under the raster thread, which was a SIGSEGV or a
+/// glib `abort()` on its held mutex, and every teardown here waited for the view
+/// to detach and one frame more.
 ///
-/// `gtk_widget_destroy` on a window whose Flutter view is still live aborts the
-/// process. The GTK destroy cascade disposes the embedder's per-view renderer,
-/// whose `frame_mutex` the *raster* thread holds while it composites, and
-/// `g_mutex_clear` on a held mutex is a glib `abort()`. The same abort answers a
-/// *second* destroy, because `gtk_widget_destroy` goes through
-/// `g_object_run_dispose`, which re-runs dispose on an already-disposed widget.
-///
-/// Upstream defends against neither: `PopupWindowControllerLinux.destroy` calls
-/// `gtk_widget_destroy` *before* it unregisters the view. A single
-/// `addPostFrameCallback` hop is not enough either — it assumes the rebuild that
-/// drops the view happened in the frame it landed after. Under the dock, whose
-/// tooltips open and close a surface per hover, that assumption fails.
-///
-/// The probe and callbacks are injected so the loop is a plain widget test
-/// (`test/popup_teardown_test.dart`).
-class WindowTeardown {
-  WindowTeardown({
-    required this.viewAttached,
-    required this.destroy,
-    this.hide,
-    this.maxFrames = 8,
-  });
-
-  /// Whether Flutter is still rendering into the window's view.
-  final bool Function() viewAttached;
-
-  /// Tears the native window down. Called exactly once.
-  final VoidCallback destroy;
-
-  /// Unmaps the surface immediately, if it can be. Called at most once, before
-  /// any frame is waited on.
-  final VoidCallback? hide;
-
-  /// Frames to wait before destroying anyway.
-  ///
-  /// A window nobody ever detaches would otherwise leak on every close, which is
-  /// worse than the residual race — and a view can legitimately outlive its
-  /// owner's expectations.
-  final int maxFrames;
-
-  bool _started = false;
-  bool _done = false;
-  bool _detached = false;
-  int _frames = 0;
-
-  /// Whether [destroy] has run.
-  bool get isDone => _done;
-
-  void start() {
-    if (_started) return;
-    _started = true;
-    hide?.call();
-    _scheduleFrame();
-  }
-
-  void _scheduleFrame() {
-    final binding = WidgetsBinding.instance;
-    binding.addPostFrameCallback(_onFrame);
-    // addPostFrameCallback does not request a frame of its own, and a shell
-    // with nothing animating produces none — the callback would never run.
-    binding.scheduleFrame();
-  }
-
-  void _onFrame(Duration _) {
-    if (_done) return;
-    _frames++;
-    if (viewAttached()) {
-      if (_frames >= maxFrames) {
-        debugPrint('WindowTeardown: view still attached after $_frames frames; '
-            'destroying anyway');
-        _finish();
-        return;
-      }
-      _scheduleFrame();
-      return;
-    }
-    // Detach is observed on the platform thread; the raster thread may still be
-    // presenting the last frame that carried this view. One more frame is the
-    // only wait Dart can express for that.
-    if (_detached) {
-      _finish();
-      return;
-    }
-    _detached = true;
-    _scheduleFrame();
-  }
-
-  void _finish() {
-    _done = true;
-    destroy();
-  }
-}
-
-/// Whether the framework still holds a render tree for [view].
-///
-/// The framework's own view of it: the engine only drops the view when the
-/// window is destroyed, which is the thing being waited for, so
-/// `platformDispatcher.views` would never answer no.
-bool viewIsAttached(FlutterView view) => WidgetsBinding.instance.renderViews
-    .any((RenderView rv) => identical(rv.flutterView, view));
-
-/// Starts a [WindowTeardown] for [controller]'s window.
-///
-/// [hide] unmaps the surface up front so the close is visually immediate; pass
-/// false where an unmap would show something that must stay covered (the lock
-/// screen, whose surfaces hide the desktop).
-void destroyWindowWhenDetached(
-  BaseWindowController controller, {
-  bool hide = true,
-}) {
+/// The destroy still goes through [runOnGlibIdle] rather than running where it
+/// is asked for: this Dart may be running *inside* GTK's handling of this very
+/// window — the embedder's wait for a frame of a new size runs engine tasks,
+/// and so Dart, for up to 100ms — and GTK goes on using the window after that
+/// wait returns. Destroying it there is a SIGSEGV in GTK.
+void destroyWindowOnIdle(BaseWindowController controller) {
   if (controller.isDestroyed) return;
-  final FlutterView view = controller.rootView;
-  WindowTeardown(
-    viewAttached: () => viewIsAttached(view),
-    // Both native halves go through the GLib main loop rather than running
-    // where they are asked for: this Dart may be running *inside* GTK's draw
-    // handler for this very window — the embedder's wait for a frame of a new
-    // size runs engine tasks, and so Dart, for up to 100ms, which is enough
-    // frames for the whole teardown — and GTK goes on using the window's
-    // GdkWindow and renderer after that wait returns. Destroying it there was a
-    // SIGSEGV in `gdk_window_get_width` (or a hang on the freed frame mutex).
-    // See [runOnGlibIdle].
-    hide: hide ? () => runOnGlibIdle(() => _hideWindowOf(controller)) : null,
-    // destroy() is idempotent in both controller implementations, so a
-    // compositor-initiated destroy arriving mid-wait costs nothing.
-    destroy: () => runOnGlibIdle(() {
-      if (!controller.isDestroyed) controller.destroy();
-    }),
-  ).start();
+  runOnGlibIdle(() {
+    // destroy() is idempotent in both controller implementations; this check
+    // only skips the call.
+    if (!controller.isDestroyed) controller.destroy();
+  });
 }
-
-void _hideWindowOf(BaseWindowController controller) {
-  // windowHandle throws once the controller is destroyed, and hiding a freed
-  // GtkWidget is the same class of bug this file exists to close.
-  if (controller.isDestroyed || controller is! BaseWindowControllerLinux) {
-    return;
-  }
-  final native = controller as BaseWindowControllerLinux;
-  _gtkWidgetHide(native.windowHandle.cast());
-}
-

@@ -203,14 +203,14 @@ class WindowPopup {
     );
   }
 
-  /// Closes the popup. The owner drops [view] from its tree in the same turn;
-  /// the window is unmapped at once and destroyed once Flutter has let go of
-  /// it ([destroyWindowWhenDetached]). Calling it again does nothing.
+  /// Closes the popup. The owner drops [view] from its tree in the same turn,
+  /// and the window is destroyed from the GLib main loop
+  /// ([destroyWindowOnIdle]). Calling it again does nothing.
   void close() {
     if (_closed) return;
     _closed = true;
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
-    destroyWindowWhenDetached(controller);
+    destroyWindowOnIdle(controller);
   }
 
   void _dismiss() {
