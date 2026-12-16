@@ -122,8 +122,8 @@ class _CaptureSelectorOverlayState extends State<CaptureSelectorOverlay> {
   /// after this surface has had one more chance to stop painting, and before the
   /// shutter.
   ///
-  /// The [SchedulerBinding.scheduleFrame] is load-bearing and is
-  /// `WindowTeardown`'s rule again: `addPostFrameCallback` *requests* no frame,
+  /// The [SchedulerBinding.scheduleFrame] is load-bearing:
+  /// `addPostFrameCallback` *requests* no frame,
   /// and nothing here animates, so with nothing else drawing the callback would
   /// never run and the surfaces would stay up for ever.
   void _onClosing() {

@@ -3,8 +3,8 @@
 // The middle step is the one worth a file. `CaptureSelectionController` is
 // answered the moment the root has *asked* for its selection surfaces to be torn
 // down, and a layer-shell surface is not gone when its controller is destroyed —
-// `WindowTeardown` waits for Flutter to let go of the view, and the compositor
-// then has to recomposite the output without it. Firing the shutter on the same
+// the destroy waits for the GLib main loop, and the compositor then has to
+// recomposite the output without it. Firing the shutter on the same
 // turn photographs the dimmed selection surface, rectangle and banner included.
 //
 // So there is a settle, deliberately a fixed wait: nothing in the stack reports

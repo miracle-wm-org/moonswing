@@ -528,7 +528,7 @@ extension on State {
 /// Runs [callback] after the next frame, and asks for that frame.
 ///
 /// `addPostFrameCallback` alone does not request a frame, and a shell with
-/// nothing animating produces none — [WindowTeardown]'s rule. A right-click
+/// nothing animating produces none. A right-click
 /// changes no state of its own, so a menu opened through a bare post-frame hop
 /// waited for whatever painted next: the hover exit, which is why a workspace's
 /// or a dock icon's menu appeared only once the pointer left it.
@@ -633,10 +633,9 @@ class _ClosingPopup {
     _fallback = null;
     returnSurfaceKeyboard(keyboardLender);
     registry?.unregister(entry);
-    // The unregister above only drops the view on the *next* frame's rebuild,
-    // and destroying the window before that aborts the process — see
-    // [WindowTeardown], which waits for the detach rather than assuming it.
-    destroyWindowWhenDetached(controller);
+    // The unregister above only drops the view on the next frame's rebuild,
+    // which the destroy need not wait for — see [destroyWindowOnIdle].
+    destroyWindowOnIdle(controller);
     // The host decides whether [onClosed] is still owed — see
     // [PopupHost._dropOutgoing].
     onFinished(this);
@@ -1235,10 +1234,9 @@ mixin LayerShellHost<T extends StatefulWidget> on State<T> {
     _lsRegistry = null;
     final ctrl = _lsController;
     _lsController = null;
-    // Never synchronously: the view is still mounted in this very turn, so
-    // destroying here is the abort [WindowTeardown] documents, with none of the
-    // frame of grace the popup path at least had.
-    if (ctrl != null) destroyWindowWhenDetached(ctrl);
+    // Never synchronously: this may be running inside GTK's handling of the
+    // window — see [destroyWindowOnIdle].
+    if (ctrl != null) destroyWindowOnIdle(ctrl);
     if (_canRebuild) setState(() {});
   }
 }

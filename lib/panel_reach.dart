@@ -172,7 +172,7 @@ class PanelReachSequencer {
 /// Requests a frame and completes once it has been laid out and painted.
 ///
 /// `addPostFrameCallback` does not request a frame of its own, and a shell with
-/// nothing animating produces none — `WindowTeardown`'s rule.
+/// nothing animating produces none.
 Future<void> _scheduleFrame() {
   final done = Completer<void>();
   final binding = WidgetsBinding.instance;

@@ -77,11 +77,10 @@ FlutterView _pickerView(WidgetTester tester) => tester.viewOf(_picker);
 bool _hasView(WidgetTester tester, int viewId) =>
     tester.platformDispatcher.views.any((v) => v.viewId == viewId);
 
-/// Lets [WindowTeardown] see the view go and destroy the window after it.
+/// Lets the closed popup's window go: its view is dropped by the next frame's
+/// rebuild, and with no GLib main loop under the test the destroy is at once.
 Future<void> _settleTeardown(WidgetTester tester) async {
-  for (var i = 0; i < 4; i++) {
-    await tester.pump();
-  }
+  await tester.pump();
 }
 
 void main() {

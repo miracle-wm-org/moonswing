@@ -20,7 +20,8 @@ class SessionLockHost {
 
   /// Called whenever [windows] changed, so the owner rebuilds its tree.
   /// The rebuild is what detaches a dying window's view; the native side is
-  /// destroyed one frame later (see [_destroyAfterFrame]).
+  /// destroyed after that frame, once the unlock has been sent (see
+  /// [_teardown]).
   final VoidCallback onChanged;
 
   SessionLock? _lock;
@@ -145,8 +146,7 @@ class SessionLockHost {
     LockController.instance.clear();
 
     // Detach the views this frame, then tear down the native side once that frame
-    // has rendered — destroying a window Flutter is still rendering into would use
-    // a freed FlView.
+    // has rendered.
     //
     // The lock is released *before* the windows are destroyed: the protocol says
     // lock surfaces should be destroyed after the unlock request, and
@@ -160,10 +160,7 @@ class SessionLockHost {
         lock.release();
       }
       for (final controller in removed) {
-        // No hide: unmapping a lock surface before it is destroyed shows the
-        // desktop it is there to cover. The wait itself still applies — the
-        // abort [WindowTeardown] documents is not particular to popups.
-        destroyWindowWhenDetached(controller, hide: false);
+        destroyWindowOnIdle(controller);
       }
     });
   }

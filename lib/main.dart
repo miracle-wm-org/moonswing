@@ -1117,7 +1117,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     final removed = _osd.values.toList();
     _osd.clear();
     _refreshWindows();
-    _destroyAfterFrame(removed);
+    _destroyWindows(removed);
   }
 
   /// Builds the floating badge's window for [monitor]: a card pinned to the
@@ -1185,7 +1185,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     final removed = _badges.values.toList();
     _badges.clear();
     _refreshWindows();
-    _destroyAfterFrame(removed);
+    _destroyWindows(removed);
   }
 
   /// The notification panel's window, `[modules.notifications]`'s side and
@@ -1250,7 +1250,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     NotificationPanelController.instance.setOpen(false);
     _undock(removed);
     _refreshWindows();
-    _destroyAfterFrame([removed]);
+    _destroyWindows([removed]);
     // Deliberately no badge back for what is still unread: the user has seen
     // the list, and the bell keeps the count. Only a new arrival — which clears
     // [NotificationStore.badgeHidden] — brings the card back.
@@ -1331,7 +1331,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     final removed = _powerMenu.take();
     if (removed == null) return;
     _refreshWindows();
-    _destroyAfterFrame([removed]);
+    _destroyWindows([removed]);
   }
 
   /// An application asked to share the screen (or the pick was answered).
@@ -1379,7 +1379,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     // A prompt torn down unanswered still owes the portal a reply — a no.
     InputCaptureConsentController.instance.cancel();
     _refreshWindows();
-    _destroyAfterFrame([removed]);
+    _destroyWindows([removed]);
     // A request that arrived while this one was animating out.
     _onInputCaptureConsentChanged();
   }
@@ -1497,7 +1497,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     final answer = _selectionAnswer;
     _selectionAnswer = null;
     _refreshWindows();
-    _destroyAfterFrame(removed);
+    _destroyWindows(removed);
     CaptureSelectionController.instance.complete(answer);
   }
 
@@ -1663,7 +1663,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     PopupCoordinator.instance.close(_switcherHandle);
     _switcherHandle = null;
     _refreshWindows();
-    _destroyAfterFrame(removed);
+    _destroyWindows(removed);
     if (!_switcherReopen) return;
     _switcherReopen = false;
     // The session that arrived mid-exit. Still open unless the user has let go
@@ -1719,7 +1719,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
       );
     }
     _refreshWindows();
-    _destroyAfterFrame([removed]);
+    _destroyWindows([removed]);
     // A request that arrived while this one was animating out.
     _onPolkitAuthChanged();
   }
@@ -1734,7 +1734,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     // down, or the frontend withdrew) still owes the portal a reply.
     ScreencastPickerController.instance.cancel();
     _refreshWindows();
-    _destroyAfterFrame([removed]);
+    _destroyWindows([removed]);
   }
 
   /// Called by [LauncherOverlay] once it is finished with its window — after
@@ -1744,7 +1744,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     final removed = _launcher.take();
     if (removed == null) return;
     _refreshWindows();
-    _destroyAfterFrame([removed]);
+    _destroyWindows([removed]);
   }
 
   /// The emoji picker's shortcut fired. Toggles the way the launcher's does.
@@ -1774,7 +1774,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     final removed = _emojiPicker.take();
     if (removed == null) return;
     _refreshWindows();
-    _destroyAfterFrame([removed]);
+    _destroyWindows([removed]);
   }
 
   /// Puts a picked emoji on the clipboard, and says so when it could not.
@@ -1968,7 +1968,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     ClipboardPanelController.instance.setOpen(false);
     _undock(removed);
     _refreshWindows();
-    _destroyAfterFrame([removed]);
+    _destroyWindows([removed]);
   }
 
   /// "Add application…" / "Add file or folder…" from the desktop's empty-space
@@ -2026,7 +2026,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     if (removed == null) return;
     _appChooserCell = null;
     _refreshWindows();
-    _destroyAfterFrame([removed]);
+    _destroyWindows([removed]);
   }
 
   /// Flips one background surface between `none` and `onDemand` keyboard
@@ -2079,15 +2079,11 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     final removed = _filePicker.take();
     if (removed == null) return;
     _refreshWindows();
-    _destroyAfterFrame([removed]);
+    _destroyWindows([removed]);
   }
 
   /// Reconciles the registry with the windows the root wants open, and rebuilds
   /// so their content follows whatever state changed.
-  ///
-  /// The halves stay in this order and in one call: a caller following it with
-  /// [_destroyAfterFrame] relies on the dropped view having been detached first,
-  /// since destroying a window Flutter still renders into aborts the process.
   void _refreshWindows() {
     if (!mounted) return;
     _syncWindows();
@@ -2140,13 +2136,11 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     // `initialWindows`, so the registry is already holding it.
   }
 
-  /// Destroys native windows only once Flutter has let go of their views —
-  /// destroying while it still renders into one aborts the process (see
-  /// [WindowTeardown]). The overlays have played their fade-out by now, so the
-  /// up-front unmap costs nothing visually.
-  void _destroyAfterFrame(List<LayershellWindowController> controllers) {
+  /// Destroys native windows the root has dropped, from the GLib main loop (see
+  /// [destroyWindowOnIdle]). The overlays have played their fade-out by now.
+  void _destroyWindows(List<LayershellWindowController> controllers) {
     for (final controller in controllers) {
-      destroyWindowWhenDetached(controller);
+      destroyWindowOnIdle(controller);
     }
   }
 
@@ -2269,10 +2263,10 @@ class _MoonswingRootState extends State<MoonswingRoot> {
 
     if (!changed) return;
 
-    // Detach the removed views from the tree first, then destroy their native
-    // windows after that frame has been rendered.
+    // Drop the removed views from the tree; their native windows go from the
+    // GLib main loop.
     _refreshWindows();
-    _destroyAfterFrame(removed);
+    _destroyWindows(removed);
     if (removedLocks.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         // From the main loop, never from inside a GTK draw — see
@@ -2376,9 +2370,9 @@ class _MoonswingRootState extends State<MoonswingRoot> {
         surfaces.panels[key] = _createPanel(surfaces.monitor, live[key]!);
       }
     }
-    // Detach the dropped views first — the hotplug order in [_syncMonitors].
+    // Drop the views as [_syncMonitors] does on a hotplug.
     _refreshWindows();
-    _destroyAfterFrame(removed);
+    _destroyWindows(removed);
     // The bars that stayed may meet a different set now, which under
     // `panel_join` moves their margins.
     _applyPanelMargins();
@@ -3210,9 +3204,8 @@ class _OverlayWindow {
     );
   }
 
-  /// Unregisters and hands back the controller for `_destroyAfterFrame`, or null
-  /// when already closed. The caller detaches the view (setState) before the
-  /// native window dies.
+  /// Unregisters and hands back the controller for `_destroyWindows`, or null
+  /// when already closed.
   LayershellWindowController? take() {
     final removed = controller;
     if (removed == null) return null;
