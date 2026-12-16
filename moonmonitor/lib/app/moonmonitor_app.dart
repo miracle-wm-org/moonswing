@@ -6,15 +6,25 @@ import 'package:moonswing_host/moonswing_host.dart';
 import 'package:moonswing_host/standalone.dart';
 
 import 'package:moonmonitor/monitor/monitor_view.dart';
+import 'package:moonmonitor/storage/storage_store.dart';
 import 'package:moonmonitor/system/system_stats_store.dart';
 
 class MoonmonitorApp extends StatelessWidget {
-  const MoonmonitorApp({super.key, required this.settings, this.store});
+  const MoonmonitorApp({
+    super.key,
+    required this.settings,
+    this.store,
+    this.storage,
+  });
 
   final ValueNotifier<MoonswingSettings> settings;
 
   /// Injected by tests. Null is the process-wide store.
   final SystemStatsStore? store;
+
+  /// The Storage page's store. Injected by tests; null is the process-wide
+  /// one.
+  final StorageStore? storage;
 
   @override
   Widget build(BuildContext context) => MoonswingStandaloneApp(
@@ -24,7 +34,9 @@ class MoonmonitorApp extends StatelessWidget {
     // so the window has an overlay.
     child: Overlay(
       initialEntries: [
-        OverlayEntry(builder: (context) => MoonmonitorHome(store: store)),
+        OverlayEntry(
+          builder: (context) => MoonmonitorHome(store: store, storage: storage),
+        ),
       ],
     ),
   );
@@ -32,9 +44,10 @@ class MoonmonitorApp extends StatelessWidget {
 
 /// The monitor, under the header every Moonswing app's window has.
 class MoonmonitorHome extends StatelessWidget {
-  const MoonmonitorHome({super.key, this.store});
+  const MoonmonitorHome({super.key, this.store, this.storage});
 
   final SystemStatsStore? store;
+  final StorageStore? storage;
 
   @override
   Widget build(BuildContext context) => MoonswingHost.of(context).wrapSurface(
@@ -44,6 +57,7 @@ class MoonmonitorHome extends StatelessWidget {
     MonitorView(
       active: true,
       store: store,
+      storage: storage,
       header: const MoonswingAppHeader(title: 'Moonmonitor'),
     ),
   );

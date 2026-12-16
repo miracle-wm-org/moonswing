@@ -7,9 +7,11 @@ import 'package:moonmonitor/system/models.dart';
 /// Filesystem usage, via `df`.
 ///
 /// Shelling out costs a fork, which is why this runs on its own slow cadence —
-/// disk usage moves on the scale of minutes. Calling `statvfs` through
-/// `dart:ffi` avoids the fork but hardcodes a struct layout that differs across
-/// architecture and libc; a segfault is a steep price for a number this static.
+/// disk usage moves on the scale of minutes. The Storage page does call
+/// `statvfs` through `dart:ffi` instead (`lib/storage/volumes.dart`): it wants
+/// its cards the moment it opens, reads them once rather than on a poll, and
+/// guards the struct layout by ABI. This one stays `df` because the store
+/// that polls it is the shell's too, and its tests feed it `df`'s output.
 class DiskReader {
   DiskReader({
     Future<ProcessResult> Function(String, List<String>)? runner,
