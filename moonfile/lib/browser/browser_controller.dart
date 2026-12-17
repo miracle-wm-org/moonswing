@@ -9,16 +9,20 @@ import 'dart:isolate';
 import 'package:flutter/foundation.dart';
 
 import 'package:moonfile/files/file_clipboard.dart';
+import 'package:moonfile/files/file_drag.dart';
 import 'package:moonfile/files/file_entry.dart';
 import 'package:moonfile/files/file_filter.dart';
 import 'package:moonfile/files/file_jobs.dart';
 import 'package:moonfile/files/file_operations.dart';
+import 'package:moonfile/files/file_search.dart';
 import 'package:moonfile/files/paths.dart';
 import 'package:moonfile/files/places.dart';
 import 'package:moonfile/files/prefs.dart';
 import 'package:moonfile/files/trash.dart';
 
-/// Reads a location — a folder's path, or [kTrashLocation].
+/// Reads a location — a folder's path, or [kTrashLocation]. A search
+/// location is never asked of it: what a search finds arrives in pieces,
+/// from a [FileSearcher].
 typedef LocationLoader = Future<DirectoryListing> Function(String location);
 
 /// The default loader: the read happens on another isolate.
@@ -81,6 +85,9 @@ class FileBrowserController extends ChangeNotifier {
     TrashCan? trash,
     Places? places,
     LocationLoader? loader,
+    FileSearcher? searcher,
+    List<String>? searchRoots,
+    FileDragSource? dragSource,
     FilePickerFilter? filter,
     this.directoriesOnly = false,
     this.allowMultiple = true,
@@ -88,14 +95,19 @@ class FileBrowserController extends ChangeNotifier {
   }) : prefs = prefs ?? MoonfilePrefs.instance,
        jobs = jobs ?? FileJobs.instance,
        clipboard = clipboard ?? FileClipboard.instance,
+       dragSource = dragSource ?? FileDragSource.instance,
        trash = trash ?? TrashCan(),
        _placesReader = places ?? Places(),
        _loader = loader ?? loadLocation,
+       _searcher =
+           searcher ?? (debugReadInline ? searchInline : searchInIsolate),
+       _searchRoots = searchRoots,
        watch = watch && !debugReadInline,
        _filter = filter {
     _location = initialLocation == null
         ? _placesReader.home
         : _clean(initialLocation);
+    _hiddenShown = this.prefs.value.showHidden;
     _pendingSelection = select == null ? null : [select];
     _places = _placesReader.read();
     this.prefs.addListener(_onPrefs);
@@ -113,9 +125,17 @@ class FileBrowserController extends ChangeNotifier {
   final MoonfilePrefs prefs;
   final FileJobs jobs;
   final FileClipboard clipboard;
+
+  /// How a drag out of the window is handed to the session.
+  final FileDragSource dragSource;
   final TrashCan trash;
   final Places _placesReader;
   final LocationLoader _loader;
+  final FileSearcher _searcher;
+
+  /// Where a search everywhere starts; null is the home folder and then
+  /// `/`. A test names a folder of its own.
+  final List<String>? _searchRoots;
 
   /// A chooser for folders: files are not shown.
   final bool directoriesOnly;
@@ -147,6 +167,9 @@ class FileBrowserController extends ChangeNotifier {
     trash: trash,
     places: _placesReader,
     loader: _loader,
+    searcher: _searcher,
+    searchRoots: _searchRoots,
+    dragSource: dragSource,
     filter: filter,
     directoriesOnly: directoriesOnly,
     allowMultiple: allowMultiple,
@@ -163,12 +186,19 @@ class FileBrowserController extends ChangeNotifier {
 
   bool get inTrash => _location == kTrashLocation;
 
+  /// Showing what a search of the whole disk found, rather than a folder.
+  bool get inSearch => isSearchLocation(_location);
+
+  /// Somewhere that is a folder on disk: where a paste, a new folder or a
+  /// save can land.
+  bool get inFolder => !inTrash && !inSearch;
+
   /// Inside a folder that is itself in the trash.
   bool get inTrashedFolder => !inTrash && _trashRoot(_location) != null;
 
   bool get canGoBack => _back.isNotEmpty;
   bool get canGoForward => _forward.isNotEmpty;
-  bool get canGoUp => !inTrash && _location != '/';
+  bool get canGoUp => inFolder && _location != '/';
 
   /// The `files` directories of the trashes last listed, which a folder
   /// inside the trash is told by.
@@ -182,11 +212,14 @@ class FileBrowserController extends ChangeNotifier {
   }
 
   String _clean(String location) =>
-      location == kTrashLocation ? location : normalizePath(location);
+      location == kTrashLocation || isSearchLocation(location)
+      ? location
+      : normalizePath(location);
 
   /// What [location] is called: its folder's name, or the place it is.
   String titleOf(String location) {
     if (location == kTrashLocation) return 'Trash';
+    if (isSearchLocation(location)) return 'Search';
     if (location == '/') return 'Filesystem';
     if (location == _placesReader.home) return 'Home';
     return basenameOf(location);
@@ -198,6 +231,10 @@ class FileBrowserController extends ChangeNotifier {
   /// on it goes.
   List<(String, String)> get crumbs {
     if (inTrash) return const [('Trash', kTrashLocation)];
+    if (inSearch) {
+      final query = searchQueryOf(_location);
+      return [(query.isEmpty ? 'Search' : 'Search for “$query”', _location)];
+    }
     final trashRoot = _trashRoot(_location);
     final home = _placesReader.home;
     final String base;
@@ -267,10 +304,12 @@ class FileBrowserController extends ChangeNotifier {
     _entries = const [];
     _error = null;
     _query = '';
+    _typing?.cancel();
     _pendingSelection = select == null ? null : [select];
     selection.clear();
     _refreshPlaces();
-    return _load();
+    // Back at a search already made shows what it found, not the walk again.
+    return _load(kept: true);
   }
 
   // --- what is there --------------------------------------------------------
@@ -294,7 +333,9 @@ class FileBrowserController extends ChangeNotifier {
 
   Future<void> refresh() => _load();
 
-  Future<void> _load() async {
+  Future<void> _load({bool kept = false}) async {
+    if (inSearch) return _loadSearch(kept: kept);
+    _stopSearch();
     final generation = ++_generation;
     final location = _location;
     _loading = true;
@@ -358,12 +399,17 @@ class FileBrowserController extends ChangeNotifier {
     );
   }
 
+  void _unwatch() {
+    unawaited(_watch?.cancel());
+    _watch = null;
+    _watched = null;
+  }
+
   void _watchLocation() {
     if (!watch) return;
     final path = inTrash ? '${trash.homeTrash}/files' : _location;
     if (_watched == path && _watch != null) return;
-    unawaited(_watch?.cancel());
-    _watch = null;
+    _unwatch();
     _watched = path;
     try {
       _watch = Directory(path).watch().listen((_) {
@@ -391,7 +437,9 @@ class FileBrowserController extends ChangeNotifier {
   }
 
   List<FileEntry> _compute() {
-    final hidden = showHidden || inTrash;
+    // What a search found was matched, and had its hidden names left out,
+    // by the walk; only the chooser's filter is left to apply.
+    final hidden = showHidden || inTrash || inSearch;
     final filter = _filter;
     final shown = <FileEntry>[
       for (final entry in _entries)
@@ -404,12 +452,13 @@ class FileBrowserController extends ChangeNotifier {
             entry,
     ];
     _total = shown.length;
-    final matched = _query.isEmpty
+    final matched = _query.isEmpty || inSearch
         ? shown
         : [
             for (final entry in shown)
               if (matchesSearch(entry.name, _query)) entry,
           ];
+    if (sortedByRelevance) return rankFound(matched, query, home: home);
     return sortEntries(matched, sort);
   }
 
@@ -439,20 +488,235 @@ class FileBrowserController extends ChangeNotifier {
     _changed();
   }
 
-  String get query => _query;
+  /// What is being searched for: in a folder, the words its entries are
+  /// narrowed to; in a search of the whole disk, the words being looked for.
+  String get query => inSearch ? searchQueryOf(_location) : _query;
   String _query = '';
   set query(String value) {
+    if (inSearch) {
+      _searchFor(value);
+      return;
+    }
     if (value == _query) return;
     _query = value;
     _changed();
+  }
+
+  // --- searching everywhere ---------------------------------------------------
+
+  StreamSubscription<FileSearchEvent>? _search;
+  Completer<void>? _searchDone;
+  Timer? _typing;
+  bool _truncated = false;
+  late bool _hiddenShown;
+
+  /// The last search that ran to its end, kept so that coming Back to it
+  /// from a folder it found is not another walk of the disk.
+  ({String location, bool hidden, List<FileEntry> entries, bool truncated})?
+  _keptSearch;
+
+  /// The search stopped at [kSearchResultLimit], with more that matches
+  /// left unlisted.
+  bool get searchTruncated => inSearch && _truncated;
+
+  /// Looks for [words] — by default whatever this folder was being searched
+  /// for — in every folder on the disk, not just this one. The answer is a
+  /// place of its own, which Back leaves.
+  Future<void> searchEverywhere([String? words]) {
+    final query = words ?? this.query;
+    if (inSearch) {
+      this.query = query;
+      return Future.value();
+    }
+    _searchSort = null;
+    return open(searchLocation(query));
+  }
+
+  /// Leaves a search for where it was started from.
+  Future<void> endSearch() {
+    if (!inSearch) return Future.value();
+    return canGoBack ? back() : open(home);
+  }
+
+  /// The words changed under a search: the place is the same place, so no
+  /// step is added to the history, and the walk waits for the typing to
+  /// pause.
+  void _searchFor(String words) {
+    if (words == query) return;
+    _location = searchLocation(words);
+    _stopSearch();
+    _generation++;
+    _entries = const [];
+    _visible = null;
+    _truncated = false;
+    _loading = searchTokens(words).isNotEmpty;
+    selection.clear();
+    notifyListeners();
+    if (!_loading) return;
+    _typing = Timer(const Duration(milliseconds: 250), () {
+      if (!_disposed) unawaited(_loadSearch());
+    });
+  }
+
+  void _stopSearch() {
+    _typing?.cancel();
+    _typing = null;
+    unawaited(_search?.cancel());
+    _search = null;
+    final done = _searchDone;
+    _searchDone = null;
+    if (done != null && !done.isCompleted) done.complete();
+  }
+
+  Future<void> _loadSearch({bool kept = false}) {
+    final generation = ++_generation;
+    _stopSearch();
+    _unwatch();
+    final location = _location;
+    final query = searchQueryOf(location);
+    final hidden = showHidden;
+    _hiddenShown = hidden;
+    _error = null;
+    _visible = null;
+    _truncated = false;
+    final last = _keptSearch;
+    if (kept &&
+        last != null &&
+        last.location == location &&
+        last.hidden == hidden) {
+      _entries = last.entries;
+      _truncated = last.truncated;
+      _loading = false;
+      _applySelectionAfterLoad();
+      notifyListeners();
+      return Future.value();
+    }
+    _entries = const [];
+    if (searchTokens(query).isEmpty) {
+      _loading = false;
+      _pendingSelection = null;
+      selection.clear();
+      notifyListeners();
+      return Future.value();
+    }
+    _loading = true;
+    notifyListeners();
+    final done = Completer<void>();
+    _searchDone = done;
+
+    void finish({bool truncated = false}) {
+      if (generation != _generation || _disposed || !_loading) return;
+      _loading = false;
+      _truncated = truncated;
+      _visible = null;
+      _keptSearch = (
+        location: location,
+        hidden: hidden,
+        entries: _entries,
+        truncated: truncated,
+      );
+      _search = null;
+      _searchDone = null;
+      _applySelectionAfterLoad();
+      notifyListeners();
+      if (!done.isCompleted) done.complete();
+    }
+
+    _search =
+        _searcher(
+          FileSearchRequest(
+            query: query,
+            roots: _searchRoots ?? [home, '/'],
+            showHidden: hidden,
+          ),
+        ).listen(
+          (event) {
+            if (generation != _generation || _disposed) return;
+            switch (event) {
+              case FileSearchFound(:final entries):
+                if (entries.isEmpty) return;
+                _entries = [..._entries, ...entries];
+                _visible = null;
+                notifyListeners();
+              case FileSearchDone(:final truncated):
+                finish(truncated: truncated);
+            }
+          },
+          onError: (Object _) => finish(),
+          onDone: finish,
+        );
+    return done.future;
+  }
+
+  /// What a search found, after something was done to it: what is no longer
+  /// there is dropped, what is still there is read again, and whichever of
+  /// [created] still answers the search joins it. Not the walk again — a
+  /// rename should not cost a second pass over the disk.
+  void _refreshFound(List<String> created) {
+    final tokens = searchTokens(searchQueryOf(_location));
+    final next = <FileEntry>[];
+    final have = <String>{};
+    for (final entry in _entries) {
+      final type = FileSystemEntity.typeSync(entry.path, followLinks: false);
+      if (type == FileSystemEntityType.notFound) continue;
+      next.add(statEntry(entry.path));
+      have.add(entry.path);
+    }
+    final made = <String>[];
+    for (final path in created) {
+      // What went into the trash is not somewhere a search looks.
+      if (_trashRoot(path) != null) continue;
+      final name = basenameOf(path).toLowerCase();
+      if (tokens.isEmpty || !tokens.every(name.contains)) continue;
+      if (have.add(path)) next.add(statEntry(path));
+      made.add(path);
+    }
+    _entries = next;
+    _visible = null;
+    final last = _keptSearch;
+    if (!_loading && last != null && last.location == _location) {
+      _keptSearch = (
+        location: last.location,
+        hidden: last.hidden,
+        entries: next,
+        truncated: last.truncated,
+      );
+    }
+    if (made.isNotEmpty) _pendingSelection = made;
+    _applySelectionAfterLoad();
+    notifyListeners();
   }
 
   FileViewMode get viewMode => prefs.value.viewMode;
   set viewMode(FileViewMode mode) =>
       prefs.update((v) => v.copyWith(viewMode: mode));
 
-  FileSort get sort => prefs.value.sort;
-  set sort(FileSort sort) => prefs.update((v) => v.copyWith(sort: sort));
+  /// The order entries are shown in. What a search found has an order of
+  /// its own until one is asked for ([sortedByRelevance]), and an order
+  /// asked for there is that search's, not every folder's from then on.
+  FileSort get sort => (inSearch ? _searchSort : null) ?? prefs.value.sort;
+  set sort(FileSort sort) {
+    if (inSearch) {
+      if (sort == _searchSort) return;
+      _searchSort = sort;
+      _changed();
+      return;
+    }
+    prefs.update((v) => v.copyWith(sort: sort));
+  }
+
+  FileSort? _searchSort;
+
+  /// What a search found is in the order it most likely answers the search,
+  /// rather than by a column.
+  bool get sortedByRelevance => inSearch && _searchSort == null;
+
+  /// Puts what a search found back in the order it best answers it.
+  void sortByRelevance() {
+    if (_searchSort == null) return;
+    _searchSort = null;
+    _changed();
+  }
 
   bool get showHidden => prefs.value.showHidden;
   set showHidden(bool show) =>
@@ -462,7 +726,15 @@ class FileBrowserController extends ChangeNotifier {
   /// the grid as it lays out; 1 in the list.
   int columns = 1;
 
-  void _onPrefs() => _changed();
+  void _onPrefs() {
+    // Hidden names are the walk's to leave out, so showing them is a walk
+    // that does not.
+    if (inSearch && showHidden != _hiddenShown) {
+      unawaited(_loadSearch());
+      return;
+    }
+    _changed();
+  }
 
   void _changed() {
     _visible = null;
@@ -488,7 +760,7 @@ class FileBrowserController extends ChangeNotifier {
   /// Whether the folder being shown is one that can be pinned: a folder that
   /// is not already a place of another kind.
   bool get canBookmark =>
-      !inTrash &&
+      inFolder &&
       !inTrashedFolder &&
       !_places.any(
         (p) => p.kind != PlaceKind.bookmark && p.location == _location,
@@ -497,6 +769,7 @@ class FileBrowserController extends ChangeNotifier {
   /// Pins the folder being shown to the sidebar, or unpins it. Answers why
   /// not, when it could not.
   String? toggleBookmark() {
+    if (!inFolder) return null;
     try {
       _placesReader.toggleBookmark(_location);
     } on FileSystemException catch (e) {
@@ -602,7 +875,11 @@ class FileBrowserController extends ChangeNotifier {
     // when an operation ends.
     if (jobs.finished != _jobsFinished) {
       _jobsFinished = jobs.finished;
-      if (inTrash || !watch) unawaited(_load());
+      if (inSearch) {
+        _refreshFound(const []);
+      } else if (inTrash || !watch) {
+        unawaited(_load());
+      }
     }
   }
 
@@ -611,6 +888,10 @@ class FileBrowserController extends ChangeNotifier {
   Future<OperationResult> run(FileOperation operation) async {
     final result = await jobs.run(operation);
     if (_disposed) return result;
+    if (inSearch) {
+      _refreshFound(result.created);
+      return result;
+    }
     final here = [
       for (final path in result.created)
         if (parentOf(path) == _location) path,
@@ -626,6 +907,18 @@ class FileBrowserController extends ChangeNotifier {
     final paths = selection.paths;
     if (paths.isEmpty) return;
     cut ? clipboard.cut(paths) : clipboard.copy(paths);
+  }
+
+  /// Starts dragging [entry] out of the window, to be dropped on another
+  /// program — with everything else that is selected, when it is one of the
+  /// selection; alone, and selected, when it is not. Answers whether a drag
+  /// began.
+  bool dragOut(FileEntry entry) {
+    if (inTrash || inTrashedFolder || !dragSource.available) return false;
+    if (!selection.contains(entry.path)) click(entry);
+    final paths = [for (final selected in selectedEntries) selected.path];
+    if (paths.isEmpty) return false;
+    return dragSource.start(paths);
   }
 
   /// Makes a folder called [name] here. Answers why not, when it could not.
@@ -647,6 +940,10 @@ class FileBrowserController extends ChangeNotifier {
       // the message these helpers give for a taken name.
       return describeFileError(e);
     }
+    if (inSearch) {
+      _refreshFound([path]);
+      return null;
+    }
     _pendingSelection = [path];
     unawaited(_load());
     return null;
@@ -657,6 +954,7 @@ class FileBrowserController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _stopSearch();
     _settle?.cancel();
     unawaited(_watch?.cancel());
     prefs.removeListener(_onPrefs);

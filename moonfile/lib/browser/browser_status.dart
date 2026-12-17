@@ -15,9 +15,23 @@ String browserSummary(FileBrowserController controller) {
   String items(int n) => n == 1 ? '1 item' : '$n items';
   final shown = controller.visible.length;
   final total = controller.total;
-  final parts = <String>[
-    controller.query.isEmpty ? items(total) : '$shown of ${items(total)} match',
-  ];
+  final String first;
+  if (controller.inSearch) {
+    if (controller.query.trim().isEmpty) {
+      first = 'Search everywhere';
+    } else if (controller.loading) {
+      first = shown == 0 ? 'Searching…' : 'Searching… $shown found';
+    } else if (controller.searchTruncated) {
+      first = 'The first $shown found; there are more';
+    } else {
+      first = '$shown found';
+    }
+  } else {
+    first = controller.query.isEmpty
+        ? items(total)
+        : '$shown of ${items(total)} match';
+  }
+  final parts = <String>[first];
   final selected = controller.selectedEntries;
   if (selected.isNotEmpty) {
     var bytes = 0;

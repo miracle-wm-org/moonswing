@@ -28,7 +28,7 @@ moonfile --help
 
 | Directory | What it is |
 |---|---|
-| `lib/files/` | The model, Flutter-free but for `ChangeNotifier`: listing, sorting, the copy/move/trash engine, the freedesktop trash, places and bookmarks, the file clipboard, saved preferences |
+| `lib/files/` | The model, Flutter-free but for `ChangeNotifier`: listing, sorting, the copy/move/trash engine, the freedesktop trash, places and bookmarks, the search of the whole disk, the file clipboard and the drag out of the window (and the GTK both go through, over `dart:ffi`), saved preferences |
 | `lib/browser/` | The browser: its controller, and the widgets — toolbar and path bar, tiles and list, menus, dialogs, status line |
 | `lib/picker/`, `lib/picker.dart` | The chooser for a surface in this process: `showFilePicker`, `FilePickerWindow` |
 | `lib/app/` | The standalone window and its command line |

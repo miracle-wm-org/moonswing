@@ -10,10 +10,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moonfile/browser/browser_controller.dart';
 import 'package:moonfile/files/file_clipboard.dart';
+import 'package:moonfile/files/file_drag.dart';
 import 'package:moonfile/files/file_entry.dart';
 import 'package:moonfile/files/file_filter.dart';
 import 'package:moonfile/files/file_jobs.dart';
 import 'package:moonfile/files/file_operations.dart';
+import 'package:moonfile/files/file_search.dart';
 import 'package:moonfile/files/places.dart';
 import 'package:moonfile/files/prefs.dart';
 import 'package:moonfile/files/trash.dart';
@@ -55,6 +57,20 @@ class MemoryClipboard implements SystemFileClipboard {
   }
 }
 
+/// A way out of the window that only writes down what was dragged.
+class RecordingDrag extends FileDragSource {
+  final List<List<String>> started = [];
+
+  @override
+  bool available = true;
+
+  @override
+  bool start(List<String> paths) {
+    started.add(List.of(paths));
+    return true;
+  }
+}
+
 /// A temporary home with a few things in it, and everything a browser over
 /// it needs.
 class BrowserFixture {
@@ -89,6 +105,11 @@ class BrowserFixture {
   final MemoryClipboard system = MemoryClipboard();
   final MoonfilePrefs prefs = MoonfilePrefs();
   final RecordingHost host = RecordingHost();
+  final RecordingDrag drag = RecordingDrag();
+
+  /// Every search of the whole disk the browser asked for, in order. The
+  /// disk is the fixture's own folder, walked on this isolate.
+  final List<FileSearchRequest> searches = [];
 
   /// Every operation the browser asked for, in order.
   final List<FileOperation> operations = [];
@@ -121,6 +142,14 @@ class BrowserFixture {
     places: places,
     loader: (location) async =>
         location == kTrashLocation ? listTrash(trash) : listDirectory(location),
+    searcher: (request) {
+      searches.add(request);
+      final events = <FileSearchEvent>[];
+      walkForFiles(request, emit: events.add, mounts: const []);
+      return Stream.fromIterable(events);
+    },
+    searchRoots: [home],
+    dragSource: drag,
     filter: filter,
     directoriesOnly: directoriesOnly,
     allowMultiple: allowMultiple,

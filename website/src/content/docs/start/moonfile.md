@@ -28,14 +28,17 @@ Name a folder to open it there: `moonfile ~/Downloads`.
 
 The sidebar lists your folders, the places you pinned, the Trash, and the drives and volumes
 you have mounted. The path bar's crumbs go up; click beside them, or press `Ctrl+L`, to type a
-path. Type in the search field (`Ctrl+F`) to filter the folder you are in.
+path. Type in the search field (`Ctrl+F`) to filter the folder you are in, or press
+`Ctrl+Shift+F` to [look in every folder](#search-everywhere).
 
 | Key | Does |
 |---|---|
 | `Enter`, double click | Open the folder, or the file with its default application |
 | `Backspace`, `Alt+Up` | Up a folder |
 | `Alt+Left`, `Alt+Right` | Back, forward |
-| `Ctrl+C`, `Ctrl+X`, `Ctrl+V` | Copy, cut, paste |
+| `Ctrl+C`, `Ctrl+X`, `Ctrl+V` | Copy, cut, paste — [in other applications too](#other-applications) |
+| `Ctrl+F` | Search this folder |
+| `Ctrl+Shift+F` | Search every folder |
 | `F2` | Rename |
 | `Delete`, `Shift+Delete` | Move to the Trash, delete for good |
 | `Ctrl+Shift+N` | New folder |
@@ -52,6 +55,31 @@ progress in the status bar, where they can be stopped.
 
 Files moved to the Trash are restored from it (**Restore**) or removed with **Empty trash**.
 The grid and list views, the sort order and the pinned places are remembered.
+
+## Search everywhere
+
+`Ctrl+Shift+F` looks for a name in every folder on the computer, starting with your home
+folder. Whatever you had typed into the search field is what it looks for, and a search of a
+folder that finds nothing offers **Search everywhere** too. Every word you type has to be in
+the name, in any order.
+
+Results arrive as they are found, best match first, each with the folder it is in — click a
+column to sort by it instead. Open, rename, copy, drag or trash them where they are, or
+right-click one for **Open containing folder**. `Escape` goes back to the folder you were in,
+and Back from a folder you opened returns to the results.
+
+Hidden files are searched only while they are shown (`Ctrl+H`). Network shares and the
+system's own filesystems (`/proc`, `/sys`, `/dev`) are not searched, and a search stops at
+5,000 results.
+
+## Other applications
+
+Files copied in Moonfile paste into other applications: another file manager, or the file
+tree of an editor such as VS Code or Zed. Files copied there paste into Moonfile.
+
+Drag a file — or everything selected — out of the window and drop it on another application
+to open it there, or on another file manager to copy or move it. Which of those happens is the
+other application's choice.
 
 ## The file chooser
 
