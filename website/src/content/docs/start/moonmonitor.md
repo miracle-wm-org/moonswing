@@ -1,14 +1,32 @@
 ---
 title: Moonmonitor
-description: The machine's CPU, memory, network, disks and every running process.
+description: The machine's CPU, memory, network, disks, every running process, and what is filling those disks.
 sidebar:
   order: 7
 ---
 
 Moonmonitor is the system monitor: CPU with every core,
-memory and swap, load, temperature, network throughput and disk usage on the **Overview**, and
+memory and swap, load, temperature, network throughput and disk usage on the **Overview**,
 every running process on **Processes** — sort by any column, filter by name, command or PID,
-click a row for its details, and quit one from its row. The shell does not have to be running.
+click a row for its details, and quit one from its row — and what is filling your disks on
+**Storage**. The shell does not have to be running.
+
+## Storage
+
+Opening **Storage** scans your home folder; the tiles along the top scan a whole disk instead.
+While a scan runs the page fills in, and **Stop** keeps what it has found.
+
+- **The bar** is what the space is made of: videos, images, audio, documents, archives, code,
+  apps and everything else.
+- **Folders** is a ring chart of the folder you are in beside the list of what is in it,
+  largest first. Click a folder — in the list or on the chart — to go into it; click the
+  chart's centre, or the path above the list, to go back up. Pointing at a row offers to show
+  it in your file manager or copy its path.
+- **Largest files** is the biggest files anywhere under the scan. Click one to see its folder.
+
+A scan stays on the disk it started on: a folder another disk is mounted on is listed and not
+counted. Folders you may not read are listed too, and the summary says how many there were.
+Files under 64K are counted in their folder but not listed by name.
 
 ## Install and run
 

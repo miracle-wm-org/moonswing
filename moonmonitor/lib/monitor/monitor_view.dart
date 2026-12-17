@@ -3,6 +3,8 @@ import 'package:moonswing_host/moonswing_host.dart';
 
 import 'package:moonmonitor/monitor/overview_page.dart';
 import 'package:moonmonitor/monitor/process_table.dart';
+import 'package:moonmonitor/monitor/storage/storage_page.dart';
+import 'package:moonmonitor/storage/storage_store.dart';
 import 'package:moonmonitor/system/system_stats_store.dart';
 
 /// The narrowest a page of the monitor lays out: the process table's fixed
@@ -10,10 +12,11 @@ import 'package:moonmonitor/system/system_stats_store.dart';
 /// sidebar stays folded ([MoonswingAppScaffold.minBodyWidth]).
 const double kMonitorMinPageWidth = 640;
 
-/// The monitor's two pages, in its sidebar's order.
+/// The monitor's pages, in its sidebar's order.
 enum MonitorPage {
   overview('Overview', MoonswingGlyph.gauge),
-  processes('Processes', MoonswingGlyph.listUl);
+  processes('Processes', MoonswingGlyph.listUl),
+  storage('Storage', MoonswingGlyph.server);
 
   const MonitorPage(this.label, this.glyph);
 
@@ -21,8 +24,8 @@ enum MonitorPage {
   final MoonswingGlyph glyph;
 }
 
-/// The system monitor: the machine's hardware at a glance, and every process
-/// on it — Moonmonitor's window.
+/// The system monitor: the machine's hardware at a glance, every process on
+/// it, and what is filling its disks — Moonmonitor's window.
 ///
 /// Laid out as every Moonswing app is ([MoonswingAppScaffold]): the pages in
 /// a sidebar that folds to its icons, beside the page, and [header] over
@@ -32,7 +35,13 @@ enum MonitorPage {
 /// with them the per-process `/proc` walk: they are held only while it shows,
 /// so a monitor kept alive behind something else samples nothing.
 class MonitorView extends StatefulWidget {
-  const MonitorView({super.key, required this.active, this.store, this.header});
+  const MonitorView({
+    super.key,
+    required this.active,
+    this.store,
+    this.storage,
+    this.header,
+  });
 
   final bool active;
 
@@ -42,6 +51,10 @@ class MonitorView extends StatefulWidget {
   /// Injected by tests. Null is the process-wide store.
   final SystemStatsStore? store;
 
+  /// The Storage page's store. Injected by tests; null is the process-wide
+  /// one.
+  final StorageStore? storage;
+
   @override
   State<MonitorView> createState() => _MonitorViewState();
 }
@@ -49,6 +62,7 @@ class MonitorView extends StatefulWidget {
 class _MonitorViewState extends State<MonitorView> {
   late final SystemStatsStore _store =
       widget.store ?? SystemStatsStore.instance;
+  late final StorageStore _storage = widget.storage ?? StorageStore.instance;
   MonitorPage _page = MonitorPage.overview;
 
   /// Whether the sidebar was last left folded, for the rest of the session.
@@ -125,6 +139,13 @@ class _MonitorViewState extends State<MonitorView> {
         children: [
           OverviewPage(store: _store),
           ProcessTable(store: _store),
+          // Its own store, which it listens to itself; told when it is the
+          // page showing, since that — not being built — is what starts its
+          // first scan.
+          StoragePage(
+            store: _storage,
+            active: widget.active && _page == MonitorPage.storage,
+          ),
         ],
       ),
     ),

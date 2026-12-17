@@ -194,8 +194,9 @@ shares with the shell.
 
 ## Moonmonitor, the system monitor
 
-CPU, memory, network and disks at a glance, and every running process, sortable,
-filterable and killable, is [`moonmonitor/`](moonmonitor/). It reads the same
+CPU, memory, network and disks at a glance, every running process, sortable,
+filterable and killable, and what is filling your disks, folder by folder, is
+[`moonmonitor/`](moonmonitor/). It reads the same
 `[modules.system_monitor]` settings as the shell and follows them as they change. The snap
 includes it (`moonmonitor`, or `moonswing.moonmonitor`); from source, `make install` installs
 it beside the shell, or on its own:
