@@ -207,6 +207,30 @@ abstract final class SettingsCatalog {
     tags: const ['type', 'text', 'scale', 'bigger', 'smaller', 'zoom'],
   );
 
+  static final appIconTheme = shellField(
+    'icon_theme',
+    'App icon theme',
+    section: 'Theme',
+    description:
+        'Which installed icon theme draws application icons — in the dock, '
+        'the launcher, the workspaces, the window switcher, the tray and on '
+        'the desktop. System default follows the desktop\'s own setting.',
+    tags: const [
+      'icons',
+      'application',
+      'apps',
+      'papirus',
+      'adwaita',
+      'breeze',
+      'yaru',
+      'dock',
+      'launcher',
+      'gtk',
+      'freedesktop',
+      'xdg',
+    ],
+  );
+
   static final themeWallpaper = shellField(
     'theme.wallpaper',
     'Theme wallpaper',
@@ -3316,6 +3340,7 @@ abstract final class SettingsCatalog {
   /// file imports a widget and the whole index stays testable without one.
   static final List<SettingsField> all = [
     themePicker,
+    appIconTheme,
     themeName,
     font,
     iconPack,

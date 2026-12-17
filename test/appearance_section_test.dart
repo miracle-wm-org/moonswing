@@ -95,6 +95,29 @@ void main() {
     expect(radius, lessThan(popups));
   });
 
+  testWidgets('app icons sit between the picker and the editor', (
+    tester,
+  ) async {
+    await pump(tester);
+    double top(Finder f) => tester.getTopLeft(f).dy;
+    final heading = top(find.text('App icons'));
+    // Not a row of "Edit <theme>": the key is config.toml's, the same under
+    // every theme, so picking one never forks a built-in.
+    expect(heading, greaterThan(top(find.text('Theme'))));
+    expect(heading, lessThan(top(find.text('Edit Mine'))));
+    final row = top(find.text(SettingsCatalog.appIconTheme.label));
+    expect(row, greaterThan(heading));
+    expect(row, lessThan(top(find.text('Edit Mine'))));
+    // With nothing configured, the desktop's own.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('icon_theme')),
+        matching: find.text('System default'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   /// The label the dropdown keyed [key] currently shows.
   Finder shown(String key, String label) => find.descendant(
     of: find.byKey(ValueKey('$key-$slug')),

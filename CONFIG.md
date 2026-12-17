@@ -940,6 +940,24 @@ Each comes with its own wallpaper, shown while the **Theme default** wallpaper i
 - **Switching** themes blends the colours and `font_size` over a moment; everything else (geometry, fonts, icons, animations, materials and their tints) changes at once. Editing a key applies immediately.
 - An old inline `[theme]` table in `config.toml` is ignored and gives you `glassy`. To keep it, move its contents (without the `[theme]` line) into `themes/mine.toml` and set `theme = "mine"`.
 
+### App icons
+
+Application icons — in the dock, the launcher, the workspaces, the window switcher, the tray and on the desktop — are drawn from an icon theme installed on your machine, such as [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme). `config.toml` names it by its folder name:
+
+```toml
+icon_theme = "Papirus-Dark"
+```
+
+| Key          | Type   | Default            | Description |
+| ------------ | ------ | ------------------ | ----------- |
+| `icon_theme` | string | the system default | The folder name of an installed icon theme |
+
+- The easy way in is **Settings › Shell › Theme › App icons**, which lists every installed theme with a sample of its icons. A pick applies at once.
+- Themes are found in `~/.local/share/icons`, `~/.icons` and the system's icon folders (`/usr/share/icons`). To add one, install its package or unpack it into `~/.local/share/icons`, then press the scan button beside the list.
+- It is a key of `config.toml`, not of a theme file: it stays as you switch themes.
+- Without the key, or if it names a theme that is not installed, you get the system default — the icon theme your desktop is set to.
+- The icons the shell draws itself (the bell, the volume, the arrows) are not part of this; they are a theme's [`icon_pack`](#writing-a-theme-file).
+
 ### Writing a theme file
 
 A theme file is a flat table with no section header. Every key is optional.
@@ -1946,6 +1964,7 @@ enabled = true
 
 ```toml
 theme = "dracula"
+icon_theme = "Papirus-Dark"
 
 [panels.top]
 height = 32
