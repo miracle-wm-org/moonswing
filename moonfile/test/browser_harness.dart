@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moonfile/browser/browser_controller.dart';
+import 'package:moonfile/browser/file_browser.dart';
 import 'package:moonfile/files/file_clipboard.dart';
 import 'package:moonfile/files/file_drag.dart';
 import 'package:moonfile/files/file_entry.dart';
@@ -224,6 +225,17 @@ Future<void> withShift(WidgetTester tester, Future<void> Function() act) async {
   await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
   await act();
   await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+  await settle(tester);
+}
+
+/// A press and release of a mouse [button] over the browser.
+Future<void> mouseButton(WidgetTester tester, int button) async {
+  final gesture = await tester.startGesture(
+    tester.getCenter(find.byType(FileBrowser).first),
+    kind: PointerDeviceKind.mouse,
+    buttons: button,
+  );
+  await gesture.up();
   await settle(tester);
 }
 

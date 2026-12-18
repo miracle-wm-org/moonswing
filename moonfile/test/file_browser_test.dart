@@ -2,6 +2,7 @@
 
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -305,6 +306,27 @@ void main() {
     await tester.tap(find.text('Copy path'));
     await settle(tester);
     expect(fixture.host.copied, [fixture.p('home/report.pdf')]);
+  });
+
+  testWidgets('the mouse\'s back and forward buttons go through the folders', (
+    tester,
+  ) async {
+    await open(tester, size: const Size(1000, 700));
+    await doubleClick(tester, tile('Documents'));
+    expect(controller.location, fixture.p('home/Documents'));
+
+    await mouseButton(tester, kBackMouseButton);
+    expect(controller.location, fixture.home);
+    await mouseButton(tester, kForwardMouseButton);
+    expect(controller.location, fixture.p('home/Documents'));
+
+    // Under a dialog with a browser of its own, the one behind stays put.
+    await rightClick(tester, find.text('plan.md'));
+    await tester.tap(find.text('Move to…'));
+    await settle(tester);
+    expect(find.byType(FileBrowser), findsNWidgets(2));
+    await mouseButton(tester, kBackMouseButton);
+    expect(controller.location, fixture.p('home/Documents'));
   });
 
   testWidgets('Move to… asks for a folder with a browser of its own', (

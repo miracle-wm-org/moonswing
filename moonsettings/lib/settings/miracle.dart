@@ -50,6 +50,8 @@ import 'package:moonsettings/settings/miracle/workspaces.dart';
 import 'package:moonsettings/settings/settings_highlight.dart';
 import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing_core/theme/tokens.dart';
+import 'package:moonswing_host/moonswing_host.dart'
+    show MoonswingMouseNavigation, MoonswingNavigatorHistory;
 
 class MiracleSettingsPage extends StatefulWidget {
   const MiracleSettingsPage({
@@ -74,6 +76,12 @@ class _MiracleSettingsPageState extends State<MiracleSettingsPage> {
       widget._store ?? MiracleConfigStore.instance;
 
   final GlobalKey<NavigatorState> _navigator = GlobalKey<NavigatorState>();
+
+  /// The mouse's back and forward buttons in the pane, as in Shell's.
+  late final MoonswingNavigatorHistory _history = MoonswingNavigatorHistory(
+    remake: _remakeCategoryRoute,
+  );
+  late final List<NavigatorObserver> _observers = [_history];
 
   SettingsHighlightController? _highlight;
 
@@ -152,19 +160,24 @@ class _MiracleSettingsPageState extends State<MiracleSettingsPage> {
     // `_onJumpRequested` covers the other order. `shell.dart`'s arrangement.
     final pending = _highlight?.target?.field.route.miracleCategory;
     final initial = _miracleCategoryByTitle(pending ?? widget.initialCategory);
-    return Navigator(
-      key: _navigator,
-      onGenerateInitialRoutes: (navigator, initialRoute) => [
-        PageRouteBuilder(
-          transitionDuration: Duration.zero,
-          reverseTransitionDuration: Duration.zero,
-          pageBuilder: (context, _, _) => _MiracleHome(store: _store),
-        ),
-        if (initial != null)
-          _categoryRoute(
-            _MiracleCategoryView(category: initial, store: _store),
+    return MoonswingMouseNavigation(
+      onBack: _history.back,
+      onForward: _history.forward,
+      child: Navigator(
+        key: _navigator,
+        observers: _observers,
+        onGenerateInitialRoutes: (navigator, initialRoute) => [
+          PageRouteBuilder(
+            transitionDuration: Duration.zero,
+            reverseTransitionDuration: Duration.zero,
+            pageBuilder: (context, _, _) => _MiracleHome(store: _store),
           ),
-      ],
+          if (initial != null)
+            _categoryRoute(
+              _MiracleCategoryView(category: initial, store: _store),
+            ),
+        ],
+      ),
     );
   }
 
@@ -454,11 +467,23 @@ class _MiracleCategoryView extends StatelessWidget {
 /// Instant route, for [_MiracleCategoryView]. `shell.dart`'s reasoning: every
 /// route in this nested [Navigator] fills the same box against the same opaque
 /// fill, so an animated push reads as a flicker rather than as movement.
-PageRoute<T> _categoryRoute<T>(Widget child) => PageRouteBuilder<T>(
-  transitionDuration: Duration.zero,
-  reverseTransitionDuration: Duration.zero,
-  pageBuilder: (context, animation, secondaryAnimation) => child,
-);
+PageRoute<T> _categoryRoute<T>(Widget child) => _CategoryRoute<T>(child);
+
+/// A popped category's route made again, for the mouse's forward button.
+Route<Object?>? _remakeCategoryRoute(Route<Object?> popped) =>
+    popped is _CategoryRoute ? _categoryRoute(popped.view) : null;
+
+class _CategoryRoute<T> extends PageRouteBuilder<T> {
+  _CategoryRoute(this.view)
+    : super(
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+        pageBuilder: (context, animation, secondaryAnimation) => view,
+      );
+
+  /// What it shows — a widget, so the same can be shown again.
+  final Widget view;
+}
 
 // ---------------------------------------------------------------------------
 // The Save/Reset strip

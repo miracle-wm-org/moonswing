@@ -9,7 +9,8 @@ Moonmonitor is the system monitor: CPU with every core,
 memory and swap, load, temperature, network throughput and disk usage on the **Overview**,
 every running process on **Processes** — sort by any column, filter by name, command or PID,
 click a row for its details, and quit one from its row — and what is filling your disks on
-**Storage**. The shell does not have to be running.
+**Storage**. The shell does not have to be running. The mouse's back and forward buttons step
+between the pages, and on **Storage** through the folders you have opened.
 
 ## Storage
 

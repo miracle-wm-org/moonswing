@@ -8,7 +8,8 @@ sidebar:
 Mooncal is the calendar: the month, week and day with the events of every calendar you have
 switched on — Google, CalDAV and calendar files — beside the local time and your world clocks.
 Click an event for its details and its **Join** button. **Calendar** in the clock's popup opens
-it; the shell does not have to be running.
+it; the shell does not have to be running. The mouse's back and forward buttons retrace the
+months, weeks and days you have looked at.
 
 ## Install and run
 

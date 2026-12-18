@@ -27,6 +27,8 @@ import 'package:moonsettings/settings/controls.dart';
 import 'package:moonswing_core/hover_region.dart';
 import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing_core/theme/tokens.dart';
+import 'package:moonswing_host/moonswing_host.dart'
+    show MoonswingMouseNavigation, kMoonswingHistoryLimit;
 
 /// The calendar: a month grid the user can page through, beside a column
 /// holding the local time and the world clocks. Timers are the shell's, started
@@ -125,6 +127,10 @@ class CalendarTab extends StatefulWidget {
 
 /// How much of the calendar is on screen at once.
 enum CalendarView { month, week, day }
+
+/// What the calendar shows: how much of it, the month in view, and the day
+/// selected (which a week or a day is the one of).
+typedef _Place = ({CalendarView view, DateTime month, DateTime day});
 
 class _CalendarTabState extends State<CalendarTab> {
   late DateTime _visibleMonth;
@@ -282,8 +288,52 @@ class _CalendarTabState extends State<CalendarTab> {
     return value?.toLowerCase() == 'monday' ? DateTime.monday : DateTime.sunday;
   }
 
+  /// The places shown before the one showing, and those a [_back] left —
+  /// what the mouse's back and forward buttons step along. Choosing a day in
+  /// the month is not a step: it shows the same month.
+  final List<_Place> _behind = [];
+  final List<_Place> _ahead = [];
+
+  _Place get _place => (view: _view, month: _visibleMonth, day: _selectedDay);
+
+  /// Remembers [before] behind the place now showing, if it moved, and
+  /// forgets the way forward.
+  void _stepFrom(_Place before) {
+    if (before == _place) return;
+    _behind.add(before);
+    if (_behind.length > kMoonswingHistoryLimit) _behind.removeAt(0);
+    _ahead.clear();
+  }
+
+  void _show(_Place place) {
+    setState(() {
+      _view = place.view;
+      _visibleMonth = place.month;
+      _selectedDay = place.day;
+    });
+    _syncLease();
+  }
+
+  /// Back to the place shown before; false where there is none.
+  bool _back() {
+    if (_behind.isEmpty) return false;
+    _ahead.add(_place);
+    _show(_behind.removeLast());
+    return true;
+  }
+
+  /// Forward to the place a [_back] left; false where there is none.
+  bool _forward() {
+    if (_ahead.isEmpty) return false;
+    _behind.add(_place);
+    _show(_ahead.removeLast());
+    return true;
+  }
+
   void _goToMonth(DateTime month) {
+    final before = _place;
     setState(() => _visibleMonth = DateTime(month.year, month.month, 1));
+    _stepFrom(before);
     _syncLease();
   }
 
@@ -291,11 +341,18 @@ class _CalendarTabState extends State<CalendarTab> {
 
   /// Selects [day] and brings its month along, staying in the current view.
   void _goToDay(DateTime day, {CalendarView? view}) {
+    final before = _place;
     setState(() {
       _selectedDay = dayKey(day);
       _visibleMonth = DateTime(day.year, day.month, 1);
       if (view != null) _view = view;
     });
+    // In the month, a day in the month showing is a selection, not a step.
+    if (_view != CalendarView.month ||
+        before.month != _visibleMonth ||
+        before.view != _view) {
+      _stepFrom(before);
+    }
     _syncLease();
   }
 
@@ -442,8 +499,15 @@ class _CalendarTabState extends State<CalendarTab> {
     );
   }
 
+  /// The mouse's back and forward buttons go through the places shown.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => MoonswingMouseNavigation(
+    onBack: _back,
+    onForward: _forward,
+    child: _buildListening(context),
+  );
+
+  Widget _buildListening(BuildContext context) {
     // Only subscribe when something here comes from the config: injected values
     // cannot change, and touching the singleton would throw in a widget test
     // that never called initShared(). Both seams have to be injected for that

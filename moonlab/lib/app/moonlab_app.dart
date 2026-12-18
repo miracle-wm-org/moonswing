@@ -79,7 +79,11 @@ class MoonlabHome extends StatefulWidget {
 }
 
 class _MoonlabHomeState extends State<MoonlabHome> {
-  MoonlabPage _page = MoonlabPage.dashboard;
+  /// The page showing, and the way back and forward through the pages —
+  /// what the mouse's back and forward buttons step along.
+  final MoonswingHistory<MoonlabPage> _page = MoonswingHistory(
+    MoonlabPage.dashboard,
+  );
 
   /// Said when the shell was asked for its Settings and nobody answered.
   bool _noShell = false;
@@ -90,10 +94,11 @@ class _MoonlabHomeState extends State<MoonlabHome> {
   @override
   void dispose() {
     _collapsed.dispose();
+    _page.dispose();
     super.dispose();
   }
 
-  void _show(MoonlabPage page) => setState(() => _page = page);
+  void _show(MoonlabPage page) => _page.value = page;
 
   /// `[code]` is the shell's configuration, edited in its Settings › Shell ›
   /// Code Dashboard; Moonlab reads it and never writes it.
@@ -106,61 +111,65 @@ class _MoonlabHomeState extends State<MoonlabHome> {
   @override
   Widget build(BuildContext context) => MoonswingHost.of(context).wrapSurface(
     context,
-    MoonswingAppScaffold(
-      header: const MoonswingAppHeader(title: 'Moonlab'),
-      sidebar: MoonswingSidebar<MoonlabPage>(
-        items: [
-          for (final page in MoonlabPage.values)
-            MoonswingSidebarItem(
-              id: page,
-              label: page.label,
-              glyph: page.glyph,
-            ),
-        ],
-        selected: _page,
-        onSelected: _show,
-        collapsed: _collapsed,
+    MoonswingMouseNavigation.history(
+      _page,
+      child: ValueListenableBuilder<MoonlabPage>(
+        valueListenable: _page,
+        builder: (context, shown, _) => _buildPage(shown),
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (_noShell)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-              child: MoonswingBanner(
-                title: 'Moonswing is not running',
-                message:
-                    'When things go stale is [code] in '
-                    '~/.config/moonswing/config.toml — review_stale_days, '
-                    'stale_days, issue_stale_days. Moonlab follows the file '
-                    'as it changes.',
-                action: MoonswingActionButton(
-                  label: 'Dismiss',
-                  compact: true,
-                  onTap: () => setState(() => _noShell = false),
-                ),
+    ),
+  );
+
+  Widget _buildPage(MoonlabPage shown) => MoonswingAppScaffold(
+    header: const MoonswingAppHeader(title: 'Moonlab'),
+    sidebar: MoonswingSidebar<MoonlabPage>(
+      items: [
+        for (final page in MoonlabPage.values)
+          MoonswingSidebarItem(id: page, label: page.label, glyph: page.glyph),
+      ],
+      selected: shown,
+      onSelected: _show,
+      collapsed: _collapsed,
+    ),
+    body: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_noShell)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+            child: MoonswingBanner(
+              title: 'Moonswing is not running',
+              message:
+                  'When things go stale is [code] in '
+                  '~/.config/moonswing/config.toml — review_stale_days, '
+                  'stale_days, issue_stale_days. Moonlab follows the file '
+                  'as it changes.',
+              action: MoonswingActionButton(
+                label: 'Dismiss',
+                compact: true,
+                onTap: () => setState(() => _noShell = false),
               ),
             ),
-          Expanded(
-            child: IndexedStack(
-              index: _page.index,
-              children: [
-                CodeDashboard(
-                  active: true,
-                  store: widget.store,
-                  inbox: widget.inbox,
-                  onOpenAccounts: () => _show(MoonlabPage.accounts),
-                  onOpenSettings: _openSettings,
-                ),
-                MoonlabAccountsPage(
-                  github: widget.store?.github,
-                  gitlab: widget.store?.gitlab,
-                ),
-              ],
-            ),
           ),
-        ],
-      ),
+        Expanded(
+          child: IndexedStack(
+            index: shown.index,
+            children: [
+              CodeDashboard(
+                active: true,
+                store: widget.store,
+                inbox: widget.inbox,
+                onOpenAccounts: () => _show(MoonlabPage.accounts),
+                onOpenSettings: _openSettings,
+              ),
+              MoonlabAccountsPage(
+                github: widget.store?.github,
+                gitlab: widget.store?.gitlab,
+              ),
+            ],
+          ),
+        ),
+      ],
     ),
   );
 }

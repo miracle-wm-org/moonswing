@@ -53,6 +53,8 @@ class _StoragePageState extends State<StoragePage> {
     if (widget.active && !old.active) widget.store.open();
   }
 
+  final GlobalKey<_ExplorerState> _explorer = GlobalKey();
+
   /// Built once and handed back every build: the monitor rebuilds its pages
   /// on every sample it takes, and an identical widget is skipped outright.
   /// What changes this page is its own store, which the builder listens to,
@@ -88,7 +90,11 @@ class _StoragePageState extends State<StoragePage> {
                         constraints.precedingScrollExtent -
                         20,
                   ),
-                  child: _Explorer(store: store, palette: palette),
+                  child: _Explorer(
+                    key: _explorer,
+                    store: store,
+                    palette: palette,
+                  ),
                 ),
               ),
             ),
@@ -98,14 +104,26 @@ class _StoragePageState extends State<StoragePage> {
     },
   );
 
+  /// The mouse's back and forward buttons step through the folders the
+  /// explorer has shown before they step through the monitor's pages — but
+  /// only while this is the page showing, since the monitor keeps every page
+  /// built.
   @override
-  Widget build(BuildContext context) => _content;
+  Widget build(BuildContext context) => MoonswingMouseNavigation(
+    onBack: () => widget.active && (_explorer.currentState?.back() ?? false),
+    onForward: () =>
+        widget.active && (_explorer.currentState?.forward() ?? false),
+    child: _content,
+  );
 }
+
+/// What the explorer shows: a lens, and under Folders the folder in view.
+typedef _Place = ({_Lens lens, int focus});
 
 /// The explorer card: its bar (lens, breadcrumbs), and under it the chart
 /// and list, or the largest files.
 class _Explorer extends StatefulWidget {
-  const _Explorer({required this.store, required this.palette});
+  const _Explorer({super.key, required this.store, required this.palette});
 
   final StorageStore store;
   final StoragePalette palette;
@@ -138,11 +156,48 @@ class _ExplorerState extends State<_Explorer> {
     super.dispose();
   }
 
-  void _setFocus(int node) {
-    if (node == _focus) return;
-    _hover.value = null;
-    setState(() => _focus = node);
+  /// The places shown before the one showing, and those a [back] left.
+  /// Nodes are a scan's, so a new scan forgets both.
+  final List<_Place> _behind = [];
+  final List<_Place> _ahead = [];
+
+  _Place get _place => (lens: _lens, focus: _focus);
+
+  /// A step to [place]: the one left is remembered behind it, and the way
+  /// forward forgotten.
+  void _go(_Place place) {
+    if (place == _place) return;
+    _behind.add(_place);
+    if (_behind.length > kMoonswingHistoryLimit) _behind.removeAt(0);
+    _ahead.clear();
+    _show(place);
   }
+
+  void _show(_Place place) {
+    if (place.focus != _focus) _hover.value = null;
+    setState(() {
+      _lens = place.lens;
+      _focus = place.focus;
+    });
+  }
+
+  /// Back to the place shown before; false where there is none.
+  bool back() {
+    if (_behind.isEmpty) return false;
+    _ahead.add(_place);
+    _show(_behind.removeLast());
+    return true;
+  }
+
+  /// Forward to the place a [back] left; false where there is none.
+  bool forward() {
+    if (_ahead.isEmpty) return false;
+    _behind.add(_place);
+    _show(_ahead.removeLast());
+    return true;
+  }
+
+  void _setFocus(int node) => _go((lens: _lens, focus: node));
 
   /// Recomputes the chart and the rows when the tree, or the folder in view,
   /// is not the one they were made from — and at no other rebuild.
@@ -152,6 +207,8 @@ class _ExplorerState extends State<_Explorer> {
       _focusTree = tree;
       _focus = ScanTree.root;
       _hover.value = null;
+      _behind.clear();
+      _ahead.clear();
     }
     final revision = widget.store.revision;
     if (identical(tree, _builtTree) &&
@@ -271,13 +328,13 @@ class _ExplorerState extends State<_Explorer> {
                 MoonswingOptionButton(
                   label: 'Folders',
                   selected: _lens == _Lens.folders,
-                  onTap: () => setState(() => _lens = _Lens.folders),
+                  onTap: () => _go((lens: _Lens.folders, focus: _focus)),
                 ),
                 const SizedBox(width: 6),
                 MoonswingOptionButton(
                   label: 'Largest files',
                   selected: _lens == _Lens.largest,
-                  onTap: () => setState(() => _lens = _Lens.largest),
+                  onTap: () => _go((lens: _Lens.largest, focus: _focus)),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -392,13 +449,7 @@ class _ExplorerState extends State<_Explorer> {
           fraction: top > 0 ? tree.bytesOf(node) / top : 0,
           age: formatAge(tree.modifiedOf(node), _now),
           // Its folder becomes the one in view, under Folders.
-          onOpen: () {
-            _hover.value = null;
-            setState(() {
-              _lens = _Lens.folders;
-              _focus = tree.parentOf(node);
-            });
-          },
+          onOpen: () => _go((lens: _Lens.folders, focus: tree.parentOf(node))),
           onReveal: () => _reveal(tree, node),
           onCopyPath: () => _copyPath(tree, node),
         );

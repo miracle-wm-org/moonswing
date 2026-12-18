@@ -23,6 +23,8 @@ import 'package:moonsettings/settings/controls.dart';
 import 'package:moonsettings/settings/settings_highlight.dart';
 import 'package:moonsettings/settings/settings_route.dart';
 import 'package:moonswing_core/theme/theme_store.dart';
+import 'package:moonswing_host/moonswing_host.dart'
+    show MoonswingMouseNavigation, MoonswingNavigatorHistory;
 
 /// Settings page for moonswing's own configuration (`config.toml`).
 ///
@@ -68,6 +70,13 @@ class _ShellSettingsPageState extends State<ShellSettingsPage> {
   late final ConfigStore _store = widget.store ?? ConfigStore.instance;
 
   final GlobalKey<NavigatorState> _navigator = GlobalKey<NavigatorState>();
+
+  /// The mouse's back and forward buttons in the pane: back out of a
+  /// category, and into it again, before the sidebar's pages.
+  late final MoonswingNavigatorHistory _history = MoonswingNavigatorHistory(
+    remake: _remakeCategoryRoute,
+  );
+  late final List<NavigatorObserver> _observers = [_history];
 
   SettingsHighlightController? _highlight;
 
@@ -153,26 +162,31 @@ class _ShellSettingsPageState extends State<ShellSettingsPage> {
     // A nested Navigator lets the Shell pane drill from the category menu into
     // a single category's settings and back, while the outer Settings bar and
     // sidebar (owned by SettingsOverlay) stay put around this pane.
-    return Navigator(
-      key: _navigator,
-      onGenerateInitialRoutes: (navigator, initialRoute) => [
-        PageRouteBuilder(
-          transitionDuration: Duration.zero,
-          reverseTransitionDuration: Duration.zero,
-          pageBuilder: (context, _, _) => _ShellHome(store: store),
-        ),
-        // A deep link pushes the category *on top of* the landing page rather
-        // than replacing it — and a module's page on top of the module list —
-        // so Back still goes where the user expects.
-        if (initial != null)
-          for (final view in _viewsFor(
-            initial,
-            initialModule,
-            store,
-            panel: initialPanel,
-          ))
-            _categoryRoute(view),
-      ],
+    return MoonswingMouseNavigation(
+      onBack: _history.back,
+      onForward: _history.forward,
+      child: Navigator(
+        key: _navigator,
+        observers: _observers,
+        onGenerateInitialRoutes: (navigator, initialRoute) => [
+          PageRouteBuilder(
+            transitionDuration: Duration.zero,
+            reverseTransitionDuration: Duration.zero,
+            pageBuilder: (context, _, _) => _ShellHome(store: store),
+          ),
+          // A deep link pushes the category *on top of* the landing page rather
+          // than replacing it — and a module's page on top of the module list —
+          // so Back still goes where the user expects.
+          if (initial != null)
+            for (final view in _viewsFor(
+              initial,
+              initialModule,
+              store,
+              panel: initialPanel,
+            ))
+              _categoryRoute(view),
+        ],
+      ),
     );
   }
 }
@@ -335,8 +349,7 @@ Widget _buildBackground(ConfigStore store) => BackgroundSection(store: store);
 Widget _buildDesktop(ConfigStore store) => DesktopSection(store: store);
 Widget _buildLock(ConfigStore store) => LockSection(store: store);
 Widget _buildPower(ConfigStore store) => PowerSection(store: store);
-Widget _buildVolumeSound(ConfigStore store) =>
-    VolumeSoundSection(store: store);
+Widget _buildVolumeSound(ConfigStore store) => VolumeSoundSection(store: store);
 Widget _buildCalendar(ConfigStore store) => CalendarSection(store: store);
 Widget _buildCode(ConfigStore store) => CodeSection(store: store);
 
@@ -562,12 +575,22 @@ class _SettingsPageView extends StatelessWidget {
 /// whole duration showing the outgoing page *through* the incoming one — which
 /// reads as the pane flickering rather than as movement. `transitionsBuilder` is
 /// left at its default, which returns the child unwrapped.
-PageRoute<T> _categoryRoute<T>(Widget child) {
-  return PageRouteBuilder<T>(
-    transitionDuration: Duration.zero,
-    reverseTransitionDuration: Duration.zero,
-    pageBuilder: (context, animation, secondaryAnimation) => child,
-  );
+PageRoute<T> _categoryRoute<T>(Widget child) => _CategoryRoute<T>(child);
+
+/// A popped category's route made again, for the mouse's forward button.
+Route<Object?>? _remakeCategoryRoute(Route<Object?> popped) =>
+    popped is _CategoryRoute ? _categoryRoute(popped.view) : null;
+
+class _CategoryRoute<T> extends PageRouteBuilder<T> {
+  _CategoryRoute(this.view)
+    : super(
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+        pageBuilder: (context, animation, secondaryAnimation) => view,
+      );
+
+  /// What it shows — a widget, so the same can be shown again.
+  final Widget view;
 }
 
 /// Tappable, hover-aware row on a [_MenuView]. Styled after the sidebar's
@@ -673,11 +696,7 @@ class _RestartBanner extends StatelessWidget {
       decoration: BoxDecoration(color: theme.accent.withValues(alpha: 0.12)),
       child: Row(
         children: [
-          ShellIcon(
-            ShellGlyph.refresh,
-            size: 12,
-            color: theme.accentText,
-          ),
+          ShellIcon(ShellGlyph.refresh, size: 12, color: theme.accentText),
           const SizedBox(width: 10),
           Expanded(
             child: Text(

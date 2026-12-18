@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -116,6 +117,43 @@ void main() {
         .widget<SettingsSidebar>(find.byType(SettingsSidebar))
         .selectedCategory;
     expect(picked, 'none');
+  });
+
+  testWidgets('the mouse\'s back and forward buttons step through the pages '
+      'shown', (tester) async {
+    await _pump(tester);
+    // Pages no page answers to, so none reaches a system service.
+    String shown() => tester
+        .widget<SettingsSidebar>(find.byType(SettingsSidebar))
+        .selectedCategory;
+    Future<void> pick(String category) async {
+      tester
+          .widget<SettingsSidebar>(find.byType(SettingsSidebar))
+          .onCategorySelected(category);
+      await tester.pump();
+    }
+
+    Future<void> button(int button) async {
+      final gesture = await tester.startGesture(
+        const Offset(700, 400),
+        kind: PointerDeviceKind.mouse,
+        buttons: button,
+      );
+      await gesture.up();
+      await tester.pump();
+    }
+
+    await pick('first');
+    await pick('second');
+    await button(kBackMouseButton);
+    expect(shown(), 'first');
+    await button(kBackMouseButton);
+    expect(shown(), 'none');
+    await button(kForwardMouseButton);
+    expect(shown(), 'first');
+    await pick('third');
+    await button(kForwardMouseButton);
+    expect(shown(), 'third');
   });
 
   test('a route into the Window Manager lands on Network off Miracle', () {

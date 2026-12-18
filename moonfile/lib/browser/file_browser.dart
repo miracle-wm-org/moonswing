@@ -1189,7 +1189,31 @@ class FileBrowserState extends State<FileBrowser> {
         ],
       ),
     );
-    if (widget.parent != null) return window;
-    return MoonswingHost.of(context).wrapSurface(context, window);
+    // The mouse's back and forward buttons go through the folders, as
+    // Alt+Left and Alt+Right do.
+    final navigable = MoonswingMouseNavigation(
+      onBack: () => _mouseStep(back: true),
+      onForward: () => _mouseStep(back: false),
+      child: window,
+    );
+    if (widget.parent != null) return navigable;
+    return MoonswingHost.of(context).wrapSurface(context, navigable);
+  }
+
+  /// A step back or forward through the folders this browser has shown, for
+  /// the mouse's buttons — whether the press is spent.
+  ///
+  /// Never from under a float: a menu or dialog is about the folder it was
+  /// opened over. And one that is not the whole window — a browser in
+  /// another's dialog, or a chooser over an app — keeps every press from
+  /// what is behind it, moving or not.
+  bool _mouseStep({required bool back}) {
+    final floating = _float.value != null;
+    if (!floating &&
+        (back ? _controller.canGoBack : _controller.canGoForward)) {
+      back ? _controller.back() : _controller.forward();
+      return true;
+    }
+    return floating || widget.parent != null || _picking;
   }
 }

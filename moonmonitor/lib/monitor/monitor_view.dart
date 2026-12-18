@@ -63,7 +63,12 @@ class _MonitorViewState extends State<MonitorView> {
   late final SystemStatsStore _store =
       widget.store ?? SystemStatsStore.instance;
   late final StorageStore _storage = widget.storage ?? StorageStore.instance;
-  MonitorPage _page = MonitorPage.overview;
+
+  /// The page showing, and the way back and forward through the pages —
+  /// what the mouse's back and forward buttons step along.
+  final MoonswingHistory<MonitorPage> _page = MoonswingHistory(
+    MonitorPage.overview,
+  );
 
   /// Whether the sidebar was last left folded, for the rest of the session.
   static bool _collapsedLast = false;
@@ -91,6 +96,7 @@ class _MonitorViewState extends State<MonitorView> {
     _setLight(false);
     _setDetail(false);
     _collapsed.dispose();
+    _page.dispose();
     super.dispose();
   }
 
@@ -115,7 +121,15 @@ class _MonitorViewState extends State<MonitorView> {
   }
 
   @override
-  Widget build(BuildContext context) => MoonswingAppScaffold(
+  Widget build(BuildContext context) => MoonswingMouseNavigation.history(
+    _page,
+    child: ValueListenableBuilder<MonitorPage>(
+      valueListenable: _page,
+      builder: (context, shown, _) => _build(shown),
+    ),
+  );
+
+  Widget _build(MonitorPage shown) => MoonswingAppScaffold(
     header: widget.header,
     minBodyWidth: kMonitorMinPageWidth,
     sidebar: MoonswingSidebar<MonitorPage>(
@@ -123,8 +137,8 @@ class _MonitorViewState extends State<MonitorView> {
         for (final page in MonitorPage.values)
           MoonswingSidebarItem(id: page, label: page.label, glyph: page.glyph),
       ],
-      selected: _page,
-      onSelected: (page) => setState(() => _page = page),
+      selected: shown,
+      onSelected: (page) => _page.value = page,
       collapsed: _collapsed,
     ),
     // A sample landing rebuilds the pages, never the sidebar.
@@ -134,7 +148,7 @@ class _MonitorViewState extends State<MonitorView> {
       // process table owns sort, filter, and expansion state that must
       // survive a trip to the overview page and back.
       builder: (context, _) => IndexedStack(
-        index: _page.index,
+        index: shown.index,
         sizing: StackFit.expand,
         children: [
           OverviewPage(store: _store),
@@ -144,7 +158,7 @@ class _MonitorViewState extends State<MonitorView> {
           // first scan.
           StoragePage(
             store: _storage,
-            active: widget.active && _page == MonitorPage.storage,
+            active: widget.active && shown == MonitorPage.storage,
           ),
         ],
       ),
