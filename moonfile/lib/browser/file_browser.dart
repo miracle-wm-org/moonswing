@@ -93,6 +93,10 @@ class FileBrowserState extends State<FileBrowser> {
   final ValueNotifier<bool> _editingPath = ValueNotifier(false);
   final ValueNotifier<BrowserFloat?> _float = ValueNotifier(null);
   final ValueNotifier<String?> _notice = ValueNotifier(null);
+
+  /// Whether the search field is searching the whole disk, which is what
+  /// it says it is for.
+  final ValueNotifier<bool> _everywhere = ValueNotifier(false);
   late final ValueNotifier<bool> _sidebarCollapsed;
 
   final GlobalKey<BrowserContentState> _content = GlobalKey();
@@ -138,6 +142,8 @@ class FileBrowserState extends State<FileBrowser> {
           allowMultiple: allowMultiple,
         );
     _lastLocation = _controller.location;
+    _everywhere.value = _controller.inSearch;
+    _search.text = _controller.query;
     _sidebarCollapsed = ValueNotifier(_controller.prefs.value.sidebarCollapsed)
       ..addListener(_onSidebarFolded);
     _controller.addListener(_onController);
@@ -170,6 +176,7 @@ class FileBrowserState extends State<FileBrowser> {
     _editingPath.dispose();
     _float.dispose();
     _notice.dispose();
+    _everywhere.dispose();
     super.dispose();
   }
 
@@ -180,6 +187,7 @@ class FileBrowserState extends State<FileBrowser> {
   void _onController() {
     // Going somewhere else ends the search, and the field has to say so.
     if (_search.text != _controller.query) _search.text = _controller.query;
+    _everywhere.value = _controller.inSearch;
     if (_controller.location != _lastLocation) {
       _lastLocation = _controller.location;
       _notice.value = null;
@@ -310,6 +318,7 @@ class FileBrowserState extends State<FileBrowser> {
         ),
       ];
     }
+    final found = _controller.inSearch;
     return [
       if (single != null)
         MoonswingMenuEntry(
@@ -318,6 +327,13 @@ class FileBrowserState extends State<FileBrowser> {
               ? MoonswingGlyph.folderOpen
               : MoonswingGlyph.externalLink,
           onTap: () => _activate(single),
+        ),
+      if (single != null && found)
+        MoonswingMenuEntry(
+          label: 'Open containing folder',
+          icon: MoonswingGlyph.folder,
+          onTap: () =>
+              _controller.open(parentOf(single.path), select: single.path),
         ),
       MoonswingMenuEntry(
         label: 'Cut',
@@ -347,11 +363,14 @@ class FileBrowserState extends State<FileBrowser> {
           onTap: () => _sendTo(move: true),
         ),
       ],
-      MoonswingMenuEntry(
-        label: 'Duplicate',
-        icon: MoonswingGlyph.duplicate,
-        onTap: _duplicateSelection,
-      ),
+      // A copy lands beside what it is a copy of, and what a search found
+      // is beside nothing: each is in a folder of its own.
+      if (!found)
+        MoonswingMenuEntry(
+          label: 'Duplicate',
+          icon: MoonswingGlyph.duplicate,
+          onTap: _duplicateSelection,
+        ),
       if (single != null)
         MoonswingMenuEntry(
           label: 'Rename…',
@@ -387,6 +406,22 @@ class FileBrowserState extends State<FileBrowser> {
         ),
         MoonswingMenuEntry(
           label: 'Refresh',
+          icon: MoonswingGlyph.refresh,
+          onTap: _controller.refresh,
+        ),
+      ];
+    }
+    if (_controller.inSearch) {
+      return [
+        if (_controller.allowMultiple)
+          MoonswingMenuEntry(
+            label: 'Select all',
+            icon: MoonswingGlyph.checkDouble,
+            enabled: _controller.visible.isNotEmpty,
+            onTap: _controller.selectAll,
+          ),
+        MoonswingMenuEntry(
+          label: 'Search again',
           icon: MoonswingGlyph.refresh,
           onTap: _controller.refresh,
         ),
@@ -433,29 +468,38 @@ class FileBrowserState extends State<FileBrowser> {
 
   void _openViewMenu(Offset at) {
     final sort = _controller.sort;
+    // What a search found is in no column's order until one is picked.
+    final ranked = _controller.sortedByRelevance;
     MoonswingMenuEntry by(String label, FileSortKey key) => MoonswingMenuEntry(
       label: label,
-      icon: sort.key == key ? MoonswingGlyph.check : null,
+      icon: !ranked && sort.key == key ? MoonswingGlyph.check : null,
       onTap: () => _controller.sort = FileSort(
         key: key,
-        ascending: sort.key == key ? sort.ascending : true,
+        ascending: !ranked && sort.key == key ? sort.ascending : true,
       ),
     );
     _showMenu(at, [
+      if (_controller.inSearch)
+        MoonswingMenuEntry(
+          label: 'Sort by best match',
+          icon: ranked ? MoonswingGlyph.check : null,
+          onTap: _controller.sortByRelevance,
+        ),
       by('Sort by name', FileSortKey.name),
       by('Sort by size', FileSortKey.size),
       by('Sort by date modified', FileSortKey.modified),
       by('Sort by kind', FileSortKey.type),
-      MoonswingMenuEntry(
-        label: sort.ascending ? 'Reverse the order' : 'Restore the order',
-        icon: sort.ascending
-            ? MoonswingGlyph.caretDown
-            : MoonswingGlyph.caretUp,
-        onTap: () => _controller.sort = FileSort(
-          key: sort.key,
-          ascending: !sort.ascending,
+      if (!ranked)
+        MoonswingMenuEntry(
+          label: sort.ascending ? 'Reverse the order' : 'Restore the order',
+          icon: sort.ascending
+              ? MoonswingGlyph.caretDown
+              : MoonswingGlyph.caretUp,
+          onTap: () => _controller.sort = FileSort(
+            key: sort.key,
+            ascending: !sort.ascending,
+          ),
         ),
-      ),
       MoonswingMenuEntry(
         label: _controller.showHidden
             ? 'Hide hidden files'
@@ -491,8 +535,12 @@ class FileBrowserState extends State<FileBrowser> {
 
   bool get _readOnlyPlace => _controller.inTrash || _controller.inTrashedFolder;
 
+  /// Nowhere something new can be put: the trash, or what a search found,
+  /// which is no folder at all.
+  bool get _noFolderHere => _readOnlyPlace || _controller.inSearch;
+
   void _newFolder() {
-    if (_readOnlyPlace) return;
+    if (_noFolderHere) return;
     _showDialog(
       BrowserNameDialog(
         title: 'New folder',
@@ -507,7 +555,7 @@ class FileBrowserState extends State<FileBrowser> {
   }
 
   void _newFile() {
-    if (_readOnlyPlace) return;
+    if (_noFolderHere) return;
     _showDialog(
       BrowserNameDialog(
         title: 'New file',
@@ -578,6 +626,10 @@ class FileBrowserState extends State<FileBrowser> {
 
   Future<void> _paste({String? into}) async {
     if (_readOnlyPlace) return;
+    if (into == null && _controller.inSearch) {
+      _say('Open a folder to paste into it.');
+      return;
+    }
     final clip = await _controller.clipboard.read();
     if (!mounted) return;
     if (clip == null || clip.isEmpty) {
@@ -596,7 +648,7 @@ class FileBrowserState extends State<FileBrowser> {
 
   void _duplicateSelection() {
     final paths = _selectedPaths;
-    if (paths.isEmpty || _readOnlyPlace) return;
+    if (paths.isEmpty || _noFolderHere) return;
     // A copy landing on itself is given another name; nothing to ask.
     _controller.run(FileOperation.copy(paths, _controller.location));
   }
@@ -613,7 +665,11 @@ class FileBrowserState extends State<FileBrowser> {
         height: 540,
         child: FileBrowser(
           parent: _controller,
-          initialLocation: _controller.location,
+          // From what a search found there is no "here" to start at, so it
+          // starts where the first of them is.
+          initialLocation: _controller.inSearch
+              ? parentOf(paths.first)
+              : _controller.location,
           request: FilePickerRequest(
             directoriesOnly: true,
             allowMultiple: false,
@@ -733,9 +789,7 @@ class FileBrowserState extends State<FileBrowser> {
     }
     if (selected.isEmpty) {
       final here =
-          request.choosesFolders &&
-          !_readOnlyPlace &&
-          _controller.error == null;
+          request.choosesFolders && !_noFolderHere && _controller.error == null;
       return (here ? (label ?? 'Use this folder') : (label ?? 'Select'), here);
     }
     if (!request.choosesFolders && selected.every((e) => e.isDirectory)) {
@@ -783,6 +837,10 @@ class FileBrowserState extends State<FileBrowser> {
       _say('Nothing can be saved into the trash.');
       return;
     }
+    if (_controller.inSearch) {
+      _say('Open a folder to save into it.');
+      return;
+    }
     final path = joinPath(_controller.location, name);
     switch (FileSystemEntity.typeSync(path)) {
       case FileSystemEntityType.notFound:
@@ -810,6 +868,12 @@ class FileBrowserState extends State<FileBrowser> {
     }
     if (_editingPath.value) {
       _editingPath.value = false;
+      _focus.requestFocus();
+      return true;
+    }
+    if (_controller.inSearch) {
+      // Out of the search, back to the folder it was started from.
+      _controller.endSearch();
       _focus.requestFocus();
       return true;
     }
@@ -841,6 +905,13 @@ class FileBrowserState extends State<FileBrowser> {
     );
   }
 
+  /// Ctrl+Shift+F: the search field, looking in every folder rather than
+  /// this one — for whatever it already holds, when it holds something.
+  void _searchEverywhere() {
+    if (!_controller.inSearch) _controller.searchEverywhere(_search.text);
+    _focusSearch();
+  }
+
   void _move(int delta, {required bool extend}) {
     final landed = _controller.moveCursor(delta, extend: extend);
     if (landed != null) _content.currentState?.reveal(landed);
@@ -860,7 +931,7 @@ class FileBrowserState extends State<FileBrowser> {
     final shift = keys.isShiftPressed;
     final alt = keys.isAltPressed;
     if (control && key == LogicalKeyboardKey.keyF) {
-      _focusSearch();
+      shift ? _searchEverywhere() : _focusSearch();
       return KeyEventResult.handled;
     }
     if (control && key == LogicalKeyboardKey.keyL) {
@@ -999,6 +1070,7 @@ class FileBrowserState extends State<FileBrowser> {
 
   String get _emptyHint {
     if (_controller.inTrash) return 'The trash is empty.';
+    if (_controller.inSearch) return 'Nothing was found.';
     final request = _request;
     if (request == null) return 'This folder is empty.';
     if (request.directoriesOnly) return 'There are no folders in here.';
@@ -1057,6 +1129,7 @@ class FileBrowserState extends State<FileBrowser> {
               onActivate: _activate,
               onMenu: _openMenuFor,
               emptyHint: _emptyHint,
+              onSearchEverywhere: _controller.searchEverywhere,
             ),
           ),
         ),
@@ -1088,11 +1161,16 @@ class FileBrowserState extends State<FileBrowser> {
                 title: request?.effectiveTitle ?? widget.title,
                 trailing: SizedBox(
                   width: 240,
-                  child: MoonswingSearchField(
-                    controller: _search,
-                    focusNode: _searchFocus,
-                    hint: 'Search this folder',
-                    onChanged: (text) => _controller.query = text,
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: _everywhere,
+                    builder: (context, everywhere, _) => MoonswingSearchField(
+                      controller: _search,
+                      focusNode: _searchFocus,
+                      hint: everywhere
+                          ? 'Search everywhere'
+                          : 'Search this folder',
+                      onChanged: (text) => _controller.query = text,
+                    ),
                   ),
                 ),
               ),

@@ -40,6 +40,7 @@ class BrowserToolbar extends StatelessWidget {
     listenable: controller,
     builder: (context, _) {
       final trash = controller.inTrash || controller.inTrashedFolder;
+      final search = controller.inSearch;
       final grid = controller.viewMode == FileViewMode.grid;
       return Padding(
         padding: const EdgeInsets.fromLTRB(10, 2, 10, 8),
@@ -80,7 +81,7 @@ class BrowserToolbar extends StatelessWidget {
                 enabled: controller.total > 0,
                 onTap: onEmptyTrash,
               )
-            else if (!trash) ...[
+            else if (!trash && !search) ...[
               MoonswingIconButton(
                 icon: MoonswingGlyph.pin,
                 tooltip: controller.isBookmarked
@@ -107,18 +108,22 @@ class BrowserToolbar extends StatelessWidget {
                 },
               ),
             ),
-            MoonswingIconButton(
-              icon: MoonswingGlyph.gridLarge,
-              tooltip: 'Show as tiles',
-              active: grid,
-              onTap: () => controller.viewMode = FileViewMode.grid,
-            ),
-            MoonswingIconButton(
-              icon: MoonswingGlyph.listUl,
-              tooltip: 'Show as a list',
-              active: !grid,
-              onTap: () => controller.viewMode = FileViewMode.list,
-            ),
+            // What a search found is a list whichever this says, so it is
+            // not asked.
+            if (!search) ...[
+              MoonswingIconButton(
+                icon: MoonswingGlyph.gridLarge,
+                tooltip: 'Show as tiles',
+                active: grid,
+                onTap: () => controller.viewMode = FileViewMode.grid,
+              ),
+              MoonswingIconButton(
+                icon: MoonswingGlyph.listUl,
+                tooltip: 'Show as a list',
+                active: !grid,
+                onTap: () => controller.viewMode = FileViewMode.list,
+              ),
+            ],
           ],
         ),
       );
@@ -183,9 +188,9 @@ class _BrowserPathBarState extends State<BrowserPathBar> {
     if (!widget.editing.value) _shown = '';
     if (widget.editing.value) {
       final controller = widget.controller;
-      final path = controller.inTrash
-          ? ''
-          : tildePath(controller.location, home: controller.home);
+      final path = controller.inFolder
+          ? tildePath(controller.location, home: controller.home)
+          : '';
       _text.value = TextEditingValue(
         text: path,
         selection: TextSelection(baseOffset: 0, extentOffset: path.length),
@@ -209,7 +214,7 @@ class _BrowserPathBarState extends State<BrowserPathBar> {
     controller.open(
       expandTypedPath(
         typed,
-        relativeTo: controller.inTrash ? controller.home : controller.location,
+        relativeTo: controller.inFolder ? controller.location : controller.home,
         home: controller.home,
       ),
     );

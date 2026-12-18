@@ -10,6 +10,7 @@ import 'package:moonswing_host/standalone.dart';
 import 'package:moonfile/app/arguments.dart';
 import 'package:moonfile/browser/browser_controller.dart';
 import 'package:moonfile/browser/file_browser.dart';
+import 'package:moonfile/files/file_clipboard.dart';
 import 'package:moonfile/files/prefs.dart';
 
 /// What a chooser came to: the paths, or null when it was cancelled, and
@@ -83,10 +84,12 @@ class _MoonfileHomeState extends State<MoonfileHome> {
   void initState() {
     super.initState();
     // How the folder is shown is saved a moment after it changes; a window
-    // closed inside that moment still keeps it.
+    // closed inside that moment still keeps it. And what was copied here is
+    // served from this process, so it is handed on before the process goes.
     _lifecycle = AppLifecycleListener(
       onExitRequested: () async {
         MoonfilePrefs.instance.flush();
+        await FileClipboard.instance.handOver();
         return AppExitResponse.exit;
       },
     );

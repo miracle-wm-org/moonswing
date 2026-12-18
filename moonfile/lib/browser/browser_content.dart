@@ -8,6 +8,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:moonswing_host/moonswing_host.dart';
@@ -34,6 +35,11 @@ const double kBrowserListHeaderHeight = 28;
 
 /// Below this the list drops its last column rather than squeeze the name.
 const double kBrowserListWideAt = 520;
+
+/// How far a press on an entry is pulled before it is a drag out of the
+/// window: GTK's own threshold, well inside the slop a tap forgives, so a
+/// click that wobbles is still a click.
+const double kBrowserDragSlop = 8;
 
 /// How much bigger than the shell's own the theme draws its text, never
 /// less than 1: the extents below grow with the type and do not shrink
@@ -66,6 +72,7 @@ class BrowserContent extends StatefulWidget {
     required this.onActivate,
     required this.onMenu,
     required this.emptyHint,
+    this.onSearchEverywhere,
   });
 
   final FileBrowserController controller;
@@ -84,6 +91,10 @@ class BrowserContent extends StatefulWidget {
   /// What an empty folder says.
   final String emptyHint;
 
+  /// Takes a search of this folder that found nothing to the whole disk.
+  /// Null offers no such thing.
+  final VoidCallback? onSearchEverywhere;
+
   @override
   State<BrowserContent> createState() => BrowserContentState();
 }
@@ -100,6 +111,15 @@ class BrowserContentState extends State<BrowserContent> {
   final Stopwatch _sincePress = Stopwatch();
 
   static const Duration _doubleClick = Duration(milliseconds: 400);
+
+  /// A press on one of several selected entries, which keeps them all
+  /// selected until it turns out to be a click and not the start of a drag.
+  String? _collapseOnTap;
+
+  /// The press a drag out of the window might start from.
+  FileEntry? _pulled;
+  int _pullPointer = -1;
+  Offset _pullFrom = Offset.zero;
 
   FileBrowserController get _controller => widget.controller;
 
@@ -177,7 +197,52 @@ class BrowserContentState extends State<BrowserContent> {
     _sincePress
       ..reset()
       ..start();
+    final selection = _controller.selection;
+    if (!keys.control &&
+        !keys.shift &&
+        selection.length > 1 &&
+        selection.contains(entry.path)) {
+      // One of several: pressing it may be the start of dragging them all,
+      // so they stay selected until the press is let go where it was made.
+      _collapseOnTap = entry.path;
+      return;
+    }
+    _collapseOnTap = null;
     _controller.click(entry, toggle: keys.control, range: keys.shift);
+  }
+
+  /// The press on [entry] was a click: let go without having been pulled.
+  void _tapped(FileEntry entry) {
+    if (_collapseOnTap != entry.path) return;
+    _collapseOnTap = null;
+    _controller.click(entry);
+  }
+
+  void _pointerDown(FileEntry entry, PointerDownEvent event) {
+    if (event.buttons != kPrimaryButton) {
+      _pulled = null;
+      return;
+    }
+    _pulled = entry;
+    _pullPointer = event.pointer;
+    _pullFrom = event.position;
+  }
+
+  /// Raw pointer movement, not a recognizer: a pan in the arena would hold
+  /// every entry's tap-down back until it had lost. Past the slop the tap
+  /// has not yet given up, but the drag is GTK's from here and the engine
+  /// cancels the press the tap was watching.
+  void _pointerMove(PointerMoveEvent event) {
+    final entry = _pulled;
+    if (entry == null || event.pointer != _pullPointer) return;
+    if ((event.position - _pullFrom).distance < kBrowserDragSlop) return;
+    // One pull a press, whether or not it became a drag.
+    _pulled = null;
+    if (_controller.dragOut(entry)) _collapseOnTap = null;
+  }
+
+  void _pointerEnd(PointerEvent event) {
+    if (event.pointer == _pullPointer) _pulled = null;
   }
 
   void _menu(FileEntry? entry, Offset at) {
@@ -209,7 +274,9 @@ class BrowserContentState extends State<BrowserContent> {
 
   Widget _build(BuildContext context) {
     final controller = _controller;
-    _list = controller.viewMode == FileViewMode.list;
+    // What a search found is always a list: a tile has no room to say which
+    // folder a name was found in, and two results can share a name.
+    _list = controller.viewMode == FileViewMode.list || controller.inSearch;
     final entries = controller.visible;
     if (controller.error case final error?) {
       return _Centred(
@@ -231,11 +298,37 @@ class BrowserContentState extends State<BrowserContent> {
       if (controller.loading) {
         return const _Centred(child: MoonswingLoadingIndicator(size: 20));
       }
+      if (controller.inSearch) {
+        return _Centred(
+          child: _EmptyHint(
+            controller.query.trim().isEmpty
+                ? 'Type a name to look for it in every folder.'
+                : 'Nothing called “${controller.query}” was found.'
+                      '${controller.showHidden ? '' : ' Hidden files were '
+                                'not searched; Ctrl+H shows them.'}',
+          ),
+        );
+      }
+      final search = widget.onSearchEverywhere;
       return _Centred(
-        child: _EmptyHint(
-          controller.query.isNotEmpty
-              ? 'Nothing here matches “${controller.query}”.'
-              : widget.emptyHint,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _EmptyHint(
+              controller.query.isNotEmpty
+                  ? 'Nothing here matches “${controller.query}”.'
+                  : widget.emptyHint,
+            ),
+            if (controller.query.isNotEmpty && search != null) ...[
+              const SizedBox(height: 12),
+              MoonswingActionButton(
+                label: 'Search everywhere',
+                icon: MoonswingGlyph.search,
+                compact: true,
+                onTap: search,
+              ),
+            ],
+          ],
         ),
       );
     }
@@ -268,7 +361,11 @@ class BrowserContentState extends State<BrowserContent> {
               selection: controller.selection,
               radius: MoonswingRadii.card,
               onPress: () => _press(entry),
+              onTap: () => _tapped(entry),
               onMenu: (at) => _menu(entry, at),
+              onPointerDown: (event) => _pointerDown(entry, event),
+              onPointerMove: _pointerMove,
+              onPointerEnd: _pointerEnd,
               child: _TileBody(entry: entry, dimmed: cut.contains(entry.path)),
             );
           },
@@ -287,14 +384,20 @@ class BrowserContentState extends State<BrowserContent> {
     final controller = _controller;
     final wide = width >= kBrowserListWideAt;
     final trash = controller.inTrash;
+    final search = controller.inSearch;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _ListHeader(
-          sort: controller.sort,
+          // In the order a search ranks them, no column is the one sorted
+          // by.
+          sort: controller.sortedByRelevance ? null : controller.sort,
           wide: wide,
           trash: trash,
-          onSort: (key) => controller.sort = controller.sort.toggled(key),
+          search: search,
+          onSort: (key) => controller.sort = controller.sortedByRelevance
+              ? FileSort.by(key)
+              : controller.sort.toggled(key),
         ),
         Expanded(
           child: ListView.builder(
@@ -311,12 +414,18 @@ class BrowserContentState extends State<BrowserContent> {
                 selection: controller.selection,
                 radius: 0,
                 onPress: () => _press(entry),
+                onTap: () => _tapped(entry),
                 onMenu: (at) => _menu(entry, at),
+                onPointerDown: (event) => _pointerDown(entry, event),
+                onPointerMove: _pointerMove,
+                onPointerEnd: _pointerEnd,
                 child: _RowBody(
                   entry: entry,
                   dimmed: cut.contains(entry.path),
                   wide: wide,
                   trash: trash,
+                  search: search,
+                  home: controller.home,
                   now: now,
                 ),
               );
@@ -385,45 +494,67 @@ class _EntryFrame extends StatelessWidget {
     required this.selection,
     required this.radius,
     required this.onPress,
+    required this.onTap,
     required this.onMenu,
+    required this.onPointerDown,
+    required this.onPointerMove,
+    required this.onPointerEnd,
     required this.child,
   });
 
   final FileEntry entry;
   final FileSelection selection;
   final double radius;
+
+  /// The press, as it lands.
   final VoidCallback onPress;
+
+  /// The press let go where it was made.
+  final VoidCallback onTap;
   final ValueChanged<Offset> onMenu;
+
+  /// The pointer itself, for telling a pull — a drag out of the window —
+  /// from a click.
+  final PointerDownEventListener onPointerDown;
+  final PointerMoveEventListener onPointerMove;
+  final ValueChanged<PointerEvent> onPointerEnd;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final style = MoonswingStyle.of(context);
     return RepaintBoundary(
-      child: MoonswingHoverRegion(
-        onTapDown: (_) => onPress(),
-        onSecondaryTapDown: (details) => onMenu(details.globalPosition),
-        builder: (context, hovered) => ListenableBuilder(
-          listenable: selection,
-          builder: (context, child) {
-            final selected = selection.contains(entry.path);
-            final cursor = selection.cursor == entry.path;
-            return DecoratedBox(
-              decoration: BoxDecoration(
-                color: selected
-                    ? style.accent.withValues(alpha: hovered ? 0.34 : 0.26)
-                    : (hovered ? style.surfaceHover : null),
-                borderRadius: BorderRadius.circular(radius),
-                border: Border.all(
-                  color: cursor && selected
-                      ? style.accent
-                      : const Color(0x00000000),
+      child: Listener(
+        onPointerDown: onPointerDown,
+        onPointerMove: onPointerMove,
+        onPointerUp: onPointerEnd,
+        onPointerCancel: onPointerEnd,
+        child: MoonswingHoverRegion(
+          onTapDown: (_) => onPress(),
+          onTap: onTap,
+          onSecondaryTapDown: (details) => onMenu(details.globalPosition),
+          builder: (context, hovered) => ListenableBuilder(
+            listenable: selection,
+            builder: (context, child) {
+              final selected = selection.contains(entry.path);
+              final cursor = selection.cursor == entry.path;
+              return DecoratedBox(
+                decoration: BoxDecoration(
+                  color: selected
+                      ? style.accent.withValues(alpha: hovered ? 0.34 : 0.26)
+                      : (hovered ? style.surfaceHover : null),
+                  borderRadius: BorderRadius.circular(radius),
+                  border: Border.all(
+                    color: cursor && selected
+                        ? style.accent
+                        : const Color(0x00000000),
+                  ),
                 ),
-              ),
-              child: child,
-            );
-          },
-          child: child,
+                child: child,
+              );
+            },
+            child: child,
+          ),
         ),
       ),
     );
@@ -537,6 +668,7 @@ class _TileBody extends StatelessWidget {
 const double _kSizeColumn = 84;
 const double _kDateColumn = 132;
 const double _kOriginColumn = 220;
+const double _kOriginColumnNarrow = 150;
 
 class _RowBody extends StatelessWidget {
   const _RowBody({
@@ -544,6 +676,8 @@ class _RowBody extends StatelessWidget {
     required this.dimmed,
     required this.wide,
     required this.trash,
+    required this.search,
+    required this.home,
     required this.now,
   });
 
@@ -551,6 +685,12 @@ class _RowBody extends StatelessWidget {
   final bool dimmed;
   final bool wide;
   final bool trash;
+
+  /// A row of what a search found, which says where it found it.
+  final bool search;
+
+  /// What `~` stands for in that.
+  final String home;
   final DateTime now;
 
   @override
@@ -593,7 +733,19 @@ class _RowBody extends StatelessWidget {
                   style: dim,
                 ),
               ),
-            if (!trash)
+            // Where it was found is what tells two results apart, so it is
+            // the one column a narrow window keeps.
+            if (search)
+              SizedBox(
+                width: wide ? _kOriginColumn : _kOriginColumnNarrow,
+                child: Text(
+                  tildePath(parentOf(entry.path), home: home),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: dim,
+                ),
+              ),
+            if (!trash && (wide || !search))
               SizedBox(
                 width: _kSizeColumn,
                 child: Text(
@@ -631,12 +783,15 @@ class _ListHeader extends StatelessWidget {
     required this.sort,
     required this.wide,
     required this.trash,
+    required this.search,
     required this.onSort,
   });
 
-  final FileSort sort;
+  /// Null when the entries are in no column's order.
+  final FileSort? sort;
   final bool wide;
   final bool trash;
+  final bool search;
   final ValueChanged<FileSortKey> onSort;
 
   @override
@@ -646,7 +801,7 @@ class _ListHeader extends StatelessWidget {
         _Heading(
           label: label,
           right: right,
-          ascending: key != null && sort.key == key ? sort.ascending : null,
+          ascending: key != null && sort?.key == key ? sort?.ascending : null,
           onTap: key == null ? null : () => onSort(key),
         );
     return Container(
@@ -660,7 +815,12 @@ class _ListHeader extends StatelessWidget {
           Expanded(child: heading('Name', FileSortKey.name)),
           if (trash && wide)
             SizedBox(width: _kOriginColumn, child: heading('From', null)),
-          if (!trash)
+          if (search)
+            SizedBox(
+              width: wide ? _kOriginColumn : _kOriginColumnNarrow,
+              child: heading('Folder', null),
+            ),
+          if (!trash && (wide || !search))
             SizedBox(
               width: _kSizeColumn,
               child: heading('Size', FileSortKey.size, right: true),

@@ -174,10 +174,11 @@ class FileSort {
   /// names from A, sizes and dates from the largest and newest.
   FileSort toggled(FileSortKey key) => key == this.key
       ? FileSort(key: key, ascending: !ascending)
-      : FileSort(
-          key: key,
-          ascending: key == FileSortKey.name || key == FileSortKey.type,
-        );
+      : FileSort.by(key);
+
+  /// [key] in the direction it reads best.
+  FileSort.by(this.key)
+    : ascending = key == FileSortKey.name || key == FileSortKey.type;
 
   @override
   bool operator ==(Object other) =>

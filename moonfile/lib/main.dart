@@ -8,6 +8,12 @@
 // FileChooser portal — and so any application on the desktop — gets a file
 // from it. A surface in a Moonswing process floats the same browser itself,
 // with `package:moonfile/picker.dart`.
+//
+// This window is an ordinary one — it has the keyboard, and it is a GTK
+// window under Flutter — so it is where files meet other programs: copied
+// through GTK's clipboard in every form an editor or another file manager
+// reads, and dragged out with GTK's own drag. A browser embedded elsewhere
+// keeps the defaults (`wl-clipboard`, no drag).
 
 import 'dart:io';
 
@@ -17,6 +23,9 @@ import 'package:moonswing_host/standalone.dart';
 
 import 'package:moonfile/app/arguments.dart';
 import 'package:moonfile/app/moonfile_app.dart';
+import 'package:moonfile/files/file_clipboard.dart';
+import 'package:moonfile/files/file_drag.dart';
+import 'package:moonfile/files/gtk_file_clipboard.dart';
 import 'package:moonfile/files/prefs.dart';
 
 Future<void> main(List<String> args) async {
@@ -32,6 +41,8 @@ Future<void> main(List<String> args) async {
   }
   WidgetsFlutterBinding.ensureInitialized();
   MoonswingHost.instance = const StandaloneMoonswingHost();
+  FileClipboard.instance = FileClipboard(system: GtkFileClipboard());
+  FileDragSource.instance = GtkFileDragSource();
   final settings = MoonswingSettingsStore(moonswingConfigDirectory())..watch();
   runApp(
     MoonfileApp(
@@ -39,6 +50,7 @@ Future<void> main(List<String> args) async {
       arguments: arguments,
       onPicked: (paths, filterIndex) async {
         MoonfilePrefs.instance.flush();
+        await FileClipboard.instance.handOver();
         if (paths != null && arguments is PickArguments) {
           stdout.write(
             formatPickResult(
