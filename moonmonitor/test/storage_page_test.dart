@@ -403,6 +403,46 @@ void main() {
       expect(row('media'), findsOneWidget);
     });
 
+    testWidgets('the mouse\'s back and forward buttons retrace the folders '
+        'and lenses shown, only while it is the page showing', (tester) async {
+      useDesktopView(tester);
+      final store = storage(home: fixture.path);
+      Future<void> button(int button) async {
+        final gesture = await tester.startGesture(
+          const Offset(400, 300),
+          kind: PointerDeviceKind.mouse,
+          buttons: button,
+        );
+        await gesture.up();
+        await settle(tester);
+      }
+
+      await pump(tester, StoragePage(store: store, active: true));
+      await settle(tester);
+
+      await tester.tap(find.text('Largest files'));
+      await settle(tester);
+      await tester.tap(find.text('build.zip'));
+      await settle(tester);
+      expect(crumb('app'), findsOneWidget);
+      await tester.tap(crumb('Home'));
+      await settle(tester);
+      expect(row('media'), findsOneWidget);
+
+      await button(kBackMouseButton);
+      expect(row('build.zip'), findsOneWidget);
+      await button(kBackMouseButton);
+      expect(find.text('film.mkv'), findsOneWidget);
+      expect(crumb('app'), findsNothing);
+      await button(kForwardMouseButton);
+      expect(row('build.zip'), findsOneWidget);
+
+      // Kept built behind another page, it is not what the buttons move.
+      await pump(tester, StoragePage(store: store, active: false));
+      await button(kBackMouseButton);
+      expect(row('build.zip'), findsOneWidget);
+    });
+
     testWidgets('an arc under the pointer is named at the centre and lit in '
         'the list; clicked, it opens', (tester) async {
       useDesktopView(tester);

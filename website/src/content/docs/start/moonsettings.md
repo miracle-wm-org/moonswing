@@ -9,6 +9,7 @@ Moonsettings is every setting: Network, Bluetooth, Display, Audio, Keyboard, Sho
 Default Apps, Accounts, Shell, Window Manager and My Computer, with a search
 (<kbd>Ctrl</kbd>+<kbd>F</kbd>). The shell opens it — **Settings…** on a bar's right-click
 menu, the gear in a popup, <kbd>Super</kbd>+<kbd>S</kbd> — and does not have to be running.
+The mouse's back and forward buttons go back and forward through the pages you have opened.
 
 **Shortcuts** lists the shell's key bindings and the window manager's; click one of the
 shell's and press a new combination (see

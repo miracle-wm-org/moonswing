@@ -243,8 +243,9 @@ class _TodoBoardState extends State<TodoBoard> {
       widget.onOpenAccounts ?? _host.openAccountSettings;
 
   /// What the sidebar has picked to fill the area beside it. A notifier for
-  /// [_editing]'s reason.
-  final ValueNotifier<TodoView> _view = ValueNotifier(TodoView.board);
+  /// [_editing]'s reason, and a history for the mouse's back and forward
+  /// buttons to step along.
+  final MoonswingHistory<TodoView> _view = MoonswingHistory(TodoView.board);
 
   /// Whether the sidebar is folded to its icons — as it was last left, for
   /// the rest of the session.
@@ -526,7 +527,14 @@ class _TodoBoardState extends State<TodoBoard> {
           child: Focus(
             focusNode: _focusNode,
             onKeyEvent: _onKey,
-            child: Overlay(initialEntries: [_panelEntry]),
+            // The mouse's back and forward buttons step between the pages —
+            // but not from under an open editor, which is a layer over every
+            // page and would be left editing a card on a page gone by.
+            child: MoonswingMouseNavigation(
+              onBack: () => _editing.value == null && _view.back(),
+              onForward: () => _editing.value == null && _view.forward(),
+              child: Overlay(initialEntries: [_panelEntry]),
+            ),
           ),
         ),
       ),

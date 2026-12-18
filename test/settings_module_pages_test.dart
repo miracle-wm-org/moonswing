@@ -3,6 +3,7 @@
 
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -143,6 +144,42 @@ void main() {
       navigator.pop();
       await tester.pump();
       expect(find.text('Moonswing'), findsOneWidget);
+    });
+
+    testWidgets('the mouse\'s back button backs out of a module\'s page, '
+        'and its forward button goes in again', (tester) async {
+      await pump(tester, ShellSettingsPage(store: store));
+      Future<void> button(int button) async {
+        final gesture = await tester.startGesture(
+          const Offset(450, 300),
+          kind: PointerDeviceKind.mouse,
+          buttons: button,
+        );
+        await gesture.up();
+        await tester.pump();
+      }
+
+      await tester.tap(find.text(kModuleSettingsCategory));
+      await tester.pump();
+      await tester.tap(find.text('Clock'));
+      await tester.pump();
+      expect(find.text(SettingsCatalog.clockShowDate.label), findsOneWidget);
+
+      await button(kBackMouseButton);
+      expect(find.text(SettingsCatalog.clockShowDate.label), findsNothing);
+      expect(find.text('Battery'), findsOneWidget);
+      await button(kBackMouseButton);
+      expect(find.text('Moonswing'), findsOneWidget);
+      // The pane's first page: nowhere further back in it.
+      await button(kBackMouseButton);
+      expect(find.text('Moonswing'), findsOneWidget);
+
+      await button(kForwardMouseButton);
+      expect(find.text('Battery'), findsOneWidget);
+      await button(kForwardMouseButton);
+      expect(find.text(SettingsCatalog.clockShowDate.label), findsOneWidget);
+      await button(kForwardMouseButton);
+      expect(find.text(SettingsCatalog.clockShowDate.label), findsOneWidget);
     });
 
     testWidgets('a route naming a module opens its page over the list', (

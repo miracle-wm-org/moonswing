@@ -7,7 +7,8 @@ sidebar:
 
 Moonlab is the code dashboard: review requests, your open pull and merge requests, issues
 assigned to you, your inbox, and what you shipped, with anything left too long called stale.
-The shell does not have to be running.
+The shell does not have to be running. The mouse's back and forward buttons step between its
+pages.
 
 ## Install and run
 

@@ -3,6 +3,7 @@
 
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -242,6 +243,43 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Kanban'), findsOneWidget);
+  });
+
+  testWidgets('the mouse\'s back and forward buttons step through the '
+      'pages shown, never from under the editor', (tester) async {
+    await pump(tester, [item('a', TodoColumn.inbox)]);
+    Future<void> button(int button) async {
+      final gesture = await tester.startGesture(
+        const Offset(800, 500),
+        kind: PointerDeviceKind.mouse,
+        buttons: button,
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.text('Announcements'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Backups'));
+    await tester.pumpAndSettle();
+    expect(find.text('Backup file'), findsOneWidget);
+
+    await button(kBackMouseButton);
+    expect(find.textContaining('No summaries yet'), findsOneWidget);
+    await button(kBackMouseButton);
+    expect(find.text('Card a'), findsOneWidget);
+    await button(kForwardMouseButton);
+    expect(find.textContaining('No summaries yet'), findsOneWidget);
+    await button(kBackMouseButton);
+    expect(find.text('Card a'), findsOneWidget);
+
+    // An open editor is a layer over every page: the buttons leave it be.
+    await tester.tap(find.byType(StandaloneIconButton).first);
+    await tester.pumpAndSettle();
+    expect(find.text('New item'), findsOneWidget);
+    await button(kForwardMouseButton);
+    expect(find.text('New item'), findsOneWidget);
+    expect(find.textContaining('No summaries yet'), findsNothing);
   });
 
   testWidgets('an announcement draws a GitHub link as a chip, and is edited '

@@ -3,6 +3,7 @@
 
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moonswing_host/moonswing_host.dart';
@@ -20,6 +21,17 @@ import 'package:moonmonitor/system/system_monitor_config.dart';
 import 'package:moonmonitor/system/system_stats_store.dart';
 
 import 'monitor_harness.dart';
+
+/// A press and release of a mouse [button] in the window.
+Future<void> mouseButton(WidgetTester tester, int button) async {
+  final gesture = await tester.startGesture(
+    const Offset(600, 400),
+    kind: PointerDeviceKind.mouse,
+    buttons: button,
+  );
+  await gesture.up();
+  await tester.pump();
+}
 
 class _Sampler implements ProcessSampler {
   @override
@@ -174,6 +186,13 @@ void main() {
 
       await tester.tap(page('Overview'));
       await tester.pump();
+      expect(find.text('Vitals'), findsOneWidget);
+
+      // The mouse's back and forward buttons step through the pages shown.
+      await mouseButton(tester, kBackMouseButton);
+      expect(find.text('firefox'), findsOneWidget);
+      expect(find.text('Vitals'), findsNothing);
+      await mouseButton(tester, kForwardMouseButton);
       expect(find.text('Vitals'), findsOneWidget);
 
       await tester.tap(find.text('Collapse'));

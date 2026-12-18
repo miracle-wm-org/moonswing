@@ -48,6 +48,17 @@ Future<void> pumpTab(
   await tester.pump();
 }
 
+/// A press and release of a mouse [button] over the tab.
+Future<void> mouseButton(WidgetTester tester, int button) async {
+  final gesture = await tester.startGesture(
+    const Offset(300, 200),
+    kind: PointerDeviceKind.mouse,
+    buttons: button,
+  );
+  await gesture.up();
+  await tester.pump();
+}
+
 Finder _iconButton(ShellGlyph icon) =>
     find.byWidgetPredicate((w) => w is SettingsIconButton && w.icon == icon);
 
@@ -114,6 +125,36 @@ void main() {
     await tester.tap(_iconButton(ShellGlyph.chevronLeft));
     await tester.pump();
     expect(find.text(label(addMonths(current, -1))), findsOneWidget);
+  });
+
+  testWidgets('the mouse\'s back and forward buttons retrace the months', (
+    tester,
+  ) async {
+    await pumpTab(tester);
+    final current = DateTime(now.year, now.month, 1);
+
+    await tester.tap(_iconButton(ShellGlyph.chevronRight));
+    await tester.pump();
+    await tester.tap(_iconButton(ShellGlyph.chevronRight));
+    await tester.pump();
+    expect(find.text(label(addMonths(current, 2))), findsOneWidget);
+
+    await mouseButton(tester, kBackMouseButton);
+    expect(find.text(label(addMonths(current, 1))), findsOneWidget);
+    await mouseButton(tester, kBackMouseButton);
+    expect(find.text(thisMonth), findsOneWidget);
+    // Nowhere further back.
+    await mouseButton(tester, kBackMouseButton);
+    expect(find.text(thisMonth), findsOneWidget);
+
+    await mouseButton(tester, kForwardMouseButton);
+    expect(find.text(label(addMonths(current, 1))), findsOneWidget);
+
+    // A step of its own forgets the way forward.
+    await tester.tap(_iconButton(ShellGlyph.chevronLeft));
+    await tester.pump();
+    await mouseButton(tester, kForwardMouseButton);
+    expect(find.text(thisMonth), findsOneWidget);
   });
 
   testWidgets('Today returns to the current month', (tester) async {

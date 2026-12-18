@@ -64,21 +64,19 @@ class _MoonsettingsHomeState extends State<MoonsettingsHome> {
   // page changes.
   late final OverlayEntry _entry = OverlayEntry(builder: _buildPage);
 
-  late String _category = initialSettingsCategory(
-    widget.route,
-    notMiracle: widget.notMiracle.value,
-  );
+  /// The sidebar's page, and the way back and forward through the pages
+  /// shown — what the mouse's back and forward buttons step along.
+  late final MoonswingHistory<String> _category = MoonswingHistory(
+    initialSettingsCategory(widget.route, notMiracle: widget.notMiracle.value),
+  )..addListener(_entry.markNeedsBuild);
 
-  void _select(String category) {
-    _category = category;
-    _entry.markNeedsBuild();
-  }
+  void _select(String category) => _category.value = category;
 
   /// A search result, or a link from one page to another: the sidebar moves,
   /// and the highlight takes the Shell or Window Manager pane to its category
   /// and the row.
   void _jumpTo(SettingsField field) {
-    _category = field.route.category;
+    _category.value = field.route.category;
     if (settingsJumpNeedsHighlight(field)) _highlight.jumpTo(field);
     _entry.markNeedsBuild();
   }
@@ -88,6 +86,7 @@ class _MoonsettingsHomeState extends State<MoonsettingsHome> {
     _focusNode.dispose();
     _searchFocus.dispose();
     _highlight.dispose();
+    _category.dispose();
     super.dispose();
   }
 
@@ -137,8 +136,13 @@ class _MoonsettingsHomeState extends State<MoonsettingsHome> {
     );
   }
 
-  Widget _buildPage(BuildContext context) => SettingsView(
-    category: _category,
+  /// Inside the [Overlay], so what floats in it — a file chooser above all —
+  /// hears the buttons for itself.
+  Widget _buildPage(BuildContext context) =>
+      MoonswingMouseNavigation.history(_category, child: _buildView(context));
+
+  Widget _buildView(BuildContext context) => SettingsView(
+    category: _category.value,
     onCategorySelected: _select,
     route: widget.route,
     // The header every Moonswing app has: its title, and here the search.

@@ -35,7 +35,7 @@ path. Type in the search field (`Ctrl+F`) to filter the folder you are in, or pr
 |---|---|
 | `Enter`, double click | Open the folder, or the file with its default application |
 | `Backspace`, `Alt+Up` | Up a folder |
-| `Alt+Left`, `Alt+Right` | Back, forward |
+| `Alt+Left`, `Alt+Right`, the mouse's back and forward buttons | Back, forward |
 | `Ctrl+C`, `Ctrl+X`, `Ctrl+V` | Copy, cut, paste — [in other applications too](#other-applications) |
 | `Ctrl+F` | Search this folder |
 | `Ctrl+Shift+F` | Search every folder |

@@ -7,7 +7,8 @@ sidebar:
 
 Moonkan is the todo board: cards in five columns, standup summaries and backups (see
 [Todo board](../../configuration/todo/)). **Board** in the clock's popup opens it, and that
-popup lists the cards due today. The shell does not have to be running.
+popup lists the cards due today. The shell does not have to be running. The mouse's back and
+forward buttons step between the board and the pages beside it.
 
 ## Install and run
 

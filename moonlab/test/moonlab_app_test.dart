@@ -4,6 +4,7 @@
 
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moonswing_accounts/account_cards.dart';
@@ -20,6 +21,17 @@ import 'package:moonlab/code/code_store.dart';
 import 'package:moonlab/github/github_store.dart';
 
 import 'code_fakes.dart';
+
+/// A press and release of a mouse [button] in the window.
+Future<void> mouseButton(WidgetTester tester, int button) async {
+  final gesture = await tester.startGesture(
+    const Offset(600, 400),
+    kind: PointerDeviceKind.mouse,
+    buttons: button,
+  );
+  await gesture.up();
+  await tester.pump();
+}
 
 void main() {
   late Directory tempDir;
@@ -123,6 +135,17 @@ void main() {
       find.text('Everything waiting on you, in one place'),
       findsOneWidget,
     );
+
+    // The mouse's back and forward buttons step through the pages shown.
+    await mouseButton(tester, kBackMouseButton);
+    expect(find.byType(GithubAccountCard), findsOneWidget);
+    await mouseButton(tester, kBackMouseButton);
+    expect(
+      find.text('Everything waiting on you, in one place'),
+      findsOneWidget,
+    );
+    await mouseButton(tester, kForwardMouseButton);
+    expect(find.byType(GithubAccountCard), findsOneWidget);
   });
 
   testWidgets(
