@@ -1043,28 +1043,53 @@ class AppIconImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final path = appIconFilePath(iconName);
     if (path != null) {
-      final extent = size.toDouble();
-      if (path.toLowerCase().endsWith('.svg')) {
-        return SvgPicture.file(
-          File(path),
-          width: extent,
-          height: extent,
-          fit: BoxFit.contain,
-          errorBuilder: (_, _, _) => _fallback(),
-        );
-      }
-      return Image.file(
-        File(path),
-        width: extent,
-        height: extent,
-        filterQuality: FilterQuality.medium,
-        errorBuilder: (_, _, _) => _fallback(),
-      );
+      return IconFileImage(path: path, size: size, fallback: _fallback);
     }
     return XdgIcon(
       name: iconName,
       size: size,
       iconNotFoundBuilder: _fallback,
+    );
+  }
+}
+
+/// An icon drawn from the file at [path], decoded by its extension — see
+/// [AppIconImage] for why that is not `Image.file` alone. A file that will
+/// not decode draws [fallback].
+///
+/// [AppIconImage]'s file half, and on its own what draws an icon theme's
+/// sample icons in Settings: those are named by path because they are another
+/// theme's than the one in effect.
+class IconFileImage extends StatelessWidget {
+  const IconFileImage({
+    super.key,
+    required this.path,
+    required this.size,
+    required this.fallback,
+  });
+
+  final String path;
+  final int size;
+  final Widget Function() fallback;
+
+  @override
+  Widget build(BuildContext context) {
+    final extent = size.toDouble();
+    if (path.toLowerCase().endsWith('.svg')) {
+      return SvgPicture.file(
+        File(path),
+        width: extent,
+        height: extent,
+        fit: BoxFit.contain,
+        errorBuilder: (_, _, _) => fallback(),
+      );
+    }
+    return Image.file(
+      File(path),
+      width: extent,
+      height: extent,
+      filterQuality: FilterQuality.medium,
+      errorBuilder: (_, _, _) => fallback(),
     );
   }
 }

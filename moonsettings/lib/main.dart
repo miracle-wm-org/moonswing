@@ -20,6 +20,7 @@ import 'package:flutter/widgets.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:moonswing_accounts/github_account_store.dart';
 import 'package:moonswing_accounts/gitlab_account_store.dart';
+import 'package:moonswing_core/app_icon_theme/app_icon_theme_store.dart';
 import 'package:moonswing_core/caldav/caldav_account_store.dart';
 import 'package:moonswing_core/config.dart';
 import 'package:moonswing_core/config_store.dart';
@@ -57,6 +58,10 @@ Future<void> main(List<String> arguments) async {
   startThemeService(store);
   unawaited(ThemeStore.instance.watch());
   MaterialTextures.instance.baseDirectory = ThemeStore.instance.directory;
+  // `icon_theme`, which the Theme page picks: applied here as well, since
+  // GTK's icon theme is per process and Default Apps and the dock's pins draw
+  // application icons in this one.
+  startAppIconThemeService(store);
   // The Desktop Grid page edits the pinned icons.
   startDesktopService(store);
   // The volume sound's preview plays what a key press would, so the store it

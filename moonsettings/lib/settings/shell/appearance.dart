@@ -6,6 +6,8 @@ import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonsettings/settings/controls.dart';
 import 'package:moonsettings/settings/settings_catalog.dart';
 import 'package:moonsettings/settings/settings_search.dart' show SettingsField;
+import 'package:moonsettings/settings/shell/app_icon_theme.dart';
+import 'package:moonswing_core/app_icon_theme/app_icon_theme_store.dart';
 import 'package:moonswing_core/hover_region.dart';
 import 'package:moonswing_core/panel_background.dart' show panelRoundedCorners;
 import 'package:moonswing_core/theme/tokens.dart';
@@ -64,13 +66,23 @@ class _IconPackPreview extends StatelessWidget {
 /// [ThemeStore], not [store]; the parameter stays because every category builder
 /// takes one.
 class AppearanceSection extends StatefulWidget {
-  const AppearanceSection({super.key, required this.store, this.themes});
+  const AppearanceSection({
+    super.key,
+    required this.store,
+    this.themes,
+    this.iconThemes,
+  });
 
   final ConfigStore store;
 
   /// The theme store edited; [ThemeStore.instance] unless a test passes one.
   @visibleForTesting
   final ThemeStore? themes;
+
+  /// The store `icon_theme` is picked through; [AppIconThemeStore.instance]
+  /// unless a test passes one.
+  @visibleForTesting
+  final AppIconThemeStore? iconThemes;
 
   @override
   State<AppearanceSection> createState() => _AppearanceSectionState();
@@ -156,6 +168,15 @@ class _AppearanceSectionState extends State<AppearanceSection> {
               },
             ),
           ],
+        ),
+        const SliverSettingsSectionGap(),
+        // Between the picker and the editor, and part of neither: which icon
+        // theme draws application icons is `config.toml`'s, the same under
+        // every theme, so it is not a row of "Edit <theme>" and picking one
+        // never forks a built-in.
+        SliverSettingsSection(
+          label: 'App icons',
+          children: [AppIconThemeRow(icons: widget.iconThemes)],
         ),
         const SliverSettingsSectionGap(),
         // The editor's structure — which rows exist, their keys, the read-only

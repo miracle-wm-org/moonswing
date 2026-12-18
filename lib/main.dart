@@ -125,6 +125,7 @@ import 'package:moonswing/switcher/open_window_store.dart';
 import 'package:moonswing/switcher/switcher_controller.dart';
 import 'package:moonswing/switcher/switcher_overlay.dart';
 import 'package:moonswing/scopes.dart';
+import 'package:moonswing_core/app_icon_theme/app_icon_theme_store.dart';
 import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing_core/desktop/app_chooser.dart';
 import 'package:moonswing_core/desktop/desktop_actions.dart';
@@ -216,6 +217,9 @@ void main() async {
   startThemeService(store);
   // A theme's pictures (`panel_image`, `popup_image`) resolve beside it.
   MaterialTextures.instance.baseDirectory = ThemeStore.instance.directory;
+  // `icon_theme`: which installed icon theme GTK resolves application icons
+  // in. Before the first frame, so no icon is looked up in the wrong one.
+  startAppIconThemeService(store);
   // Moonsettings — the settings as an app of their own — writes config.toml
   // and the theme files too, so both are followed: an edit there is live here.
   unawaited(store.watch());
