@@ -340,6 +340,35 @@ void main() {
     });
   });
 
+  group('number bases', () {
+    testWidgets('a prefixed literal shows the other bases', (tester) async {
+      await pumpLauncher(tester);
+      await _type(tester, '0xff');
+
+      expect(find.text('0xFF ='), findsOneWidget);
+      expect(find.text('255', findRichText: true), findsOneWidget);
+      expect(find.text('0b11111111', findRichText: true), findsOneWidget);
+      expect(find.text('0o377', findRichText: true), findsOneWidget);
+    });
+
+    testWidgets('a named base shows that one, and only one row',
+        (tester) async {
+      await pumpLauncher(tester);
+      await _type(tester, '255 in hex');
+
+      expect(find.text('255 ='), findsOneWidget);
+      expect(find.text('0xFF', findRichText: true), findsOneWidget);
+      expect(find.textContaining('='), findsOneWidget);
+    });
+
+    testWidgets('a bare number shows no row', (tester) async {
+      await pumpLauncher(tester);
+      await _type(tester, '255');
+
+      expect(find.textContaining('='), findsNothing);
+    });
+  });
+
   group('action flyout', () {
     testWidgets('Right at the end of the query opens it', (tester) async {
       await pumpLauncher(tester);

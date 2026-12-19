@@ -346,7 +346,7 @@ shoot_stills() { # VARIANT
   # Moonsettings opens on its Theme page: its first, Network, is a spinner
   # on a machine with no NetworkManager.
   local n=3 app
-  for app in moonkan mooncal moonmonitor moonsettings moonfile moonlab; do
+  for app in moonkan mooncal moonmonitor moonsettings moonfile moonlab mooncalc; do
     wm workspace $n
     if [ $app = moonsettings ]; then
       snap run moonswing.moonsettings shell Theme >/dev/null 2>&1 &
@@ -354,6 +354,17 @@ shoot_stills() { # VARIANT
       ctl OpenApp "$app" >/dev/null
     fi
     sleep 10
+    # Mooncalc's field has the keyboard as it opens: a tape of the three
+    # things it answers, and a calculation typed but not yet kept.
+    if [ $app = mooncalc ]; then
+      local line
+      for line in "1920 * 1080" "ans / 1024" "5 km to mi" "255 in hex"; do
+        act type "$line"
+        act key Return
+      done
+      act type "sqrt(2) * 100"
+      sleep 1
+    fi
     act move 1919 540
     sleep 1
     clear_notifications

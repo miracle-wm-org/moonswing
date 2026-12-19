@@ -5,7 +5,8 @@ version: 1.0.0+1
 
 environment:
   # dart:ffi NativeCallable (monitor_watcher, lock/pam_authenticator) needs 3.1.0;
-  # math_expressions 3.2 (the launcher's calculator) raised the floor to 3.8;
+  # math_expressions 3.2 (the launcher's calculator, through mooncalc) raised
+  # the floor to 3.8;
   # timezone 0.11 (the calendar's world clocks) raised it again to 3.10;
   # weather_icons_animated 0.0.2 (the Meteocons set) raises it to 3.11.4.
   sdk: ^3.11.4
@@ -36,6 +37,11 @@ dependencies:
   # meter its system_monitor bar module draws with.
   moonmonitor:
     path: moonmonitor
+  # Mooncalc, the calculator. The shell takes its engine (lib/calc/): the
+  # launcher answers a calculation, a conversion or a number base with the
+  # same code the app does.
+  mooncalc:
+    path: mooncalc
   # The file manager, whose browser is the chooser the shell's own surfaces
   # ask for a file with (`package:moonfile/picker.dart`) and which is also the
   # standalone Moonfile app — started with `--pick`, what the FileChooser
@@ -141,9 +147,6 @@ dependencies:
   # newer than some hosts still in support.
   sqlite3: ^3.6.0
   toml: ^0.18.0
-  # 3.2.0 is the only line compatible with toml's petitparser ^7; the 3.0.x
-  # line pins petitparser ^6. It is also what raises the SDK floor above.
-  math_expressions: ^3.2.0
   xdg_icons: ^0.1.2
   # The IANA time zone database, for the calendar tab's world clocks. Unlike
   # `intl` — which month.dart deliberately refuses — this is data, not

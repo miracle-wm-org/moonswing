@@ -1,5 +1,8 @@
-// The launcher's calculator: turns a typed query into a result string, or null
-// when the query is not arithmetic.
+// The calculator: turns a typed expression into a result, or null when it is
+// not arithmetic. Mooncalc's and the shell launcher's both — the launcher asks
+// through the strict gate ([evaluateExpression]), since every query it is typed
+// is an app search first; Mooncalc's own field asks [evaluateMath], where `5`
+// is an answer and `ans` is the last one.
 //
 // Pure — no Flutter, no I/O — so the gate and the formatting are unit tested
 // without a widget in sight.
@@ -31,6 +34,14 @@ final RegExp _bareNumber = RegExp(r'^[+-]?\d+(\.\d+)?$');
 final GrammarParser _parser = GrammarParser();
 final RealEvaluator _evaluator = RealEvaluator();
 
+/// The name the previous answer is bound to in [evaluateMath].
+const String kAnswerVariable = 'ans';
+
+/// A run of letters in an expression: in [evaluateMath], each must be spelt
+/// from the names the grammar knows (and `ans`), or the parser would read it
+/// as an unbound variable.
+final RegExp _identifier = RegExp(r'[a-z]+');
+
 /// Whether [query] looks enough like arithmetic to be worth parsing.
 ///
 /// Deliberately strict. The parser is happy to read a bare identifier as a
@@ -57,9 +68,54 @@ bool looksLikeExpression(String query) {
 /// every keystroke.
 String? evaluateExpression(String query) {
   if (!looksLikeExpression(query)) return null;
+  final result = _evaluate(query.trim(), _evaluator);
+  return result == null ? null : formatResult(result);
+}
+
+/// Evaluates [expression] with no gate: a bare number is its own answer, and
+/// [ans] — the previous answer, when there is one — is bound to `ans`.
+///
+/// What a calculator's own field asks, where nothing typed is an app's name.
+/// The typographic operators a keypad shows (`×`, `÷`, `−`) are read as the
+/// ASCII ones. Null for anything that is not a finite number: a half-typed
+/// expression, an unknown name, `1/0`. Never throws.
+double? evaluateMath(String expression, {double? ans}) {
+  final text = normaliseExpression(expression);
+  if (text.isEmpty) return null;
+  // Every name must be one the grammar knows, or `ans` while there is one —
+  // the parser would otherwise take `x` as a variable and throw on it later,
+  // or worse, read `e` out of a typo as Euler's number.
+  for (final match in _identifier.allMatches(text.toLowerCase())) {
+    var rest = match.group(0)!;
+    for (final identifier in [
+      if (ans != null) kAnswerVariable,
+      ..._allowedIdentifiers,
+    ]) {
+      rest = rest.replaceAll(identifier, '');
+    }
+    if (rest.isNotEmpty) return null;
+  }
+  final evaluator = ans == null
+      ? _evaluator
+      : RealEvaluator(
+          ContextModel()..bindVariableName(kAnswerVariable, Number(ans)),
+        );
+  final result = _evaluate(text, evaluator)?.toDouble();
+  if (result == null || !result.isFinite) return null;
+  return result;
+}
+
+/// [expression] with a keypad's typographic operators made ASCII, and trimmed.
+String normaliseExpression(String expression) => expression
+    .replaceAll('×', '*')
+    .replaceAll('÷', '/')
+    .replaceAll('−', '-')
+    .replaceAll('π', 'pi')
+    .trim();
+
+num? _evaluate(String text, RealEvaluator evaluator) {
   try {
-    final result = _evaluator.evaluate(_parser.parse(query.trim()));
-    return formatResult(result);
+    return evaluator.evaluate(_parser.parse(text));
   } catch (_) {
     // Unbound variable, unbalanced parens, half-typed operator — all expected
     // while the user is still typing.

@@ -1,5 +1,6 @@
-// The launcher's unit converter: turns a typed quantity into the same quantity
-// said in other units, or null when the query is not one.
+// The unit converter, Mooncalc's and the shell launcher's: turns a typed
+// quantity into the same quantity said in other units, or null when the query
+// is not one.
 //
 // Pure — no Flutter, no I/O — so the table, the gate and the peer choice are unit
 // tested without a widget in sight. `expression.dart`'s sibling: the two rows
@@ -8,21 +9,26 @@
 
 import 'dart:math' as math;
 
-import 'package:moonswing/launcher/expression.dart' show formatResult;
+import 'package:mooncalc/calc/expression.dart' show formatResult;
 
 /// What a unit measures. Two units convert only within one of these.
 enum UnitDimension {
-  length,
-  mass,
-  temperature,
-  volume,
-  area,
-  speed,
-  time,
-  data,
-  pressure,
-  energy,
-  angle,
+  length('Length'),
+  mass('Mass'),
+  temperature('Temperature'),
+  volume('Volume'),
+  area('Area'),
+  speed('Speed'),
+  time('Time'),
+  data('Data'),
+  pressure('Pressure'),
+  energy('Energy'),
+  angle('Angle');
+
+  const UnitDimension(this.label);
+
+  /// What a person calls it: Mooncalc's Converter names its pages by it.
+  final String label;
 }
 
 /// Which family a unit belongs to, used for one thing only: a peer from a
@@ -601,6 +607,12 @@ Quantity? parseQuantity(String text) {
   if (unit == null) return null;
   return Quantity(value, unit);
 }
+
+/// Every unit of [dimension], in the table's order — most wanted first.
+List<ConvertibleUnit> unitsOf(UnitDimension dimension) => [
+  for (final unit in kConvertibleUnits)
+    if (unit.dimension == dimension) unit,
+];
 
 /// Converts [quantity] into [target], which must share its dimension.
 Quantity convertQuantity(Quantity quantity, ConvertibleUnit target) =>

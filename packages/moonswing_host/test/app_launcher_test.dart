@@ -19,7 +19,15 @@ void main() {
   test('every app is found by the command it is installed as', () {
     expect(
       [for (final app in MoonswingApp.values) app.command],
-      ['moonkan', 'moonlab', 'moonmonitor', 'moonsettings', 'mooncal', 'moonfile'],
+      [
+        'moonkan',
+        'moonlab',
+        'moonmonitor',
+        'moonsettings',
+        'mooncal',
+        'moonfile',
+        'mooncalc',
+      ],
     );
     for (final app in MoonswingApp.values) {
       expect(MoonswingApp.fromCommand(app.command), app);

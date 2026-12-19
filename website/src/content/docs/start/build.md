@@ -51,9 +51,10 @@ a `moonswing` launcher to `$PREFIX/bin` (put it on your `PATH`), and registers t
 backend. It also installs the apps that come with the shell: [Moonkan](../moonkan/), the todo
 board, [Moonlab](../moonlab/), the code dashboard, [Moonmonitor](../moonmonitor/), the system
 monitor, [Moonsettings](../moonsettings/), the settings, [Mooncal](../mooncal/), the calendar,
-and [Moonfile](../moonfile/), the file manager and file chooser. To build only: `make build`
-(and `make build-moonkan`, `make build-moonlab`, `make build-moonmonitor`,
-`make build-moonsettings`, `make build-mooncal`, `make build-moonfile`).
+[Moonfile](../moonfile/), the file manager and file chooser, and [Mooncalc](../mooncalc/), the
+calculator. To build only: `make build` (and `make build-moonkan`, `make build-moonlab`,
+`make build-moonmonitor`, `make build-moonsettings`, `make build-mooncal`, `make build-moonfile`,
+`make build-mooncalc`).
 
 ### Outside the prefix
 
