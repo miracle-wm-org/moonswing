@@ -93,7 +93,7 @@ anchor = "bottom"
 layer = "top"
 
 [panels.bottom.layout]
-left = ["clipboard"]
+left = ["mode", "clipboard"]
 center = ["dock"]
 right = ["media_player", "notifications", "launcher"]
 

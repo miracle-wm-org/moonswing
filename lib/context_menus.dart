@@ -163,6 +163,7 @@ final Map<String, (String, SettingsRoute)> _kRelatedSettings = {
   ),
   'github': ('Accounts…', SettingsRoute.accounts),
   'quick_settings': ('Settings…', const SettingsRoute()),
+  'mode': ('Window manager settings…', SettingsRoute.windowManager),
 };
 
 /// Every route [moduleMenuItems] can open, for the test that checks each one

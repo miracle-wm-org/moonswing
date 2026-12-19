@@ -99,7 +99,7 @@ void main() {
       expect(bottom.paddingHorizontal, 0);
       expect(bottom.anchor, 'bottom');
       expect(bottom.layer, 'top');
-      expect(bottom.layout.left, ['clipboard']);
+      expect(bottom.layout.left, ['mode', 'clipboard']);
       expect(bottom.layout.center, ['dock']);
       expect(bottom.layout.right,
           ['media_player', 'notifications', 'launcher']);
