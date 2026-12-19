@@ -269,6 +269,9 @@ $SUDO snap alias moonswing.mooncal mooncal >/dev/null 2>&1 ||
 # Moonfile, the file manager and file chooser, likewise.
 $SUDO snap alias moonswing.moonfile moonfile >/dev/null 2>&1 ||
     warn "could not alias moonfile; run it as moonswing.moonfile."
+# Mooncalc, the calculator, likewise.
+$SUDO snap alias moonswing.mooncalc mooncalc >/dev/null 2>&1 ||
+    warn "could not alias mooncalc; run it as moonswing.mooncalc."
 
 if [ "$MIRACLE_AUTOSTART" = 1 ]; then
     add_miracle_autostart
@@ -308,7 +311,7 @@ are the code dashboard, Moonlab (`moonlab`), which shares the shell's GitHub
 and GitLab accounts, the system monitor, Moonmonitor (`moonmonitor`), the
 settings, Moonsettings (`moonsettings`), and the calendar, Mooncal
 (`mooncal`). Moonfile (`moonfile`) is the file manager, and the file chooser
-other applications are shown.
+other applications are shown; Mooncalc (`mooncalc`) is the calculator.
 
 To remove:
 

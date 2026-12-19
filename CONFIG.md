@@ -347,6 +347,8 @@ The launcher:
 - Shows a chevron for apps with desktop actions ("New Private Window"); hover it, or press **Right** with the caret at the end, to open them.
 - Evaluates arithmetic when the query has a digit and an operator: `2^10/4` → `256`, `sqrt(16)+1` → `5`. Supports `+ - * / ^ % !`, parentheses, `sqrt`, `sin`, `cos`, `tan`, `ln`, `log`, `abs`, `ceil`, `floor` and more, and `pi` and `e`.
 - Converts units: `5 km` lists equivalents; `5 km to mi` (or `in`, `into`, `as`, `>`) gives one. Covers length, mass, temperature, volume, area, speed, time, data, pressure, energy and angle.
+- Converts number bases: `0xff`, `0b1010` or `0o17` lists the other bases; `255 in hex` (or `binary`, `octal`, `decimal`) gives one.
+- Answers all three with the same arithmetic as Mooncalc (`mooncalc`), the calculator app, which keeps a tape of answers.
 - Closes on **Escape** or a click outside the card.
 
 The default config is only written when none exists, so to add the button to an older config put `"launcher"` in a panel's layout, e.g. `right = ["media_player", "notifications", "launcher"]` under `[panels.bottom.layout]`.

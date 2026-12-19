@@ -41,6 +41,10 @@ description: |
   launcher entry and its own icon). It is also the file chooser: the shell's
   own, and the one an application asking the desktop for a file is shown.
 
+  Mooncalc, the calculator — calculations, unit conversions and number bases,
+  answered by the same arithmetic as the launcher — comes with it as
+  `moonswing.mooncalc` (with a launcher entry and its own icon).
+
   One thing a snap cannot install for you: the PAM service file.
   `/etc/pam.d/moonswing` needs root, so the lock screen falls back to the
   system `login` service — it still authenticates.
@@ -160,6 +164,16 @@ apps:
     command: bin/moonfile
     desktop: share/applications/moonfile.desktop
 
+  # `moonswing.mooncalc`: the calculator as an app of its own (mooncalc/), over
+  # the same arithmetic as the shell's launcher. Its bundle is in mooncalc/ for
+  # Moonkan's reason, and its environment is Moonkan's: it links nothing the
+  # shell stages but GTK.
+  mooncalc:
+    command: bin/mooncalc
+    desktop: share/applications/mooncalc.desktop
+    environment:
+      LD_LIBRARY_PATH: $SNAP/mooncalc/lib:$SNAP/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH
+
 parts:
   moonswing:
     plugin: flutter
@@ -212,6 +226,10 @@ parts:
              "${CRAFT_PART_SRC}/moonfile/.dart_tool" \
              "${CRAFT_PART_SRC}/moonfile/linux/flutter/ephemeral" \
              "${CRAFT_PART_SRC}/moonfile/.flutter-plugins-dependencies" \
+             "${CRAFT_PART_SRC}/mooncalc/build" \
+             "${CRAFT_PART_SRC}/mooncalc/.dart_tool" \
+             "${CRAFT_PART_SRC}/mooncalc/linux/flutter/ephemeral" \
+             "${CRAFT_PART_SRC}/mooncalc/.flutter-plugins-dependencies" \
              "${CRAFT_PART_SRC}/packages/caldav/.dart_tool" \
              "${CRAFT_PART_SRC}/packages/moonswing_accounts/.dart_tool" \
              "${CRAFT_PART_SRC}/packages/moonswing_core/.dart_tool" \
@@ -249,6 +267,10 @@ parts:
              "${CRAFT_PART_BUILD}/moonfile/.dart_tool" \
              "${CRAFT_PART_BUILD}/moonfile/linux/flutter/ephemeral" \
              "${CRAFT_PART_BUILD}/moonfile/.flutter-plugins-dependencies" \
+             "${CRAFT_PART_BUILD}/mooncalc/build" \
+             "${CRAFT_PART_BUILD}/mooncalc/.dart_tool" \
+             "${CRAFT_PART_BUILD}/mooncalc/linux/flutter/ephemeral" \
+             "${CRAFT_PART_BUILD}/mooncalc/.flutter-plugins-dependencies" \
              "${CRAFT_PART_BUILD}/packages/caldav/.dart_tool" \
              "${CRAFT_PART_BUILD}/packages/moonswing_accounts/.dart_tool" \
              "${CRAFT_PART_BUILD}/packages/moonswing_core/.dart_tool" \
@@ -346,6 +368,16 @@ parts:
       install -D -m 644 \
         "${CRAFT_PART_BUILD}/moonfile/linux/icons/org.moonswing.Moonfile.svg" \
         "${CRAFT_PART_INSTALL}/share/icons/hicolor/scalable/apps/org.moonswing.Moonfile.svg"
+      # Mooncalc (the `mooncalc` app below), the same way and into mooncalc/,
+      # with its icon beside Moonlab's.
+      (cd "${CRAFT_PART_BUILD}/mooncalc" && flutter pub get && \
+        flutter build linux --release)
+      mkdir -p "${CRAFT_PART_INSTALL}/mooncalc"
+      cp -r "${CRAFT_PART_BUILD}/mooncalc/build/linux/x64/release/bundle/." \
+        "${CRAFT_PART_INSTALL}/mooncalc/"
+      install -D -m 644 \
+        "${CRAFT_PART_BUILD}/mooncalc/linux/icons/org.moonswing.Mooncalc.svg" \
+        "${CRAFT_PART_INSTALL}/share/icons/hicolor/scalable/apps/org.moonswing.Mooncalc.svg"
     build-packages:
       - libgtk-3-dev
       - libgtk-layer-shell-dev
@@ -505,6 +537,7 @@ parts:
       moonsettings-wrapper: bin/moonsettings
       mooncal-wrapper: bin/mooncal
       moonfile-wrapper: bin/moonfile
+      mooncalc-wrapper: bin/mooncalc
       pixbuf-env: bin/moonswing-pixbuf-env
       portal-setup: bin/moonswing-portal-setup
       moonkan.desktop: share/applications/moonkan.desktop
@@ -513,6 +546,7 @@ parts:
       moonsettings.desktop: share/applications/moonsettings.desktop
       mooncal.desktop: share/applications/mooncal.desktop
       moonfile.desktop: share/applications/moonfile.desktop
+      mooncalc.desktop: share/applications/mooncalc.desktop
 
   # Resolved by shippedDataFile() in lib/config.dart, which looks under
   # /snap/<name>/current — not $SNAP, whose revisioned path would go dead in the

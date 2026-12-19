@@ -322,7 +322,7 @@ async function generateArtwork() {
 }
 
 /** The apps the landing page lists, each by the icon its own window is given. */
-export const APPS = ['moonkan', 'mooncal', 'moonlab', 'moonmonitor', 'moonsettings', 'moonfile'];
+export const APPS = ['moonkan', 'mooncal', 'moonlab', 'moonmonitor', 'moonsettings', 'moonfile', 'mooncalc'];
 
 async function copyAppIcons() {
   const dir = join(publicDir, 'app-icons');

@@ -1,7 +1,7 @@
 // Starting one Moonswing app from another, or from the shell.
 //
 // Every workspace is an app of its own — Moonkan, Moonlab, Moonmonitor,
-// Moonsettings, Mooncal, Moonfile — and the shell draws none of them, so "open
+// Moonsettings, Mooncal, Moonfile, Mooncalc — and the shell draws none of them, so "open
 // the settings on this page" is finding that program and starting it,
 // detached, so it outlives whatever asked:
 //
@@ -42,7 +42,10 @@ enum MoonswingApp {
   mooncal('mooncal', 'Mooncal'),
 
   /// The file manager.
-  moonfile('moonfile', 'Moonfile');
+  moonfile('moonfile', 'Moonfile'),
+
+  /// The calculator: calculations, conversions and number bases.
+  mooncalc('mooncalc', 'Mooncalc');
 
   const MoonswingApp(this.command, this.title);
 

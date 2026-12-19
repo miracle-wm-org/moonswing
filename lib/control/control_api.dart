@@ -113,6 +113,7 @@ const List<String> kControlApps = [
   'moonsettings',
   'mooncal',
   'moonfile',
+  'mooncalc',
 ];
 
 /// What `OpenOverview` still accepts, and the app each of the overview's tabs

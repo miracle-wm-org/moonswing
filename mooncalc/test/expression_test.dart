@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonswing/launcher/expression.dart';
+import 'package:mooncalc/calc/expression.dart';
 
 void main() {
   group('evaluateExpression', () {
@@ -68,6 +68,35 @@ void main() {
       expect(formatResult(double.nan), isNull);
       expect(formatResult(double.infinity), isNull);
       expect(formatResult(double.negativeInfinity), isNull);
+    });
+  });
+
+  group('evaluateMath', () {
+    test('a bare number is its own answer, unlike in the launcher', () {
+      expect(evaluateMath('5'), 5);
+      expect(evaluateExpression('5'), isNull);
+      expect(evaluateMath('pi'), closeTo(3.14159, 1e-5));
+    });
+
+    test('the keypad\'s typographic operators read as ASCII', () {
+      expect(evaluateMath('6 × 7'), 42);
+      expect(evaluateMath('10 ÷ 4'), 2.5);
+      expect(evaluateMath('3 − 5'), -2);
+      expect(evaluateMath('π / 2'), closeTo(1.5708, 1e-4));
+    });
+
+    test('ans is the previous answer, and nothing while there is none', () {
+      expect(evaluateMath('ans * 2', ans: 21), 42);
+      expect(evaluateMath('sqrt(ans)', ans: 16), 4);
+      expect(evaluateMath('ans * 2'), isNull);
+    });
+
+    test('an unknown name, a half-typed expression or 1/0 is null', () {
+      expect(evaluateMath('x + 1'), isNull);
+      expect(evaluateMath('2 +'), isNull);
+      expect(evaluateMath('1/0'), isNull);
+      expect(evaluateMath(''), isNull);
+      expect(evaluateMath('   '), isNull);
     });
   });
 }

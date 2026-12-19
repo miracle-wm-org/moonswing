@@ -13,8 +13,9 @@ import 'package:moonswing_core/config.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing_core/launcher/app_search.dart';
-import 'package:moonswing/launcher/expression.dart';
-import 'package:moonswing/launcher/unit_convert.dart';
+import 'package:mooncalc/calc/expression.dart';
+import 'package:mooncalc/calc/number_base.dart';
+import 'package:mooncalc/calc/unit_convert.dart';
 import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing/overlay_fade_scaffold.dart';
 import 'package:moonswing/overlay_search_field.dart';
@@ -74,6 +75,7 @@ class _LauncherOverlayState extends State<LauncherOverlay> {
   List<AppEntry> _results = const [];
   String? _mathResult;
   UnitConversion? _unitResult;
+  BaseConversion? _baseResult;
   int _selected = 0;
 
   /// Index of the row whose actions flyout is open, or null.
@@ -119,6 +121,7 @@ class _LauncherOverlayState extends State<LauncherOverlay> {
       _results = rankApps(widget.apps, value);
       _mathResult = evaluateExpression(value);
       _unitResult = convertQuery(value);
+      _baseResult = convertBaseQuery(value);
       _selected = 0;
       _flyoutRow = null;
     });
@@ -284,6 +287,13 @@ class _LauncherOverlayState extends State<LauncherOverlay> {
                   when _mathResult == null) ...[
                 const SizedBox(height: 8),
                 _UnitResultRow(theme: theme, conversion: conversion),
+              ],
+              // Disjoint from both: a prefixed literal is no quantity and
+              // carries no operator, and `255 in hex` names no unit.
+              if (_baseResult case final conversion?
+                  when _mathResult == null && _unitResult == null) ...[
+                const SizedBox(height: 8),
+                _BaseResultRow(theme: theme, conversion: conversion),
               ],
               const SizedBox(height: 8),
               // Flexible, then a fixed height: the SizedBox pins the results
@@ -479,6 +489,80 @@ class _UnitResultRow extends StatelessWidget {
               children: [
                 for (final result in conversion.results)
                   _ConvertedValue(theme: theme, quantity: result),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The number-base row, shown above the app results for `0xff`, `0b1010` or
+/// `255 in hex` — Mooncalc's Programmer page, at a glance. The
+/// [_UnitResultRow]'s shape, with each base's prefix in the muted tier where
+/// a unit's symbol would be.
+class _BaseResultRow extends StatelessWidget {
+  const _BaseResultRow({required this.theme, required this.conversion});
+
+  final ThemeConfig theme;
+  final BaseConversion conversion;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: theme.controlSurface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: theme.accent, width: 1),
+      ),
+      child: Row(
+        children: [
+          ShellIcon(ShellGlyph.code, size: 12, color: theme.muted),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(
+              '${conversion.input} =',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: theme.muted, fontSize: 14),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 3,
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 16,
+              runSpacing: 4,
+              children: [
+                for (final result in conversion.results)
+                  Text.rich(
+                    TextSpan(children: [
+                      TextSpan(
+                        text:
+                            '${result.value.isNegative ? '-' : ''}'
+                            '${result.base.prefix}',
+                        style: TextStyle(color: theme.muted, fontSize: 13),
+                      ),
+                      TextSpan(
+                        text: formatInBase(
+                          result.value.abs(),
+                          result.base,
+                          prefix: false,
+                        ),
+                        style: TextStyle(
+                          color: theme.popupForeground,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ]),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
               ],
             ),
           ),

@@ -584,7 +584,9 @@ List<McpTool> _shellTools(ShellBusClient shell) {
           'moonsettings (every setting, and the key-binding cheat sheet), '
           'mooncal (the calendar), moonkan (the todo board), moonlab (review '
           'requests and pull requests), moonmonitor (the system monitor), '
-          'moonfile (the file manager). For any other application, use '
+          'moonfile (the file manager), mooncalc (the calculator: '
+          'calculations, unit conversions, number bases). For any other '
+          'application, use '
           'shell_search_apps and shell_launch_app.',
       properties: {
         'app': Schema.string('The app.', oneOf: kControlApps),

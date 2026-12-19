@@ -115,10 +115,10 @@ packages:
     dependency: "direct main"
     description:
       name: ffi
-      sha256: d07d37192dbf97461359c1518788f203b0c9102cfd2c35a716b823741219542c
+      sha256: "6d7fd89431262d8f3125e81b50d3847a091d846eafcd4fdb88dd06f36d705a45"
       url: "https://pub.dev"
     source: hosted
-    version: "2.1.5"
+    version: "2.2.0"
   file:
     dependency: transitive
     description:
@@ -259,7 +259,7 @@ packages:
     description:
       path: "."
       ref: HEAD
-      resolved-ref: 82441990ed40f93805b39c908bcacadef6305d80
+      resolved-ref: "82441990ed40f93805b39c908bcacadef6305d80"
       url: "https://github.com/mattkae/layer_shell.dart.git"
     source: git
     version: "0.4.2"
@@ -352,7 +352,7 @@ packages:
     source: hosted
     version: "4.2960.0"
   math_expressions:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: math_expressions
       sha256: "22aca3a24e445be5f42ecf186cbded1f9951bf9ec5eb48fcddbd55e102bb11f5"
@@ -412,6 +412,13 @@ packages:
     dependency: "direct main"
     description:
       path: mooncal
+      relative: true
+    source: path
+    version: "1.0.0+1"
+  mooncalc:
+    dependency: "direct main"
+    description:
+      path: mooncalc
       relative: true
     source: path
     version: "1.0.0+1"
@@ -672,10 +679,10 @@ packages:
     dependency: transitive
     description:
       name: test_api
-      sha256: "47481c58bb92d0b1d218f0510ff5647e768f8e1256d07077a151fb520923b51d"
+      sha256: "66fba8bafcac29831bcc317f93836447cdf6dc24da57d773d0be5665f5d8d544"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.15"
+    version: "0.7.16"
   timezone:
     dependency: "direct main"
     description:
@@ -853,5 +860,5 @@ packages:
     source: hosted
     version: "3.1.4"
 sdks:
-  dart: ">=3.13.0-0 <4.0.0"
+  dart: ">=3.14.0-0 <4.0.0"
   flutter: ">=3.44.0"

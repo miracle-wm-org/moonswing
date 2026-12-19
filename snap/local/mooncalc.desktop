@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Mooncalc
+GenericName=Calculator
+Comment=Calculations, unit conversions and number bases
+Exec=moonswing.mooncalc
+Icon=${SNAP}/share/icons/hicolor/scalable/apps/org.moonswing.Mooncalc.svg
+Categories=Utility;Calculator;
+Keywords=calculator;calc;math;convert;units;conversion;hex;binary;
+StartupWMClass=org.moonswing.Mooncalc
+Terminal=false

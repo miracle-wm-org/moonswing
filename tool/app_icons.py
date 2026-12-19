@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draws the apps' icons: <app>/linux/icons/org.moonswing.<App>.svg.
 
-Six icons, one family. What they share is the night of the project's mark
+Seven icons, one family. What they share is the night of the project's mark
 (assets/moonswing-mark.svg): a rounded tile of sky lit from one side, a scatter
 of stars, moonlight in one cream, a moon somewhere in every one, and the
 subject drawn in two tones — moonlit cream and the sky's own ink. What sets
@@ -10,13 +10,14 @@ any size:
 
   * its own sky — every app is a different hour of a different night, and the
     hue alone tells two icons apart at 16px;
-  * its own silhouette — a page, three columns, a graph, a dome, a gear and a
-    folder, never two of one outline;
+  * its own silhouette — a page, three columns, a graph, a dome, a gear, a
+    folder and four signs, never two of one outline;
   * its own moon, made part of the subject rather than set behind it: the
     calendar's days are the moon's phases, a crescent rises behind the board,
     the dashboard's newest commit is a full moon among stars, the monitor's
     dial is a half moon on the horizon, the settings gear is cut from the
-    moon, and the file manager's folder carries a crescent.
+    moon, the file manager's folder carries a crescent, and the calculator's
+    division sign is a full moon over a crescent.
 
 Nothing is random, so the files diff. Change the geometry below and re-run:
 
@@ -173,7 +174,7 @@ def rounded_top_rect(x, y, w, h, r):
 
 
 # ---------------------------------------------------------------------------
-# The six.
+# The seven.
 # ---------------------------------------------------------------------------
 
 def mooncal():
@@ -360,7 +361,35 @@ def moonfile():
 standing in it and a crescent moon on its front."""
 
 
-ICONS = (mooncal, moonkan, moonlab, moonmonitor, moonsettings, moonfile)
+def mooncalc():
+    ink = '#0C1504'
+    i = Icon('mooncalc', 'mx', 'The four signs of arithmetic, the division sign a full moon over a crescent',
+             sky=('#5F8A2C', '#273F12', '#0A1404'), ink=ink, light=(176, 172))
+    i.stars(((24, 28, 1.5), (128, 18, 1.3), (234, 30, 1.6), (20, 128, 1.3),
+             (238, 130, 1.2), (28, 234, 1.4), (128, 240, 1.2)),
+            ((40, 210, 4), (226, 70, 5)))
+    # Four tiles of moonlight, faint, so the signs read as a keypad.
+    for x, y in ((40, 40), (136, 40), (40, 136), (136, 136)):
+        i.add(f'<rect x="{x}" y="{y}" width="80" height="80" rx="18" fill="{MOON}" opacity=".12"/>')
+    # A solid stroke: a gradient's box is the shape's, and a level line has
+    # none, so the minus sign would not be drawn at all.
+    sign = f'fill="none" stroke="{MOON}" stroke-width="14" stroke-linecap="round"'
+    i.add(f'<path d="M80 54 V106 M54 80 H106" {sign}/>',
+          f'<path d="M150 80 H202" {sign}/>',
+          f'<path d="M62 158 L98 194 M98 158 L62 194" {sign}/>')
+    # The division sign: its bar gold, its dots the moon — full over the bar,
+    # a crescent under it.
+    i.add(f'<path d="M150 176 H202" fill="none" stroke="{GOLD}" stroke-width="14" '
+          'stroke-linecap="round"/>')
+    i.glow(176, 150, 26)
+    i.moon(176, 150, 12, craters=False)
+    i.crescent(176, 202, 12, bite=(.46, -.26))
+    return i, """Mooncalc's icon: the four signs of arithmetic on faint keys under
+an olive night, the division sign's bar gold and its dots the moon, full above
+and a crescent below."""
+
+
+ICONS = (mooncal, moonkan, moonlab, moonmonitor, moonsettings, moonfile, mooncalc)
 
 
 def main():

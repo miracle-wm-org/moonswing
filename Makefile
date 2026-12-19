@@ -41,6 +41,11 @@ CALBUNDLE := mooncal/build/linux/x64/release/bundle
 FILEDIR := $(PREFIX)/lib/moonfile
 FILEBUNDLE := moonfile/build/linux/x64/release/bundle
 
+# Mooncalc, the calculator (mooncalc/), over the same arithmetic as the
+# shell's launcher.
+CALCDIR := $(PREFIX)/lib/mooncalc
+CALCBUNDLE := mooncalc/build/linux/x64/release/bundle
+
 PAMDIR  ?= /etc/pam.d
 
 # The portal backend is discovered through XDG_DATA_HOME / XDG_CONFIG_HOME,
@@ -51,13 +56,14 @@ XDG_CONFIG_HOME ?= $(HOME)/.config
 PORTALDIR    := $(XDG_DATA_HOME)/xdg-desktop-portal/portals
 PORTALCONFDIR := $(XDG_CONFIG_HOME)/xdg-desktop-portal
 
-.PHONY: all build build-mcp build-mooncal build-moonfile build-moonkan \
-	build-moonlab build-moonmonitor build-moonsettings install \
-	install-mooncal install-moonfile install-moonkan install-moonlab \
-	install-moonmonitor install-moonsettings install-pam install-portal \
-	uninstall uninstall-mooncal uninstall-moonfile uninstall-moonkan \
-	uninstall-moonlab uninstall-moonmonitor uninstall-moonsettings \
-	uninstall-pam uninstall-portal clean
+.PHONY: all build build-mcp build-mooncal build-mooncalc build-moonfile \
+	build-moonkan build-moonlab build-moonmonitor build-moonsettings install \
+	install-mooncal install-mooncalc install-moonfile install-moonkan \
+	install-moonlab install-moonmonitor install-moonsettings install-pam \
+	install-portal uninstall uninstall-mooncal uninstall-mooncalc \
+	uninstall-moonfile uninstall-moonkan uninstall-moonlab \
+	uninstall-moonmonitor uninstall-moonsettings uninstall-pam \
+	uninstall-portal clean
 
 all: build
 
@@ -88,9 +94,12 @@ build-mooncal:
 build-moonfile:
 	cd moonfile && flutter build linux --release
 
+build-mooncalc:
+	cd mooncalc && flutter build linux --release
+
 install: build build-mcp install-portal install-moonkan install-moonlab \
 		install-moonmonitor install-moonsettings install-mooncal \
-		install-moonfile
+		install-moonfile install-mooncalc
 	install -d $(BINDIR) $(APPDIR) $(DATADIR)
 	install -m 755 $(BUNDLE)/moonswing $(APPDIR)/moonswing
 	cp -r $(BUNDLE)/lib/. $(APPDIR)/lib/
@@ -147,6 +156,19 @@ install-moonmonitor: build-moonmonitor
 		> $(APPSDIR)/org.moonswing.Moonmonitor.desktop
 	install -m 644 moonmonitor/linux/icons/org.moonswing.Moonmonitor.svg \
 		$(ICONDIR)/org.moonswing.Moonmonitor.svg
+
+# The calculator, its desktop entry, and its icon.
+install-mooncalc: build-mooncalc
+	install -d $(BINDIR) $(CALCDIR) $(APPSDIR) $(ICONDIR)
+	install -m 755 $(CALCBUNDLE)/mooncalc $(CALCDIR)/mooncalc
+	cp -r $(CALCBUNDLE)/lib/. $(CALCDIR)/lib/
+	cp -r $(CALCBUNDLE)/data/. $(CALCDIR)/data/
+	@printf '#!/bin/sh\nexec "$(CALCDIR)/mooncalc" "$$@"\n' > $(BINDIR)/mooncalc
+	chmod 755 $(BINDIR)/mooncalc
+	sed 's|@BINDIR@|$(BINDIR)|' mooncalc/linux/org.moonswing.Mooncalc.desktop.in \
+		> $(APPSDIR)/org.moonswing.Mooncalc.desktop
+	install -m 644 mooncalc/linux/icons/org.moonswing.Mooncalc.svg \
+		$(ICONDIR)/org.moonswing.Mooncalc.svg
 
 # The settings app, its desktop entry, and its icon.
 install-moonsettings: build-moonsettings
@@ -218,7 +240,7 @@ install-portal:
 
 uninstall: uninstall-portal uninstall-moonkan uninstall-moonlab \
 		uninstall-moonmonitor uninstall-moonsettings uninstall-mooncal \
-		uninstall-moonfile
+		uninstall-moonfile uninstall-mooncalc
 	rm -f $(BINDIR)/moonswing $(BINDIR)/moonswing-mcp
 	rm -rf $(APPDIR) $(DATADIR)
 
@@ -252,6 +274,11 @@ uninstall-moonfile:
 		$(ICONDIR)/org.moonswing.Moonfile.svg
 	rm -rf $(FILEDIR)
 
+uninstall-mooncalc:
+	rm -f $(BINDIR)/mooncalc $(APPSDIR)/org.moonswing.Mooncalc.desktop \
+		$(ICONDIR)/org.moonswing.Mooncalc.svg
+	rm -rf $(CALCDIR)
+
 uninstall-pam:
 	rm -f $(PAMDIR)/moonswing
 
@@ -267,3 +294,4 @@ clean:
 	cd moonsettings && flutter clean
 	cd mooncal && flutter clean
 	cd moonfile && flutter clean
+	cd mooncalc && flutter clean

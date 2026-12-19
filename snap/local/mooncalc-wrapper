@@ -1,0 +1,11 @@
+#!/bin/sh
+# Launcher for Mooncalc, the calculator as an app of its own
+# (`moonswing.mooncalc`).
+#
+# Moonkan's launcher, for Moonkan's reasons: none of the shell's start-up, only
+# the image loaders, since it draws a GTK window with the same staged GTK.
+set -eu
+
+. "$SNAP/bin/moonswing-pixbuf-env"
+
+exec "$SNAP/mooncalc/mooncalc" "$@"
