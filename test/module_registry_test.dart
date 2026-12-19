@@ -11,6 +11,7 @@ import 'package:moonswing/modules/keybinds.dart';
 import 'package:moonswing/modules/keyboard_layout.dart';
 import 'package:moonswing/modules/launcher.dart';
 import 'package:moonswing/modules/media_player.dart';
+import 'package:moonswing/modules/mode.dart';
 import 'package:moonswing/modules/network.dart';
 import 'package:moonswing/modules/notifications.dart';
 import 'package:moonswing/modules/quick_settings.dart';
@@ -54,6 +55,7 @@ void main() {
       stocksModule,
       clipboardModule,
       quickSettingsModule,
+      modeModule,
     ];
     for (final module in modules) {
       Module.register(module);

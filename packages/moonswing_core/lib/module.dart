@@ -33,6 +33,7 @@ const List<String> kModuleKeys = [
   'stocks',
   'clipboard',
   'quick_settings',
+  'mode',
 ];
 
 /// A module that exists in a bar.

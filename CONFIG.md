@@ -96,6 +96,7 @@ Module names:
 | `github`          | GitHub notifications |
 | `notifications`   | Notification bell and panel |
 | `scratchpad`      | Shows or hides the scratchpad (Miracle WM only) |
+| `mode`            | The window manager's current mode (Miracle WM only) |
 | `stocks`          | Stock quotes |
 | `clipboard`       | Clipboard history panel |
 
@@ -688,6 +689,15 @@ out of the bar.
 No settings and no count (the window manager does not report one). If the
 window manager cannot be reached the icon dims and the tooltip says why; the
 next click retries.
+
+### Mode
+
+Shows the mode Miracle WM is in: **Default**, **Resize**, **Dragging**,
+**Moving**, **Overview** or **Locked**. It changes as the window manager does.
+Needs Miracle WM; on other compositors the module is left out of the bar.
+
+No settings. If the window manager cannot be reached the word dims beside a
+warning, hovering says why, and a click retries.
 
 ### Clipboard
 

@@ -382,6 +382,7 @@ const Map<String, ShellGlyph> _kModuleIcons = {
   'keybinds': ShellGlyph.keyboard,
   'keyboard_layout': ShellGlyph.language,
   'launcher': ShellGlyph.search,
+  'mode': ShellGlyph.shapes,
   'quick_settings': ShellGlyph.sliders,
   'scratchpad': ShellGlyph.layers,
   'sound_control': ShellGlyph.volumeHigh,
