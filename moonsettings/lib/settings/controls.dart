@@ -2418,6 +2418,9 @@ class SettingsTextField extends StatefulWidget {
     this.maxLines = 1,
     this.minLines,
     this.obscureText = false,
+    this.fontSize = ShellFontSizes.body,
+    this.verticalPadding = 8,
+    this.selectAllOnFocus = true,
   });
 
   /// The text the field starts with. Ignored when [controller] is supplied —
@@ -2466,6 +2469,13 @@ class SettingsTextField extends StatefulWidget {
 
   /// Draws the text as dots — a password. Single-line only.
   final bool obscureText;
+
+  final double fontSize;
+  final double verticalPadding;
+
+  /// Whether taking the keyboard selects a one-line field's text. False
+  /// leaves the caret where it was.
+  final bool selectAllOnFocus;
 
   @override
   _SettingsTextFieldState createState() => _SettingsTextFieldState();
@@ -2569,7 +2579,7 @@ class _SettingsTextFieldState extends State<SettingsTextField>
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: ShellFontSizes.body,
+                              fontSize: widget.fontSize,
                               color: theme.popupForeground.withValues(
                                 alpha: 0.35,
                               ),
@@ -2585,10 +2595,12 @@ class _SettingsTextFieldState extends State<SettingsTextField>
             controller: _controller,
             focusNode: _focusNode,
             autofocus: widget.autofocus,
+            // Null is the platform's own answer.
+            selectAllOnFocus: widget.selectAllOnFocus ? null : false,
             // Pointer handling is the EditableTextMouseSelection's above.
             rendererIgnoresPointer: true,
             style: TextStyle(
-              fontSize: ShellFontSizes.body,
+              fontSize: widget.fontSize,
               color: theme.popupForeground,
               fontFamily: theme.fontFamily,
             ),
@@ -2614,7 +2626,10 @@ class _SettingsTextFieldState extends State<SettingsTextField>
 
     return Container(
       width: widget.width,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: widget.verticalPadding,
+      ),
       decoration: BoxDecoration(
         color: theme.popupBackground,
         borderRadius: BorderRadius.circular(ShellRadii.control),

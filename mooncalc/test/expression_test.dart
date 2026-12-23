@@ -99,4 +99,82 @@ void main() {
       expect(evaluateMath('   '), isNull);
     });
   });
+
+  group('scientific', () {
+    void near(String expression, double value, {bool degrees = false}) =>
+        expect(
+          evaluateMath(
+            expression,
+            angles: degrees ? AngleUnit.degrees : AngleUnit.radians,
+          ),
+          closeTo(value, 1e-9 * (value.abs() + 1)),
+          reason: expression,
+        );
+
+    test('hyperbolics, roots and logarithms', () {
+      near('sinh(1)', 1.1752011936438014);
+      near('cosh(1)', 1.5430806348152437);
+      near('tanh(1)', 0.7615941559557649);
+      near('tanh(1000)', 1);
+      near('asinh(sinh(2))', 2);
+      near('arcsinh(-1)', -0.881373587019543);
+      near('acosh(cosh(2))', 2);
+      near('atanh(0.5)', 0.5493061443340548);
+      near('cbrt(-27)', -3);
+      near('nrt(3, -8)', -2);
+      near('nrt(4, 16)', 2);
+      near('log(1000)', 3);
+      near('log(2, 8)', 3);
+      expect(evaluateMath('acosh(0)'), isNull);
+      // The launcher knows them too.
+      expect(evaluateExpression('log(100)'), '2');
+    });
+
+    test('degrees are exact at the quarter turns', () {
+      expect(evaluateMath('sin(180)', angles: AngleUnit.degrees), 0);
+      expect(evaluateMath('cos(90)', angles: AngleUnit.degrees), 0);
+      expect(evaluateMath('cos(-180)', angles: AngleUnit.degrees), -1);
+      expect(evaluateMath('tan(90)', angles: AngleUnit.degrees), isNull);
+      near('sin(30)', 0.5, degrees: true);
+      near('cos(60)', 0.5, degrees: true);
+      near('tan(45)', 1, degrees: true);
+      near('asin(1)', 90, degrees: true);
+      near('acos(0)', 90, degrees: true);
+      near('atan(1)', 45, degrees: true);
+      near('asin(1)', 1.5707963267948966);
+    });
+
+    test('what is written on paper', () {
+      near('2π', 6.283185307179586);
+      near('π2', 6.283185307179586);
+      near('2πℯ', 17.079468445347132);
+      near('3(4 + 1)', 15);
+      near('(1+1)(2+2)', 8);
+      near('2sqrt(16)', 8);
+      near('2 log(100)', 4);
+      near('3!2', 12);
+      near('.5 + 1.', 1.5);
+      near('1.5e3', 1500);
+      near('1.5E-3', 0.0015);
+      near('2^1e1', 1024);
+      near('10^-3', 0.001);
+      near('2^-3^2', 1 / 512);
+      near('sqrt(16', 4);
+      near('2ℯ+3', 8.43656365691809);
+      expect(evaluateMath('2ans', ans: 21), 42);
+    });
+
+    test('e to a power takes only the power', () {
+      near('e^2+1', 8.38905609893065);
+      near('ℯ^(1)*2', 5.43656365691809);
+      expect(evaluateExpression('e^0+1'), '2');
+    });
+
+    test('a factorial is of a whole number, and never a long wait', () {
+      expect(evaluateMath('5!'), 120);
+      expect(evaluateMath('0!'), 1);
+      expect(evaluateMath('2.5!'), isNull);
+      expect(evaluateMath('999999999999!'), isNull);
+    });
+  });
 }

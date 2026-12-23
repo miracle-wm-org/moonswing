@@ -61,33 +61,25 @@ class _ConverterPageState extends State<ConverterPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const MoonswingPageHeader(
-            title: 'Converter',
-            subtitle:
-                'One amount in every unit at once. The launcher answers the '
-                'same table: type 5 km to mi, or just 1 kg.',
-          ),
+          const MoonswingPageHeader(title: 'Converter'),
           MoonswingPageColumn(
             padding: kMoonswingPagePadding,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // A second line of tabs where one will not hold them, so
+                // every kind is in sight; the rule closes the last.
                 Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
                   children: [
-                    // Each its own width: a pill fills the width it is
-                    // given, and a wrap gives it the whole row.
                     for (final dimension in UnitDimension.values)
-                      IntrinsicWidth(
-                        child: MoonswingOptionButton(
-                          label: dimension.label,
-                          selected: dimension == _dimension,
-                          onTap: () => setState(() => _dimension = dimension),
-                        ),
+                      MoonswingTab(
+                        label: dimension.label,
+                        selected: dimension == _dimension,
+                        onTap: () => setState(() => _dimension = dimension),
                       ),
                   ],
                 ),
+                Container(height: 1, color: MoonswingStyle.of(context).divider),
                 const SizedBox(height: 16),
                 Row(
                   children: [

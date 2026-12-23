@@ -227,6 +227,12 @@ FontGlyph? materialGlyph(ShellGlyph glyph, IconPack style) => switch (glyph) {
     Symbols.equal_rounded,
     Symbols.equal_sharp,
   ),
+  ShellGlyph.function => _m(
+    style,
+    Symbols.function,
+    Symbols.function_rounded,
+    Symbols.function_sharp,
+  ),
   // Arrows and chevrons.
   ShellGlyph.arrowUp => _m(
     style,

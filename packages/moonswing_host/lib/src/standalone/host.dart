@@ -58,6 +58,7 @@ FaIconData fontAwesomeOf(MoonswingGlyph glyph) => switch (glyph) {
   MoonswingGlyph.duplicate => FontAwesomeIcons.solidClone,
   MoonswingGlyph.edit => FontAwesomeIcons.pen,
   MoonswingGlyph.equals => FontAwesomeIcons.equals,
+  MoonswingGlyph.function => FontAwesomeIcons.squareRootVariable,
   MoonswingGlyph.externalLink => FontAwesomeIcons.arrowUpRightFromSquare,
   MoonswingGlyph.eye => FontAwesomeIcons.solidEye,
   MoonswingGlyph.eyeSlash => FontAwesomeIcons.solidEyeSlash,

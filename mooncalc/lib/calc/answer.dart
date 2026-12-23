@@ -66,14 +66,18 @@ final class BaseAnswer extends CalcAnswer {
 }
 
 /// Answers [query], or null when it is none of the three. [ans] is bound to
-/// `ans` in a calculation. Never throws.
-CalcAnswer? answerQuery(String query, {double? ans}) {
+/// `ans` in a calculation, and its angles are in [angles]. Never throws.
+CalcAnswer? answerQuery(
+  String query, {
+  double? ans,
+  AngleUnit angles = AngleUnit.radians,
+}) {
   final trimmed = query.trim();
   if (trimmed.isEmpty) return null;
   // A prefixed literal first: `0b10` must not be read by a grammar that might
   // one day take `b10` for a name.
   if (convertBaseQuery(trimmed) case final base?) return BaseAnswer(base);
-  if (evaluateMath(trimmed, ans: ans) case final value?) {
+  if (evaluateMath(trimmed, ans: ans, angles: angles) case final value?) {
     return MathAnswer(value);
   }
   if (convertQuery(trimmed) case final conversion?) {

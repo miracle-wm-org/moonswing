@@ -57,6 +57,7 @@ enum MoonswingGlyph {
   folder,
   folderFilled,
   folderOpen,
+  function,
   gauge,
   gridLarge,
   home,

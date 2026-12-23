@@ -560,6 +560,8 @@ class StandaloneEditableText extends StatefulWidget {
     this.inputFormatters,
     this.autofocus = false,
     this.obscureText = false,
+    this.fontSize,
+    this.selectAllOnFocus = true,
   });
 
   final TextEditingController controller;
@@ -572,6 +574,10 @@ class StandaloneEditableText extends StatefulWidget {
   final List<TextInputFormatter>? inputFormatters;
   final bool autofocus;
   final bool obscureText;
+
+  /// Null is the ambient text style's.
+  final double? fontSize;
+  final bool selectAllOnFocus;
 
   @override
   State<StandaloneEditableText> createState() => _StandaloneEditableTextState();
@@ -605,13 +611,15 @@ class _StandaloneEditableTextState extends State<StandaloneEditableText>
     final theme = MoonswingStyle.of(context);
     final style = DefaultTextStyle.of(
       context,
-    ).style.copyWith(color: theme.popupForeground);
+    ).style.copyWith(color: theme.popupForeground, fontSize: widget.fontSize);
     final multiline = widget.maxLines > 1 && !widget.obscureText;
     final field = EditableText(
       key: editableTextKey,
       controller: widget.controller,
       focusNode: _focus,
       autofocus: widget.autofocus,
+      // Null is the platform's own answer.
+      selectAllOnFocus: widget.selectAllOnFocus ? null : false,
       style: style,
       cursorColor: theme.accentText,
       backgroundCursorColor: theme.divider,
@@ -686,7 +694,10 @@ class _StandaloneTextFieldState extends State<StandaloneTextField> {
       listenable: _focus,
       builder: (context, child) => Container(
         constraints: const BoxConstraints(minHeight: 32),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        padding: EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: spec.verticalPadding(7),
+        ),
         decoration: BoxDecoration(
           color: theme.controlSurface,
           borderRadius: BorderRadius.circular(MoonswingRadii.control),
@@ -706,6 +717,8 @@ class _StandaloneTextFieldState extends State<StandaloneTextField> {
         minLines: spec.minLines,
         inputFormatters: spec.inputFormatters,
         obscureText: spec.obscureText,
+        fontSize: spec.fontSize,
+        selectAllOnFocus: spec.selectAllOnFocus,
       ),
     );
   }

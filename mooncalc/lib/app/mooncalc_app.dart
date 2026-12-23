@@ -1,4 +1,4 @@
-// Mooncalc's window: the calculator, the converter and the number bases,
+// Mooncalc's window: the calculator, plain and scientific, the converter and the number bases,
 // filling a `MoonswingStandaloneApp` drawn through the standalone host in the
 // shell's theme.
 
@@ -14,6 +14,7 @@ import 'package:mooncalc/programmer/programmer_page.dart';
 /// Mooncalc's pages, in its sidebar's order.
 enum MooncalcPage {
   calculator('Calculator', MoonswingGlyph.equals),
+  scientific('Scientific', MoonswingGlyph.function),
   converter('Converter', MoonswingGlyph.swap),
   programmer('Programmer', MoonswingGlyph.code);
 
@@ -123,13 +124,21 @@ class _MooncalcHomeState extends State<MooncalcHome> {
             collapsed: _collapsed,
           ),
           // Every page kept built, so the tape, an amount being converted
-          // and a number being read survive a visit elsewhere.
+          // and a number being read survive a visit elsewhere. The two
+          // calculators are one, with more keys or fewer.
           body: IndexedStack(
-            index: shown.index,
+            index: switch (shown) {
+              MooncalcPage.calculator || MooncalcPage.scientific => 0,
+              MooncalcPage.converter => 1,
+              MooncalcPage.programmer => 2,
+            },
             children: [
               CalculatorPage(
                 session: _session,
-                active: shown == MooncalcPage.calculator,
+                scientific: shown == MooncalcPage.scientific,
+                active:
+                    shown == MooncalcPage.calculator ||
+                    shown == MooncalcPage.scientific,
               ),
               const ConverterPage(),
               const ProgrammerPage(),

@@ -149,6 +149,9 @@ class ShellMoonswingHost extends MoonswingHost {
         minLines: spec.minLines,
         inputFormatters: spec.inputFormatters,
         obscureText: spec.obscureText,
+        fontSize: spec.fontSize,
+        verticalPadding: spec.verticalPadding(8),
+        selectAllOnFocus: spec.selectAllOnFocus,
       );
 
   @override

@@ -201,6 +201,8 @@ class MoonswingTextField extends StatelessWidget {
     this.minLines,
     this.inputFormatters,
     this.obscureText = false,
+    this.fontSize = MoonswingFontSizes.body,
+    this.selectAllOnFocus = true,
   });
 
   final TextEditingController controller;
@@ -217,6 +219,20 @@ class MoonswingTextField extends StatelessWidget {
   final int maxLines;
   final int? minLines;
   final List<TextInputFormatter>? inputFormatters;
+
+  /// The size the text is set in; the field's padding grows with it. Past
+  /// [MoonswingFontSizes.body] only where the field is what the page is for.
+  final double fontSize;
+
+  /// Whether taking the keyboard selects what a one-line field holds, as a
+  /// form's fields do. False leaves the caret where it was — for a field that
+  /// something beside it also types into.
+  final bool selectAllOnFocus;
+
+  /// The padding above and below the text, for a host whose body-sized field
+  /// has [base].
+  double verticalPadding(double base) =>
+      base + (fontSize - MoonswingFontSizes.body) * 0.5;
 
   @override
   Widget build(BuildContext context) =>

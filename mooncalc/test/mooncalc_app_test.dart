@@ -1,4 +1,4 @@
-// The app: the window and its three pages, the calculator's field, tape and
+// The app: the window and its four pages, the calculator's field, tape and
 // keypad, the converter and the number bases, and copying any answer.
 
 import 'package:flutter/gestures.dart';
@@ -8,7 +8,9 @@ import 'package:moonswing_host/moonswing_host.dart';
 import 'package:moonswing_host/standalone.dart';
 
 import 'package:mooncalc/app/mooncalc_app.dart';
+import 'package:mooncalc/calc/expression.dart';
 import 'package:mooncalc/calculator/calculator_page.dart';
+import 'package:mooncalc/calculator/keypad.dart';
 import 'package:mooncalc/programmer/programmer_page.dart';
 
 /// The standalone host, except that copying is written down rather than done.
@@ -41,8 +43,9 @@ void main() {
   Future<void> pumpApp(
     WidgetTester tester, {
     MooncalcPage page = MooncalcPage.calculator,
+    Size size = const Size(900, 720),
   }) async {
-    tester.view.physicalSize = const Size(900, 720);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     host = RecordingHost();
@@ -81,7 +84,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('a window of three pages, opening on the calculator', (
+  testWidgets('a window of four pages, opening on the calculator', (
     tester,
   ) async {
     await pumpApp(tester);
@@ -161,6 +164,117 @@ void main() {
     expect(field(tester), isEmpty);
   });
 
+  // On Linux, where a one-line field selects itself as it takes the keyboard:
+  // a click on a key took it away and gave it back, so each replaced the last.
+  testWidgets('each key adds to what is typed, at the caret', (tester) async {
+    await pumpApp(tester);
+    Future<void> click(Finder finder) async {
+      await tester.tap(finder.last, kind: PointerDeviceKind.mouse);
+      await tester.pump();
+      await tester.pump();
+    }
+
+    for (final key in ['1', '2', '+', '3', '4']) {
+      await click(find.text(key));
+    }
+    expect(field(tester), '12+34');
+
+    // Nor after the keyboard has been elsewhere.
+    FocusManager.instance.primaryFocus!.unfocus();
+    await tester.pump();
+    await click(find.text('5'));
+    expect(field(tester), '12+345');
+    await click(find.text('Scientific'));
+    await click(find.text('n!'));
+    expect(field(tester), '12+345!');
+
+    final controller = tester
+        .widget<EditableText>(find.byType(EditableText))
+        .controller;
+    controller.selection = const TextSelection.collapsed(offset: 2);
+    await click(find.text('0'));
+    expect(field(tester), '120+345!');
+    expect(controller.selection, const TextSelection.collapsed(offset: 3));
+    await tester.pump(const Duration(seconds: 1));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
+  testWidgets(
+    'the keypad fills the window, and stays put as answers are kept',
+    (tester) async {
+      await pumpApp(tester, size: const Size(1430, 970));
+      final keypad = tester.getRect(find.byType(CalculatorKeypad));
+      expect(keypad.bottom, 950);
+      expect(keypad.height, greaterThan(970 / 2));
+      for (var i = 0; i < 12; i++) {
+        await typeIntoCalculator(tester, '$i + 100');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pump();
+      }
+      expect(tester.getRect(find.byType(CalculatorKeypad)), keypad);
+      // The newest is in sight, the oldest a scroll away.
+      expect(find.text('11 + 100').hitTestable(), findsOneWidget);
+      expect(find.text('0 + 100').hitTestable(), findsNothing);
+    },
+  );
+
+  testWidgets('the scientific page has the functions, and an angle unit', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    expect(find.text('sinh'), findsNothing);
+    await typeIntoCalculator(tester, '1+');
+    await tester.tap(find.text('Scientific'));
+    await tester.pump();
+    // One calculator with more keys: what was typed is still there.
+    expect(field(tester), '1+');
+    for (final key in ['sin', '3', '0', ')']) {
+      await tapKey(tester, key);
+    }
+    expect(field(tester), '1+sin(30)');
+    await tapKey(tester, 'Rad');
+    expect(find.text('= 1.5'), findsOneWidget);
+    expect(find.text('Degrees'), findsOneWidget);
+    await tapKey(tester, 'Deg');
+    expect(find.text('= 1.5'), findsNothing);
+  });
+
+  testWidgets('no page overflows a small window or a large one', (
+    tester,
+  ) async {
+    for (final page in MooncalcPage.values) {
+      for (final size in const [Size(560, 380), Size(2200, 1300)]) {
+        await pumpApp(tester, page: page, size: size);
+        expect(tester.takeException(), isNull, reason: '$page at $size');
+        await tester.pumpWidget(const SizedBox());
+      }
+    }
+  });
+
+  test('every key that is a whole term types one that is answered', () {
+    // A function's key opens a bracket, and an operator's follows a number.
+    for (final row in [...kScientificKeys, ...kCalculatorKeys]) {
+      for (final key in row) {
+        if (key.action != KeyAction.insert || key.label == ',') continue;
+        final typed = switch (key.kind) {
+          KeyKind.function when key.insert == 'nrt(' => 'nrt(3,8',
+          // Every one of them is defined at one.
+          KeyKind.function when key.label != 'tanh⁻¹' => '${key.insert}1',
+          KeyKind.function => '${key.insert}0',
+          KeyKind.operator when key.label == '(' => '(2',
+          KeyKind.operator when key.label == ')' => '(2)',
+          KeyKind.operator => '2${key.insert}3',
+          KeyKind.digit when key.label == '.' => '.5',
+          _ => key.insert,
+        };
+        expect(
+          evaluateMath(typed, ans: 1),
+          isNotNull,
+          reason: '${key.label} types $typed',
+        );
+      }
+    }
+  });
+
   testWidgets('an answer is copied as it reads', (tester) async {
     await pumpApp(tester);
     await typeIntoCalculator(tester, '1 kg to lb');
@@ -219,11 +333,11 @@ void main() {
     await pumpApp(tester);
     await tester.tap(find.text('Programmer'));
     await tester.pump();
-    expect(find.textContaining('A whole number in every base'), findsOneWidget);
+    expect(find.byType(ProgrammerPage), findsOneWidget);
     await mouseButton(tester, kBackMouseButton);
     await tester.pump();
     final stack = tester.widget<IndexedStack>(find.byType(IndexedStack));
-    expect(stack.index, MooncalcPage.calculator.index);
+    expect(stack.index, 0);
   });
 
   test('a page is named on the command line by its name', () {
