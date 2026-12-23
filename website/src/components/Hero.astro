@@ -7,6 +7,10 @@
 // In the light theme the same sky is dawn: the stars fade, the moon pales.
 // The screenshot follows the theme too (see `media.ts`).
 import { LinkButton } from '@astrojs/starlight/components';
+// The title's script face, and its one file by URL so it can be preloaded:
+// the title is the first thing painted.
+import '@fontsource/parisienne/latin-400.css';
+import titleFont from '@fontsource/parisienne/files/parisienne-latin-400-normal.woff2?url';
 import { media, mulberry32 } from './landing/media';
 
 const { hero } = Astro.locals.starlightRoute.entry.data;
@@ -17,7 +21,7 @@ const actions = hero?.actions ?? [];
 // The star field is drawn at build time from a fixed seed, so every build of
 // the page has the same sky and nothing is computed in the browser.
 const random = mulberry32(20261210);
-const stars = Array.from({ length: 260 }, (_, i) => {
+const stars = Array.from({ length: 260 }, () => {
   const big = random() < 0.08;
   return {
     x: +(random() * 1600).toFixed(1),
@@ -27,9 +31,19 @@ const stars = Array.from({ length: 260 }, (_, i) => {
     o: +(0.35 + random() * 0.65).toFixed(2),
     twinkle: big || random() < 0.18,
     delay: +(random() * 6).toFixed(2),
-    key: i,
   };
 });
+
+// A few brighter ones with four points, spread by column so no two crowd each
+// other. They twinkle too, each at a pace of its own.
+const glints = Array.from({ length: 16 }, (_, i) => ({
+  x: +((i + 0.15 + random() * 0.7) * 100).toFixed(1),
+  // High enough to stay clear of the title.
+  y: +(20 + random() * 190).toFixed(1),
+  s: +(4 + random() * 4).toFixed(2),
+  duration: +(3.5 + random() * 4).toFixed(2),
+  delay: +(random() * 7).toFixed(2),
+}));
 
 // Craters as offsets on a moon of radius 100, and how dark each is.
 const craters = [
@@ -38,6 +52,8 @@ const craters = [
   [4, -20, 7, 0.14], [-60, -8, 8, 0.1], [40, -46, 8, 0.1],
 ];
 ---
+
+<link rel="preload" href={titleFont} as="font" type="font/woff2" crossorigin />
 
 <section class="night-hero not-content" aria-labelledby="hero-title">
   <div class="sky" aria-hidden="true">
@@ -52,6 +68,17 @@ const craters = [
             class={s.twinkle ? 'twinkle' : undefined}
             style={s.twinkle ? `animation-delay:-${s.delay}s` : undefined}
           />
+        ))
+      }
+      {
+        glints.map((g) => (
+          <g transform={`translate(${g.x} ${g.y}) scale(${g.s})`}>
+            <path
+              class="glint"
+              style={`animation-duration:${g.duration}s;animation-delay:-${g.delay}s`}
+              d="M0 -1 Q0.1 -0.1 1 0 Q0.1 0.1 0 1 Q-0.1 0.1 -1 0 Q-0.1 -0.1 0 -1 Z"
+            />
+          </g>
         ))
       }
     </svg>
@@ -106,7 +133,6 @@ const craters = [
 
   <div class="hero-body">
     <div class="copy">
-      <p class="eyebrow">A Wayland desktop shell, written in Flutter</p>
       <h1 id="hero-title">{title}</h1>
       {tagline && <p class="tagline" set:html={tagline} />}
       <div class="actions">
@@ -119,7 +145,6 @@ const craters = [
           ))
         }
       </div>
-      <p class="fine-print">Nightly snap for amd64 · any <code>wlr-layer-shell</code> compositor, best on miracle-wm</p>
     </div>
 
     <figure class="screenshot">
@@ -142,8 +167,8 @@ const craters = [
     </figure>
   </div>
 
-  <a class="scroll-cue" href="#see-it-run">
-    <span>See it run</span>
+  <a class="scroll-cue" href="#demo">
+    <span>Watch the demo</span>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
   </a>
 </section>
@@ -226,6 +251,22 @@ const craters = [
     }
     50% {
       opacity: 1;
+    }
+  }
+
+  .stars .glint {
+    opacity: 0.9;
+    animation: glint 5s ease-in-out infinite;
+  }
+  @keyframes glint {
+    0%,
+    100% {
+      opacity: 0.3;
+      transform: scale(0.65);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1);
     }
   }
 
@@ -325,28 +366,19 @@ const craters = [
     }
   }
 
-  .eyebrow {
-    margin: 0 0 0.75rem;
-    font-size: var(--sl-text-sm);
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--sl-color-accent-high);
-  }
-  :global(:root[data-theme='light']) .eyebrow {
-    color: var(--sl-color-accent);
-  }
   h1 {
     margin: 0;
-    font-size: clamp(3rem, 7vw, 5.25rem);
-    line-height: 1;
-    font-weight: 700;
-    letter-spacing: -0.035em;
+    font-family: 'Parisienne', cursive;
+    font-size: clamp(4rem, 8.5vw, 7rem);
+    line-height: 1.15;
+    font-weight: 400;
     color: var(--hero-text);
-    text-shadow: 0 0 40px rgba(160, 180, 255, 0.25);
+    text-shadow:
+      0 0 18px rgba(200, 212, 255, 0.35),
+      0 0 60px rgba(160, 180, 255, 0.35);
   }
   .tagline {
-    margin: 1.25rem 0 0;
+    margin: 1rem 0 0;
     max-width: 32rem;
     font-size: clamp(1.1rem, 1.6vw, 1.3rem);
     line-height: 1.55;
@@ -358,19 +390,6 @@ const craters = [
     gap: 0.75rem 1rem;
     margin-top: 2rem;
   }
-  .fine-print {
-    margin: 1.5rem 0 0;
-    font-size: var(--sl-text-xs);
-    color: var(--hero-muted);
-    opacity: 0.85;
-  }
-  .fine-print code {
-    font-size: inherit;
-    background: none;
-    padding: 0;
-    color: inherit;
-  }
-
   .screenshot {
     margin: 0;
     border-radius: 0.9rem;
@@ -435,6 +454,7 @@ const craters = [
     .moon-track,
     .screenshot,
     .stars .twinkle,
+    .stars .glint,
     .scroll-cue svg {
       animation: none;
     }

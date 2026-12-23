@@ -1,0 +1,96 @@
+---
+// The foot of the landing page: every quick link, by group.
+import { asset } from './media';
+
+const repo = 'https://github.com/miracle-wm-org/moonswing';
+
+const groups: { title: string; links: { label: string; href: string }[] }[] = [
+  {
+    title: 'Get started',
+    links: [
+      { label: 'Install', href: asset('start/install/') },
+      { label: 'Build from source', href: asset('start/build/') },
+      { label: 'Development', href: asset('start/development/') },
+    ],
+  },
+  {
+    title: 'Configure',
+    links: [
+      { label: 'Configuration', href: asset('configuration/') },
+      { label: 'Modules', href: asset('configuration/modules/') },
+      { label: 'Themes', href: asset('configuration/theme/') },
+      { label: 'Shortcuts', href: asset('configuration/shortcuts/') },
+    ],
+  },
+  {
+    title: 'Project',
+    links: [
+      { label: 'GitHub', href: repo },
+      { label: 'Releases', href: `${repo}/releases` },
+      { label: 'Issues', href: `${repo}/issues` },
+    ],
+  },
+  {
+    title: 'Legal',
+    links: [
+      { label: 'Privacy policy', href: asset('privacy/') },
+      { label: 'Terms', href: asset('terms/') },
+    ],
+  },
+];
+---
+
+<footer class="not-content">
+  <nav aria-label="Quick links">
+    {
+      groups.map((group) => (
+        <div>
+          <h2>{group.title}</h2>
+          <ul>
+            {group.links.map((l) => (
+              <li>
+                <a href={l.href}>{l.label}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+  </nav>
+</footer>
+
+<style>
+  footer {
+    max-width: 72rem;
+    margin: 5rem auto 0;
+    padding-block: 2.5rem 1rem;
+    border-top: 1px solid var(--sl-color-gray-5);
+  }
+  nav {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 2rem;
+  }
+  h2 {
+    margin: 0 0 0.75rem;
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  a {
+    font-size: var(--sl-text-sm);
+    text-decoration: none;
+    color: var(--sl-color-gray-2);
+  }
+  a:hover {
+    color: var(--sl-color-white);
+    text-decoration: underline;
+  }
+</style>

@@ -135,7 +135,7 @@ belong in this file and in doc comments, never on the site (there is no wiki). T
 (`src/content/docs/index.mdx`, its components in `src/components/`) lists every feature and
 every app, and shows them in `public/media/`: a hero screenshot, a demo video and one
 screenshot per app, each twice — `-dark` in the default theme, `-light` in Forest, swapped with
-the site's theme. A new feature or app is a card or a tab there (an app with no screenshot yet
+the site's theme. A new feature is a row in the list there and a new app a tab (an app with no screenshot yet
 shows its icon in the frame until the next shoot, so a tab never waits on one); a change a user can *see* — a
 bar module, a popup, an app's layout, a shipped theme, the default config — means reshooting the
 media with `tool/website_media/` (`setup-root.sh` once, then `shoot.sh`; its README), which runs

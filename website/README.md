@@ -64,8 +64,9 @@ at the repository root, not on the site.
 |---|---|
 | `src/components/Hero.astro` | the full-window night sky: stars, the rising moon, the hills, and a screenshot |
 | `src/components/landing/DemoVideo.astro` | the demo video under it, played only while on screen |
-| `src/components/landing/Features.astro` | the feature cards, each linking to its page |
-| `src/components/landing/Apps.astro` | the six apps, each with its screenshot |
+| `src/components/landing/Features.astro` | the feature list, each linking to its page |
+| `src/components/landing/Apps.astro` | the apps, each with its screenshot |
+| `src/components/landing/Footer.astro` | the quick links at the foot of the page, the privacy policy among them |
 | `src/components/SiteTitle.astro` | the title, with the Docs and Configuration links beside it |
 | `src/components/Search.astro` | Starlight's search, listing every page while the field is empty |
 
