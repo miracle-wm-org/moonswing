@@ -71,6 +71,7 @@ DrawnGlyph? winterGlyph(ShellGlyph glyph) => switch (glyph) {
   ShellGlyph.maximize => const DrawnGlyph(_maximize),
   ShellGlyph.upload => const DrawnGlyph(_upload),
   ShellGlyph.equals => const DrawnGlyph(_equals),
+  ShellGlyph.function => const DrawnGlyph(_function),
   // Arrows and chevrons.
   ShellGlyph.arrowUp => const DrawnGlyph(_arrowUp),
   ShellGlyph.arrowDown => const DrawnGlyph(_arrowDown),
@@ -550,6 +551,13 @@ const _upload = GlyphArt([
 ]);
 
 const _equals = GlyphArt([Ink.candy('M5 9h14'), Ink.candy('M5 15h14')]);
+
+/// A root sign, its bar the candy, over an x.
+const _function = GlyphArt([
+  Ink('M3 13.5h2.6L8.6 20 12 5'),
+  Ink.candy('M12 5h9'),
+  Ink('M14 11.5 19.5 18M19.5 11.5 14 18', width: 1.8),
+]);
 
 // ---------------------------------------------------------------------------
 // Arrows and chevrons

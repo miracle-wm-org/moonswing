@@ -53,6 +53,9 @@ enum ShellGlyph {
   upload,
   equals,
 
+  /// Mathematics past arithmetic: roots, powers, trigonometry.
+  function,
+
   // Directions, and the disclosure chevrons.
   arrowUp,
   arrowDown,

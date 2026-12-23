@@ -49,6 +49,7 @@ FontGlyph? lucideGlyph(ShellGlyph glyph) => switch (glyph) {
   ShellGlyph.maximize => const FontGlyph(LucideIcons.appWindow),
   ShellGlyph.upload => const FontGlyph(LucideIcons.cloudUpload),
   ShellGlyph.equals => const FontGlyph(LucideIcons.equal),
+  ShellGlyph.function => const FontGlyph(LucideIcons.radical),
   // Arrows and chevrons.
   ShellGlyph.arrowUp => const FontGlyph(LucideIcons.arrowUp),
   ShellGlyph.arrowDown => const FontGlyph(LucideIcons.arrowDown),

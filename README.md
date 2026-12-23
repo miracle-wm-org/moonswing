@@ -258,8 +258,8 @@ options.
 
 ## Mooncalc, the calculator
 
-Calculations with a tape and a keypad, a quantity in every unit of its kind, and a whole
-number in binary, octal, decimal and hexadecimal, is [`mooncalc/`](mooncalc/). Its arithmetic
+Calculations with a tape and a keypad, plain or scientific, a quantity in every unit of its
+kind, and a whole number in binary, octal, decimal and hexadecimal, is [`mooncalc/`](mooncalc/). Its arithmetic
 is the launcher's — the launcher answers `6*7`, `5 km to mi` and `0xff` with the same code.
 The snap includes it (`mooncalc`, or `moonswing.mooncalc`); from source, `make install`
 installs it beside the shell, or on its own:

@@ -13,20 +13,37 @@ step between its pages.
 ## Calculator
 
 Type a calculation and the answer shows as you type; **Enter** (or **=**) keeps it on the tape
-above. `ans` is the last answer, so `ans * 2` carries on from it. The field takes what the
+above the field. `ans` is the last answer, so `ans * 2` carries on from it. The field takes what the
 launcher takes — `5 km to mi`, `0xff`, `255 in hex` — and a bare number too.
 
-- **The keypad** types into the field: `×`, `÷` and `−` are `*`, `/` and `-`, `√` is `sqrt(`.
+- **The keypad** types into the field at the caret, its keys coloured by what they are: `×`, `÷` and `−` are `*`, `/` and `-`, `√` is `sqrt(`.
   **C** (or **Escape**) clears the field; **⌫** deletes a character.
 - **The tape**: click a line to put its answer back in the field; the copy button beside it
-  copies it. **Clear tape** empties it and forgets `ans`. The tape lasts as long as the window.
+  copies it. The bin (**Clear tape**) empties it and forgets `ans`. The tape lasts as long as the window.
 
 Supports `+ - * / ^ % !` (`%` is the remainder), parentheses, `sqrt`, `sin`, `cos`, `tan`,
-`ln`, `log`, `abs`, `ceil`, `floor` and more, and `pi` and `e`.
+`ln`, `log`, `abs`, `ceil`, `floor` and more, and `pi` and `e`. A product needs no sign (`2π`,
+`3(4+1)`), `1.5e3` is 1500, and a bracket left open is closed for you.
+
+## Scientific
+
+The same calculator — the field, the tape and `ans` are shared — with the rest of the keys beside
+the everyday ones: trigonometric and hyperbolic functions and their inverses, logarithms, powers
+and roots, factorial, rounding, remainder, `π`, `ℯ` and **EE** (times ten to the power of).
+
+**Rad** switches angles to degrees, and **Deg** back; *Degrees* under the field says so on
+either page.
+
+| Typed | |
+| --- | --- |
+| `asin` `acos` `atan` | inverse functions (`arcsin` works too) |
+| `sinh` `cosh` `tanh`, `asinh` `acosh` `atanh` | hyperbolic functions |
+| `log(x)`, `log(b, x)` | logarithm to base 10, or to base `b` |
+| `cbrt(x)`, `nrt(n, x)` | cube root, or the `n`th root |
 
 ## Converter
 
-Pick a kind of quantity — length, mass, temperature, volume, area, speed, time, data, pressure,
+Pick a tab for the kind of quantity — length, mass, temperature, volume, area, speed, time, data, pressure,
 energy or angle — type an amount and choose its unit: every other unit is listed with what it
 comes to, each with a copy button.
 
@@ -40,8 +57,8 @@ button copies the number with its prefix.
 ## Install and run
 
 It comes with the [snap](../install/): start **Mooncalc** from your launcher, or run `mooncalc`
-(`moonswing.mooncalc` if the install script could not add the alias). `mooncalc converter` or
-`mooncalc programmer` opens on that page.
+(`moonswing.mooncalc` if the install script could not add the alias). `mooncalc scientific`,
+`mooncalc converter` or `mooncalc programmer` opens on that page.
 
 From source, `make install` installs it beside the shell (see [Build from source](../build/));
 on its own:
@@ -53,5 +70,5 @@ make install-mooncalc
 ## What it shares with the shell
 
 - **The arithmetic.** The launcher's calculator, unit converter and number bases are
-  Mooncalc's: a query answers the same in either.
+  Mooncalc's: a query answers the same in either. The launcher's angles are always in radians.
 - **The theme.** Mooncalc is drawn in your active Moonswing theme, and follows a theme switch.

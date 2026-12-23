@@ -7,6 +7,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:mooncalc/calc/answer.dart';
+import 'package:mooncalc/calc/expression.dart';
 
 /// The most entries the tape keeps; the oldest go first.
 const int kCalculatorTapeLimit = 200;
@@ -31,8 +32,20 @@ class CalculatorSession extends ChangeNotifier {
   double? get ans => _ans;
   double? _ans;
 
+  /// What angles are in. Radians to begin with, as the launcher answers.
+  AngleUnit get angles => _angles;
+  AngleUnit _angles = AngleUnit.radians;
+
+  void toggleAngles() {
+    _angles = _angles == AngleUnit.radians
+        ? AngleUnit.degrees
+        : AngleUnit.radians;
+    notifyListeners();
+  }
+
   /// What [query] would come to, without putting it on the tape.
-  CalcAnswer? preview(String query) => answerQuery(query, ans: _ans);
+  CalcAnswer? preview(String query) =>
+      answerQuery(query, ans: _ans, angles: _angles);
 
   /// Answers [query] and puts it on the tape. Null, and nothing changed, when
   /// it has no answer.

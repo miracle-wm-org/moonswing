@@ -65,13 +65,7 @@ class _ProgrammerPageState extends State<ProgrammerPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const MoonswingPageHeader(
-            title: 'Programmer',
-            subtitle:
-                'A whole number in every base. Type it in the base chosen, or '
-                'with its prefix — 0x, 0b, 0o — in any. The launcher answers '
-                '0xff and 255 in hex too.',
-          ),
+          const MoonswingPageHeader(title: 'Programmer'),
           MoonswingPageColumn(
             padding: kMoonswingPagePadding,
             child: Column(

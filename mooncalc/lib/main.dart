@@ -6,7 +6,7 @@
 // need not be running; its theme is read from `~/.config/moonswing/` and
 // followed as it changes.
 //
-// `mooncalc converter` (or `programmer`) opens on that page.
+// `mooncalc converter` (or `scientific`, `programmer`) opens on that page.
 
 import 'package:flutter/widgets.dart';
 import 'package:moonswing_host/moonswing_host.dart';

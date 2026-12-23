@@ -55,6 +55,7 @@ PackGlyph fontAwesomeGlyph(ShellGlyph glyph) => switch (glyph) {
   ShellGlyph.maximize => const FaGlyph(FontAwesomeIcons.windowMaximize),
   ShellGlyph.upload => const FaGlyph(FontAwesomeIcons.cloudArrowUp),
   ShellGlyph.equals => const FaGlyph(FontAwesomeIcons.equals),
+  ShellGlyph.function => const FaGlyph(FontAwesomeIcons.squareRootVariable),
   // Arrows and chevrons.
   ShellGlyph.arrowUp => const FaGlyph(FontAwesomeIcons.arrowUp),
   ShellGlyph.arrowDown => const FaGlyph(FontAwesomeIcons.arrowDown),
