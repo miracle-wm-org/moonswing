@@ -123,14 +123,3 @@ html {
   line-height: 1.6;
   color: var(--sl-color-gray-2);
 }
-
-/* The closing notes are ordinary markdown, set narrow. */
-.landing-fine-print {
-  max-width: 44rem;
-  padding-block: 4rem 2rem;
-  text-align: center;
-  color: var(--sl-color-gray-2);
-}
-.landing-fine-print .starlight-aside {
-  text-align: start;
-}

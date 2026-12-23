@@ -17,11 +17,15 @@ hero:
       link: https://github.com/miracle-wm-org/moonswing
       variant: minimal
       icon: external
+      attrs:
+        target: _blank
+        rel: noopener
 ---
 
 import DemoVideo from '../../components/landing/DemoVideo.astro';
 import Features from '../../components/landing/Features.astro';
 import Apps from '../../components/landing/Apps.astro';
+import Footer from '../../components/landing/Footer.astro';
 
 {/* The hero is src/components/Hero.astro. Links are relative: Starlight
     prefixes `base` onto markdown links, not onto component props or hero
@@ -33,13 +37,4 @@ import Apps from '../../components/landing/Apps.astro';
 
 <Apps />
 
-<section class="landing-section landing-fine-print">
-
-:::caution
-Unstable, and the config format can change at any time.
-:::
-
-Everything runs locally; there is no server. Linked Google, GitHub or GitLab accounts are
-talked to directly from your machine — see the [privacy policy](privacy/).
-
-</section>
+<Footer />
