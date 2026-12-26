@@ -41,6 +41,15 @@ String? qmlModulePath(String key, [Map<String, String>? environment]) {
   return name.startsWith('/') ? name : '${qmlModulesDirectory(env)}/$name';
 }
 
+/// The layout entry that names the file at [path]: short where the file is
+/// under [qmlModulesDirectory], the whole path where it is anywhere else.
+String qmlModuleKey(String path, [Map<String, String>? environment]) {
+  final base = '${qmlModulesDirectory(environment)}/';
+  var name = path.startsWith(base) ? path.substring(base.length) : path;
+  if (name.endsWith('.qml')) name = name.substring(0, name.length - 4);
+  return '$kQmlModulePrefix$name';
+}
+
 /// What a `qml:` entry is called on a settings row: the file's name, without
 /// the directory or `.qml`.
 String qmlModuleTitle(String key) {

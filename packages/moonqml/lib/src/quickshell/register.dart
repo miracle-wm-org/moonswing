@@ -153,8 +153,8 @@ class ClippingRectangle extends QuickRectangle {
 
 /// Takes whatever it is given and does nothing: a type whose work is the
 /// compositor's or another daemon's, which the host has not taken on.
-class _Inert extends DynamicObject implements HandlerSink {
-  _Inert(super.engine);
+class InertObject extends DynamicObject implements HandlerSink {
+  InertObject(super.engine);
 
   @override
   void addHandler(String signalName, void Function(List<Object?> args) run) {}
@@ -189,14 +189,14 @@ void registerQuickshell(QmlEngine engine) {
       'Seconds': SystemClock.kSeconds,
     }),
     _type<ElapsedTimer>('ElapsedTimer', ElapsedTimer.new),
-    _type<DynamicObject>('PersistentProperties', _Inert.new),
-    _type<DynamicObject>('ScriptModel', _Inert.new),
-    _type<DynamicObject>('ObjectModel', _Inert.new),
-    _type<DynamicObject>('Region', _Inert.new,
+    _type<DynamicObject>('PersistentProperties', InertObject.new),
+    _type<DynamicObject>('ScriptModel', InertObject.new),
+    _type<DynamicObject>('ObjectModel', InertObject.new),
+    _type<DynamicObject>('Region', InertObject.new,
         enums: const {'Rect': 0, 'Ellipse': 1}),
-    _type<DynamicObject>('BoundComponent', _Inert.new),
-    _type<DynamicObject>('Retainable', _Inert.new),
-    _type<DynamicObject>('ColorQuantizer', _Inert.new),
+    _type<DynamicObject>('BoundComponent', InertObject.new),
+    _type<DynamicObject>('Retainable', InertObject.new),
+    _type<DynamicObject>('ColorQuantizer', InertObject.new),
     QmlTypeInfo('ExclusionMode',
         enums: const {'Normal': 0, 'Ignore': 1, 'Auto': 2}),
     QmlTypeInfo('Edges', enums: const {
@@ -217,10 +217,10 @@ void registerQuickshell(QmlEngine engine) {
     _type<StdioCollector>('StdioCollector', StdioCollector.new),
     _type<SplitParser>('SplitParser', SplitParser.new),
     _type<FileView>('FileView', FileView.new),
-    _type<DynamicObject>('IpcHandler', _Inert.new),
-    _type<DynamicObject>('JsonAdapter', _Inert.new),
-    _type<DynamicObject>('Socket', _Inert.new),
-    _type<DynamicObject>('SocketServer', _Inert.new),
+    _type<DynamicObject>('IpcHandler', InertObject.new),
+    _type<DynamicObject>('JsonAdapter', InertObject.new),
+    _type<DynamicObject>('Socket', InertObject.new),
+    _type<DynamicObject>('SocketServer', InertObject.new),
   ]);
 
   engine.registerTypes('Quickshell.Widgets', [
@@ -231,8 +231,8 @@ void registerQuickshell(QmlEngine engine) {
         (e) => WrapperRectangle(e, clips: true)),
     _type<WrapperMouseArea>('WrapperMouseArea', WrapperMouseArea.new),
     _type<ClippingRectangle>('ClippingRectangle', ClippingRectangle.new),
-    _type<DynamicObject>('MarginWrapperManager', _Inert.new),
-    _type<DynamicObject>('WrapperManager', _Inert.new),
+    _type<DynamicObject>('MarginWrapperManager', InertObject.new),
+    _type<DynamicObject>('WrapperManager', InertObject.new),
   ]);
 
   // The layer a window asks for is the host's to give; the names resolve.
@@ -240,7 +240,7 @@ void registerQuickshell(QmlEngine engine) {
     QmlTypeInfo('WlrLayershell',
         create: ProxyWindow.new,
         isInstance: (v) => v is ProxyWindow,
-        attached: (engine, target) => _Inert(engine)),
+        attached: (engine, target) => InertObject(engine)),
     QmlTypeInfo('WlrLayer', enums: const {
       'Background': 0, 'Bottom': 1, 'Top': 2, 'Overlay': 3, //
     }),

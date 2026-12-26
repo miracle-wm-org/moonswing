@@ -12,6 +12,10 @@ import 'dart:io';
 import 'dart:ui' show Color;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show BuildContext;
+import 'package:moonswing/miracle_manager.dart';
+import 'package:moonswing/popup.dart' show PopupHost;
+import 'package:moonswing/qml/qml_compositor.dart';
 import 'package:moonqml/moonqml.dart';
 import 'package:moonswing/moonswing_apps.dart';
 import 'package:moonswing/qml/icon_files.dart';
@@ -20,6 +24,12 @@ import 'package:moonswing_core/host_process.dart';
 import 'package:moonswing_core/theme/theme_config.dart';
 import 'package:moonswing_core/theme/tokens.dart';
 import 'package:moonswing_host/moonswing_host.dart';
+
+/// A module that can open a popup for a document under it.
+abstract class QmlPresenter {
+  void presentFromModule(
+      void Function(PopupHost host, BuildContext context) open);
+}
 
 /// A [Color] as QML holds one.
 QColor qmlColor(Color c) => QColor(c.r, c.g, c.b, c.a);
@@ -128,6 +138,20 @@ class QmlHost extends ChangeNotifier {
   /// own, over stores that reach for no bus.
   final void Function(QmlEngine engine)? registerServices;
 
+  /// The window manager, handed over by `main()` before any document is
+  /// read: what `Quickshell.I3` and `Quickshell.Hyprland` are answered from.
+  MiracleManager? miracle;
+
+  /// The module the pointer was last on, which is where a document that
+  /// asks for a menu has it opened: a document has no place on screen of
+  /// its own.
+  QmlPresenter? presenter;
+
+  /// Opens something from [presenter]; nothing, with no module under the
+  /// pointer yet.
+  void present(void Function(PopupHost host, BuildContext context) open) =>
+      presenter?.presentFromModule(open);
+
   QmlEngine? _engine;
   QmlTheme? _theme;
   ThemeConfig? _applied;
@@ -157,7 +181,20 @@ class QmlHost extends ChangeNotifier {
       QmlTypeInfo('Theme', singleton: (_) => theme),
       QmlTypeInfo('Shell', singleton: (e) => QmlShell(e, this)),
     ]);
-    (registerServices ?? registerQuickshellServices)(engine);
+    final register = registerServices;
+    if (register != null) {
+      register(engine);
+    } else {
+      final manager = miracle;
+      registerQuickshellServices(
+        engine,
+        QmlServiceStores(
+          compositor: manager == null ? null : MiracleCompositor(manager),
+          windows: ShellWindows(manager),
+          present: present,
+        ),
+      );
+    }
     final applied = _applied;
     if (applied != null) _apply(engine, theme, applied);
     return engine;

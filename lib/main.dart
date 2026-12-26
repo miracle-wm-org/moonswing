@@ -14,6 +14,7 @@ import 'package:moonswing_core/accounts/accounts_scope.dart';
 import 'package:moonswing_core/app_info.dart';
 import 'package:moonswing_core/app_scope.dart';
 import 'package:mooncal/calendar/calendar_services.dart';
+import 'package:moonswing/qml/qml_host.dart';
 import 'package:moonswing/qml/qml_module.dart';
 import 'package:moonswing/clipboard/clipboard_panel.dart';
 import 'package:moonswing/clipboard/clipboard_panel_controller.dart';
@@ -253,6 +254,9 @@ void main() async {
   // Miracle may not be running yet (or at all). The manager keeps the shell
   // usable either way — the workspaces module offers a retry when it is absent.
   final miracle = MiracleManager();
+  // QML modules that list workspaces — `Quickshell.I3`, `Quickshell.Hyprland`
+  // — are answered from the same manager, once a document asks.
+  QmlHost.instance.miracle = miracle;
 
   // Every "open the settings" in the shell — a menu's row, the keyboard icon,
   // the shortcut — starts Moonsettings on the page that was asked for.

@@ -570,6 +570,12 @@ class ImageStore {
 
   void evict(String url) => _cache.remove(url);
 
+  /// Hands the store a picture the host made itself, under a url of the
+  /// host's choosing: an icon that came as pixels rather than as a file.
+  void put(String url, Future<LoadedImage?> image) => _cache[url] = image;
+
+  bool has(String url) => _cache.containsKey(url);
+
   /// The bytes behind a url: a file's, or what an http request answers.
   Future<Uint8List?> readBytes(String url) async {
     final custom = reader;

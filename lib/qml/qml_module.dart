@@ -67,7 +67,18 @@ class QmlBarModule extends StatefulWidget {
 }
 
 class _QmlBarModuleState extends State<QmlBarModule>
-    with PopupHost<QmlBarModule> {
+    with PopupHost<QmlBarModule>
+    implements QmlPresenter {
+  @override
+  void presentFromModule(
+      void Function(PopupHost host, BuildContext context) open) {
+    if (mounted) open(this, context);
+  }
+
+  /// The pointer is on this module: what a document asks to be opened —
+  /// a tray item's menu — opens from here.
+  void _claimPresenter() => _host.presenter = this;
+
   QmlHost get _host => widget.host ?? QmlHost.instance;
   late QmlHost _listening;
 
@@ -110,6 +121,7 @@ class _QmlBarModuleState extends State<QmlBarModule>
   void dispose() {
     closePopup();
     _listening.removeListener(_reloaded);
+    if (identical(_listening.presenter, this)) _listening.presenter = null;
     _unload();
     super.dispose();
   }
@@ -179,7 +191,20 @@ class _QmlBarModuleState extends State<QmlBarModule>
       // Across the bar the document's `parent` is as deep as the bar; along
       // it, as long as the document itself — so a module that draws nothing
       // is no wider than nothing, and `BarModuleRow` gives it no gap.
-      return QmlSceneView(
+      return MouseRegion(
+        opaque: false,
+        onEnter: (_) => _claimPresenter(),
+        child: Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (_) => _claimPresenter(),
+          child: _view(instance, vertical),
+        ),
+      );
+    }
+    return _problem(context);
+  }
+
+  Widget _view(QmlInstance instance, bool vertical) => QmlSceneView(
         key: ValueKey(instance),
         scene: instance.scene,
         widthFromParent: vertical,
@@ -191,9 +216,10 @@ class _QmlBarModuleState extends State<QmlBarModule>
         dragCancelsPress: true,
         onMotionTracked: BarDragClaim.claim,
       );
-    }
-    // Unreadable, or it would not parse: the module says so where it would
-    // have been, and a click tries again.
+
+  /// Unreadable, or it would not parse: the module says so where it would
+  /// have been, and a click tries again.
+  Widget _problem(BuildContext context) {
     final path = _path ?? widget.moduleKey;
     return MouseRegion(
       onEnter: (_) {
