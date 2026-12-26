@@ -142,10 +142,6 @@ icon_size = 16
 collapsed_overlap = 10
 expanded_spacing = 6
 
-[modules.system_monitor]
-poll_seconds = 1
-temp_unit = "celsius"
-
 # What plays when a notification arrives. `chime`, `ping`, `glass`, `bell` and
 # `knock` are the shipped sounds, which the shell synthesises rather than
 # shipping as files; `none` is silence, and anything else is either a path or a

@@ -35,7 +35,7 @@ reorder. The clock's popup in the bar shows the same list.
 ## What it shares with the shell
 
 - **The settings**: [`[calendar]`](../../configuration/overlays/#calendar), `[google]` and `[caldav]`
-  in `~/.config/moonswing/config.toml`. Mooncal follows the file as it changes, so a calendar
+  in `~/.config/mooncal/config.toml`. Mooncal follows the file as it changes, so a calendar
   switched on in Moonsettings appears at once.
 - **The accounts.** Sign in once, in Moonsettings, and Mooncal is signed in too.
 - **The theme.** Mooncal is drawn in your active Moonswing theme, and follows a theme switch.

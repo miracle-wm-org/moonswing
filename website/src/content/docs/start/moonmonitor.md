@@ -43,8 +43,8 @@ make install-moonmonitor
 
 ## What it shares with the shell
 
-- **The settings**: [`[modules.system_monitor]`](../../configuration/modules/system-monitor/)
-  in `~/.config/moonswing/config.toml` — how often it reads, the temperature unit, how CPU is
+- **The settings**: [`[system_monitor]`](../../configuration/modules/system-monitor/)
+  in `~/.config/moonmonitor/config.toml` — how often it reads, the temperature unit, how CPU is
   counted, whether kernel threads are listed and whether quitting a process asks first. Edit
   them in Settings › Shell › Modules, or in the file; Moonmonitor follows the file as it changes.
 - **The theme.** Moonmonitor is drawn in your active Moonswing theme, and follows a theme switch.

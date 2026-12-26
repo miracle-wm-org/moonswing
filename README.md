@@ -197,7 +197,7 @@ shares with the shell.
 CPU, memory, network and disks at a glance, every running process, sortable,
 filterable and killable, and what is filling your disks, folder by folder, is
 [`moonmonitor/`](moonmonitor/). It reads the same
-`[modules.system_monitor]` settings as the shell and follows them as they change. The snap
+`~/.config/moonmonitor/config.toml` as the shell and follows them as they change. The snap
 includes it (`moonmonitor`, or `moonswing.moonmonitor`); from source, `make install` installs
 it beside the shell, or on its own:
 
@@ -228,8 +228,8 @@ Name a page to open it there: `moonsettings audio`, `moonsettings shell Wallpape
 ## Mooncal, the calendar
 
 The month, week and day with the events of every calendar you have switched on (Google,
-CalDAV, calendar files), beside your world clocks, is [`mooncal/`](mooncal/). It reads the same `[calendar]`,
-`[google]` and `[caldav]` settings and accounts as the shell and follows them as they change;
+CalDAV, calendar files), beside your world clocks, is [`mooncal/`](mooncal/). It reads the same
+`~/.config/mooncal/config.toml` and accounts as the shell and follows them as they change;
 its **Calendar settings** button opens Moonsettings on Settings › Shell › Calendar, where you
 choose what it shows. The snap includes it (`mooncal`, or `moonswing.mooncal`); from source,
 `make install` installs it beside the shell, or on its own:

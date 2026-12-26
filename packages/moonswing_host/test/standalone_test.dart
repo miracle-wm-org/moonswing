@@ -225,8 +225,44 @@ void main() {
 
   group('the shell\'s settings', () {
     late Directory dir;
-    setUp(() => dir = Directory.systemTemp.createTempSync('moonkan_settings'));
-    tearDown(() => dir.deleteSync(recursive: true));
+    // The shell's directory, whose siblings are the apps'.
+    setUp(
+      () => dir = Directory(
+        '${Directory.systemTemp.createTempSync('moonkan_settings').path}'
+        '/moonswing',
+      )..createSync(),
+    );
+    tearDown(() => dir.parent.deleteSync(recursive: true));
+
+    test('an app\'s tables come from its own file, before the shell\'s', () {
+      File('${dir.path}/config.toml').writeAsStringSync(
+        '[calendar]\nweek_start = "sunday"\n[code]\nstale_days = 3\n',
+      );
+      File('${dir.parent.path}/mooncal/config.toml')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('[calendar]\nweek_start = "monday"\n');
+      expect(readMoonswingSettings(dir.path).weekStart, DateTime.monday);
+      // One the app has no file for is still read where it used to be.
+      expect(readMoonswingConfig(dir.path)['code'], {'stale_days': 3});
+    });
+
+    test('an app\'s own file is followed from before there is one', () async {
+      final heard = Completer<void>();
+      final watch = watchAppConfig(
+        dir.path,
+        'moonlab',
+        heard.complete,
+        create: true,
+      );
+      addTearDown(() => watch?.cancel());
+      File(
+        '${dir.parent.path}/moonlab/config.toml',
+      ).writeAsStringSync('[code]\n');
+      await heard.future.timeout(const Duration(seconds: 5));
+      // Another's folder is not made.
+      expect(watchAppConfig(dir.path, 'mooncal', () {}), isNull);
+      expect(Directory('${dir.parent.path}/mooncal').existsSync(), isFalse);
+    });
 
     test('the active theme is read from its file, key by key', () {
       File('${dir.path}/config.toml').writeAsStringSync(

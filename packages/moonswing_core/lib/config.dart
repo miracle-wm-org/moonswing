@@ -1,4 +1,4 @@
-/// The startup snapshot of `config.toml` — [AppConfig] and the per-section config
+/// The startup snapshot of `config.toml`, the apps' included — [AppConfig] and the per-section config
 /// classes that still live here.
 ///
 /// The sections that belong to a subsystem live beside it and are re-exported
@@ -12,6 +12,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:toml/toml.dart';
 
+import 'package:moonswing_host/app_config.dart';
 import 'package:moonswing_host/config_reader.dart';
 import 'package:moonswing_core/default_config.dart';
 import 'package:moonswing_core/desktop/desktop_config.dart';
@@ -878,6 +879,8 @@ class AppConfig {
     return '$configHome/moonswing/config.toml';
   }
 
+  /// The shell's `config.toml` with each app's own laid over it (see
+  /// `AppConfigTable`), writing a default one where the shell has none.
   static Future<AppConfig> load() async {
     final homeDir = Platform.environment['HOME'] ?? '';
     final configPath = resolveConfigPath();
@@ -890,26 +893,39 @@ class AppConfig {
       } catch (_) {
         // Could not write default config; proceed with defaults
       }
-      try {
-        final doc = TomlDocument.parse(buildDefaultConfig(homeDir));
-        return AppConfig.fromMap(doc.toMap());
-      } catch (_) {
-        return const AppConfig();
-      }
     }
 
+    final configHome = file.parent.parent.path;
+    return AppConfig.fromMap(
+      withAppConfigs(
+        await _parseFile(configPath) ??
+            TomlDocument.parse(buildDefaultConfig(homeDir)).toMap(),
+        {
+          for (final app in kConfiguredApps)
+            app: ?await _parseFile(appConfigFile(configHome, app)),
+        },
+      ),
+    );
+  }
+
+  /// The table in the file at [path], or null where there is no file.
+  static Future<Map<String, dynamic>?> _parseFile(String path) async {
+    final String text;
     try {
-      final document = await TomlDocument.load(configPath);
-      final map = document.toMap();
-      return AppConfig.fromMap(map);
+      text = await File(path).readAsString();
+    } catch (_) {
+      return null;
+    }
+    try {
+      return TomlDocument.parse(text).toMap();
     } catch (e) {
       // A TOML syntax error is the one failure that still costs the whole
       // file — everything past the parser degrades per field (TomlReader).
       // Say so on stderr: silently reverting every panel to defaults reads
       // as a broken shell, not a broken config.
-      stderr.writeln('moonswing: failed to parse $configPath: $e — '
-          'using the default configuration');
-      return const AppConfig();
+      stderr.writeln('moonswing: failed to parse $path: $e — '
+          'using the defaults for what it sets');
+      return const {};
     }
   }
 

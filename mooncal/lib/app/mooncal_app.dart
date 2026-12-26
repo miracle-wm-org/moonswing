@@ -131,7 +131,7 @@ class _MooncalHomeState extends State<MooncalHome> {
               message:
                   '$problem They are Settings › Shell › Calendar in Moonswing '
                   '— or [calendar], [google] and [caldav] in '
-                  '~/.config/moonswing/config.toml, which Mooncal follows as '
+                  '~/.config/mooncal/config.toml, which Mooncal follows as '
                   'it changes.',
               action: MoonswingActionButton(
                 label: 'Dismiss',

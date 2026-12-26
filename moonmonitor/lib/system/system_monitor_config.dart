@@ -1,11 +1,11 @@
 import 'package:moonswing_host/config_reader.dart';
 import 'package:moonmonitor/system/process_reader.dart';
 
-/// Everything under `[modules.system_monitor]`.
+/// Everything under `[system_monitor]` in Moonmonitor's configuration.
 ///
 /// It lives here rather than with the shell's bar module because the store
 /// reads it too — in the shell, and in Moonmonitor, which reads the table from
-/// the shell's `config.toml` (`app/moonmonitor_config.dart`).
+/// its own `config.toml` (`app/moonmonitor_config.dart`).
 class SystemMonitorConfig {
   const SystemMonitorConfig({
     this.pollSeconds = 1,

@@ -141,7 +141,7 @@ class _MoonlabHomeState extends State<MoonlabHome> {
               title: 'Moonswing is not running',
               message:
                   'When things go stale is [code] in '
-                  '~/.config/moonswing/config.toml — review_stale_days, '
+                  '~/.config/moonlab/config.toml — review_stale_days, '
                   'stale_days, issue_stale_days. Moonlab follows the file '
                   'as it changes.',
               action: MoonswingActionButton(

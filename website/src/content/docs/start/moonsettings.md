@@ -43,7 +43,8 @@ The pages are `network`, `bluetooth`, `display`, `audio`, `keyboard`, `shortcuts
 
 ## What it shares with the shell
 
-Everything. It edits `~/.config/moonswing/config.toml` and the theme files, signs in and out
+Everything. It edits `~/.config/moonswing/config.toml`, the apps' own
+(`~/.config/mooncal/config.toml`, …) and the theme files, signs in and out
 of the accounts every Moonswing app uses, and talks to the same system services. A change made
 in Moonsettings is live in a running shell — a new theme restyles the bars as you pick it.
 
