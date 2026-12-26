@@ -1744,7 +1744,8 @@ class _MoonswingRootState extends State<MoonswingRoot> {
   }
 
   /// Called by [LauncherOverlay] once it is finished with its window — after
-  /// the fade-out, or immediately when an application was launched.
+  /// the fade-out, or immediately when an application was launched or an answer
+  /// copied.
   void _onLauncherClosed() {
     if (!mounted) return;
     final removed = _launcher.take();
@@ -1783,23 +1784,28 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     _destroyWindows([removed]);
   }
 
-  /// Puts a picked emoji on the clipboard, and says so when it could not.
+  void _onEmojiCopied(String char) => _copyFromOverlay(char, 'The emoji picker');
+
+  void _onAnswerCopied(String answer) =>
+      _copyFromOverlay(answer, 'The launcher');
+
+  /// Puts what [source] chose on the clipboard, and says so when it could not.
   ///
-  /// Fired and not awaited, because the picker closes on the same keystroke. Only
+  /// Fired and not awaited, because the overlay closes on the same keystroke. Only
   /// a failure is reported, through the notification store rather than a card
   /// that is already gone.
-  void _onEmojiCopied(String char) {
+  void _copyFromOverlay(String text, String source) {
     unawaited(
-      copyTextToClipboard(char).then((result) {
+      copyTextToClipboard(text).then((result) {
         if (result == ClipboardResult.copied) return;
         final store = NotificationStore.instance;
         store.addOrReplace(
           NotificationItem(
             id: store.allocateId(),
             appName: 'Moonswing',
-            summary: 'Could not copy $char',
+            summary: 'Could not copy $text',
             body: result == ClipboardResult.unavailable
-                ? 'The emoji picker copies through $kClipboardCommand, which '
+                ? '$source copies through $kClipboardCommand, which '
                       'is not installed. Install $kClipboardPackage to use it.'
                 : '$kClipboardCommand could not take the clipboard.',
             actions: const [],
@@ -2981,6 +2987,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
                 apps: apps,
                 loading: loading,
                 onLaunch: (app) => launchApp(app.appInfo),
+                onCopy: _onAnswerCopied,
                 onLaunchAction: (app, action) =>
                     launchAppAction(app.appInfo, action.id),
               ),

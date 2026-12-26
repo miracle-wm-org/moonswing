@@ -1,8 +1,9 @@
 // The application launcher: a centred search card over a blurred backdrop, in its
 // own full-screen layer-shell window.
 //
-// Everything it acts on is injected — the app list and the two launch callbacks —
-// so widget tests drive it without touching GIO or spawning applications.
+// Everything it acts on is injected — the app list, the two launch callbacks and
+// the copy — so widget tests drive it without touching GIO, spawning applications
+// or forking `wl-copy`.
 
 
 import 'package:flutter/services.dart';
@@ -20,6 +21,7 @@ import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing/overlay_fade_scaffold.dart';
 import 'package:moonswing/overlay_search_field.dart';
 import 'package:moonswing_core/shared_scopes.dart';
+import 'package:moonswing_core/theme/tokens.dart';
 
 /// Width of the card. Fixed: the rows need a bounded width, and a launcher that
 /// resizes as you type is unusable.
@@ -33,6 +35,9 @@ const double kLauncherListHeight = 420;
 /// against the scroll offset, with no LayerLink or Overlay involved.
 const double kLauncherRowHeight = 44;
 
+/// The selection index of the calculator row, which sits above app row 0.
+const int _kAnswerRow = -1;
+
 /// The launcher card and its backdrop.
 ///
 /// Follows [SettingsOverlay]'s close handshake: the owner flips [closingNotifier],
@@ -44,6 +49,7 @@ class LauncherOverlay extends StatefulWidget {
     required this.onClosed,
     required this.apps,
     required this.onLaunch,
+    required this.onCopy,
     this.onLaunchAction,
     this.loading = false,
   });
@@ -62,6 +68,10 @@ class LauncherOverlay extends StatefulWidget {
   final void Function(AppEntry app) onLaunch;
   final void Function(AppEntry app, AppAction action)? onLaunchAction;
 
+  /// Puts a calculation's answer on the clipboard. Reporting a failed copy is
+  /// the root's, since the launcher is gone by the time one is known.
+  final void Function(String text) onCopy;
+
   @override
   State<LauncherOverlay> createState() => _LauncherOverlayState();
 }
@@ -76,7 +86,14 @@ class _LauncherOverlayState extends State<LauncherOverlay> {
   String? _mathResult;
   UnitConversion? _unitResult;
   BaseConversion? _baseResult;
+
+  /// The app row Enter would launch, or [_kAnswerRow] for the calculator's
+  /// answer, which Enter copies.
   int _selected = 0;
+
+  /// The topmost selectable row: the answer while there is one, else the first
+  /// app. What a new query selects, and as far as Up goes.
+  int get _firstRow => _mathResult == null ? 0 : _kAnswerRow;
 
   /// Index of the row whose actions flyout is open, or null.
   int? _flyoutRow;
@@ -97,7 +114,7 @@ class _LauncherOverlayState extends State<LauncherOverlay> {
     if (!identical(widget.apps, oldWidget.apps)) {
       setState(() {
         _results = rankApps(widget.apps, _query);
-        _selected = 0;
+        _selected = _firstRow;
         _flyoutRow = null;
       });
     }
@@ -122,10 +139,28 @@ class _LauncherOverlayState extends State<LauncherOverlay> {
       _mathResult = evaluateExpression(value);
       _unitResult = convertQuery(value);
       _baseResult = convertBaseQuery(value);
-      _selected = 0;
+      _selected = _firstRow;
       _flyoutRow = null;
     });
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
+  }
+
+  /// Enter, and a click: copy the answer, or launch the application.
+  void _activateSelected() {
+    if (_selected == _kAnswerRow) {
+      _copyAnswer();
+    } else {
+      _launchSelected();
+    }
+  }
+
+  void _copyAnswer() {
+    final result = _mathResult;
+    if (result == null) return;
+    widget.onCopy(result);
+    // No exit animation, as for a launch: the window holds the keyboard, and
+    // the user is about to paste into the one behind it.
+    widget.onClosed();
   }
 
   void _launchSelected() {
@@ -143,16 +178,18 @@ class _LauncherOverlayState extends State<LauncherOverlay> {
   }
 
   void _moveSelection(int delta) {
-    if (_results.isEmpty) return;
+    final last = _results.length - 1;
+    if (last < _firstRow) return;
     setState(() {
-      _selected = (_selected + delta).clamp(0, _results.length - 1);
+      _selected = (_selected + delta).clamp(_firstRow, last);
       _flyoutRow = null;
     });
     _scrollSelectedIntoView();
   }
 
   void _scrollSelectedIntoView() {
-    if (!_scrollController.hasClients) return;
+    // The answer is above the list, not in it.
+    if (_selected == _kAnswerRow || !_scrollController.hasClients) return;
     final top = _selected * kLauncherRowHeight;
     final bottom = top + kLauncherRowHeight;
     final offset = _scrollController.offset;
@@ -204,10 +241,12 @@ class _LauncherOverlayState extends State<LauncherOverlay> {
         return KeyEventResult.handled;
       case LogicalKeyboardKey.enter:
       case LogicalKeyboardKey.numpadEnter:
-        _launchSelected();
+        _activateSelected();
         return KeyEventResult.handled;
       case LogicalKeyboardKey.arrowRight:
-        if (!_caretAtEnd || _selected >= _results.length) {
+        if (!_caretAtEnd ||
+            _selected == _kAnswerRow ||
+            _selected >= _results.length) {
           return KeyEventResult.ignored; // let the caret move
         }
         if (_results[_selected].actions.isEmpty) return KeyEventResult.ignored;
@@ -279,7 +318,20 @@ class _LauncherOverlayState extends State<LauncherOverlay> {
               ),
               if (_mathResult case final result?) ...[
                 const SizedBox(height: 8),
-                _MathResultRow(theme: theme, expression: _query, result: result),
+                _MathResultRow(
+                  theme: theme,
+                  expression: _query,
+                  result: result,
+                  selected: _selected == _kAnswerRow,
+                  onTap: _copyAnswer,
+                  onHover: () {
+                    if (_selected == _kAnswerRow) return;
+                    setState(() {
+                      _selected = _kAnswerRow;
+                      _flyoutRow = null;
+                    });
+                  },
+                ),
               ],
               // Never both: a conversion carries no operator, and
               // `looksLikeExpression` refuses a query without one.
@@ -397,48 +449,73 @@ class _LauncherOverlayState extends State<LauncherOverlay> {
 }
 
 /// The calculator row, shown above the app results when the query evaluates.
+/// A result like the app rows: selected by the arrows or the pointer, and Enter or
+/// a click copies [result].
 class _MathResultRow extends StatelessWidget {
   const _MathResultRow({
     required this.theme,
     required this.expression,
     required this.result,
+    required this.selected,
+    required this.onTap,
+    required this.onHover,
   });
 
   final ThemeConfig theme;
   final String expression;
   final String result;
+  final bool selected;
+  final VoidCallback onTap;
+  final VoidCallback onHover;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: theme.controlSurface,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: theme.accent, width: 1),
-      ),
-      child: Row(
-        children: [
-          ShellIcon(ShellGlyph.equals, size: 13, color: theme.muted),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              '${expression.trim()} =',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: theme.muted, fontSize: 14),
-            ),
+    return MouseRegion(
+      onEnter: (_) => onHover(),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: selected ? theme.surfaceHover : theme.controlSurface,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: theme.accent, width: 1),
           ),
-          const SizedBox(width: 10),
-          Text(
-            result,
-            style: TextStyle(
-              color: theme.popupForeground,
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-            ),
+          child: Row(
+            children: [
+              ShellIcon(ShellGlyph.equals, size: 13, color: theme.muted),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  '${expression.trim()} =',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: theme.muted, fontSize: 14),
+                ),
+              ),
+              if (selected) ...[
+                const SizedBox(width: 10),
+                Text(
+                  'Enter to copy',
+                  style: TextStyle(
+                    color: theme.muted,
+                    fontSize: ShellFontSizes.caption,
+                  ),
+                ),
+              ],
+              const SizedBox(width: 10),
+              Text(
+                result,
+                style: TextStyle(
+                  color: theme.popupForeground,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
