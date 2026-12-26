@@ -189,8 +189,16 @@ class QmlEngine {
 
   void enter() => _depth++;
 
+  /// Set by a property that changed: there is something to settle.
+  bool changed = false;
+
   void leave() {
-    if (--_depth == 0 && _queue.isNotEmpty) _flush();
+    if (--_depth != 0) return;
+    if (_queue.isNotEmpty) {
+      _flush();
+    } else if (changed) {
+      _notifySettled();
+    }
   }
 
   /// Runs [body] as one change: queued layout runs once, when it returns.
@@ -229,6 +237,11 @@ class QmlEngine {
     } finally {
       _depth--;
     }
+    _notifySettled();
+  }
+
+  void _notifySettled() {
+    changed = false;
     for (final listener in _settled.toList(growable: false)) {
       listener();
     }

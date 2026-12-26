@@ -507,7 +507,11 @@ class Creator {
           final binding = Binding(p, () => scope.evaluate(value),
               context: context, line: line);
           p.bind(binding);
-          _bindings.add(binding);
+          if (p.owner.defersBinding(p.name)) {
+            binding.deferred = true;
+          } else {
+            _bindings.add(binding);
+          }
         }
       case ObjectValue(:final object):
         p.removeBinding();

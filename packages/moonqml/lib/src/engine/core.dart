@@ -188,7 +188,7 @@ class Prop {
     final tracking = _tracking;
     if (tracking != null) tracking._depend(this);
     final b = binding;
-    if (b != null && b.pending) b.evaluate();
+    if (b != null && b.pending && !b.deferred) b.evaluate();
     return _value;
   }
 
@@ -196,7 +196,7 @@ class Prop {
   /// itself a dependent.
   Object? get peek {
     final b = binding;
-    if (b != null && b.pending) b.evaluate();
+    if (b != null && b.pending && !b.deferred) b.evaluate();
     return _value;
   }
 
@@ -310,6 +310,7 @@ class Prop {
     final engine = owner.engine;
     final saved = _tracking;
     _tracking = null;
+    engine.changed = true;
     engine.enter();
     try {
       onChanged?.call();
@@ -368,6 +369,9 @@ class Binding extends Dependent {
 
   /// Not evaluated yet: a read of the property evaluates it first.
   bool pending = true;
+
+  /// Evaluated only when its owner says so: a `ScriptAction`'s script.
+  bool deferred = false;
   bool _evaluating = false;
 
   void evaluate() {
@@ -385,7 +389,8 @@ class Binding extends Dependent {
     clearDependencies();
     engine.enter();
     try {
-      final value = track(compute);
+      // A deferred binding is a script to run, not a value to keep up.
+      final value = deferred ? untracked(compute) : track(compute);
       if (!disposed) prop.assign(value, from: context);
     } catch (error) {
       engine.reportError(error, context: context, line: line);
@@ -683,6 +688,10 @@ class QmlObject extends JsHost {
       p.assign(value);
     }
   }
+
+  /// Whether a binding on [name] is left unevaluated when the object is
+  /// made — a script the object runs itself, later.
+  bool defersBinding(String name) => false;
 
   /// Puts a property back to its default — `width = undefined`. False where
   /// the property has none to go back to.
