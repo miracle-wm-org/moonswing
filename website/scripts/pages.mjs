@@ -43,6 +43,12 @@ export const PAGES = [
     },
   },
   {
+    slug: 'qml-modules',
+    title: 'QML modules',
+    description: 'Bar modules written in QML, yours or Quickshell\'s.',
+    sections: ['QML Modules'],
+  },
+  {
     slug: 'shortcuts',
     title: 'Shortcuts',
     description: 'Key bindings the shell asks the compositor to route to it.',
