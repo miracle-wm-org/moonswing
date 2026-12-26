@@ -185,10 +185,12 @@ class Prop {
 
   /// The value, recording the read with whatever is evaluating.
   Object? get value {
-    final tracking = _tracking;
-    if (tracking != null) tracking._depend(this);
+    // A binding not yet evaluated is, first: the reader must not be told of
+    // the change that is this property's own first value.
     final b = binding;
     if (b != null && b.pending && !b.deferred) b.evaluate();
+    final tracking = _tracking;
+    if (tracking != null) tracking._depend(this);
     return _value;
   }
 
@@ -826,6 +828,10 @@ class QmlContext {
   /// What a delegate is given by its model: `modelData`, `index`, a role.
   Map<String, Prop>? values;
 
+  /// Names the host put in scope for everything made under one view, in
+  /// whichever document: the bar a module sits in.
+  Map<String, Object?>? inherited;
+
   void setValue(String name, Object? value) {
     final values = this.values ??= {};
     final existing = values[name];
@@ -872,6 +878,11 @@ class QmlScope implements ScopeResolver {
         final member = root.lookupMember(name);
         if (!identical(member, notFound)) return member;
       }
+    }
+    final inherited = context.inherited;
+    if (inherited != null) {
+      final value = inherited[name];
+      if (value != null || inherited.containsKey(name)) return value;
     }
     final types = _types ??= {};
     final cached = types[name];

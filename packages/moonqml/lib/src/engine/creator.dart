@@ -66,18 +66,23 @@ class QmlComponent extends QmlObject {
 
   /// Makes one. [values] are what a model gives its delegate; [properties]
   /// are set before any binding runs, and replace the document's own for
-  /// those names. [onRoot] sees the root as soon as it exists, before its
+  /// those names; [inherited] are names every document made under this one
+  /// can see, which default to those of where it is being made. [onRoot] sees the root as soon as it exists, before its
   /// bindings do.
   QmlObject? create({
     QmlObject? parent,
     Map<String, Object?>? properties,
     Map<String, Object?>? values,
+    Map<String, Object?>? inherited,
     void Function(QmlObject root)? onRoot,
     void Function(QmlContext context)? onContext,
   }) {
     QmlObject? root;
     engine.batch(() {
-      final creator = Creator(engine);
+      final creator = Creator(engine,
+          inherited: inherited ??
+              creationContext?.inherited ??
+              parent?.context?.inherited);
       try {
         root = creator.createRoot(def, creationContext,
             values: values, onContext: onContext);
@@ -114,9 +119,10 @@ class _DeferredBinding {
 }
 
 class Creator {
-  Creator(this.engine);
+  Creator(this.engine, {this.inherited});
 
   final QmlEngine engine;
+  final Map<String, Object?>? inherited;
   final List<Binding> _bindings = [];
   final List<QmlObject> _created = [];
   final List<_PendingAlias> _aliases = [];
@@ -127,7 +133,8 @@ class Creator {
       {Map<String, Object?>? values,
       void Function(QmlContext context)? onContext}) {
     final context =
-        QmlContext(engine, parent: parentContext, document: def.document);
+        QmlContext(engine, parent: parentContext, document: def.document)
+          ..inherited = parentContext?.inherited ?? inherited;
     values?.forEach(context.setValue);
     onContext?.call(context);
     final root = _instantiate(def, context);

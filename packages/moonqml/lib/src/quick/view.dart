@@ -48,6 +48,7 @@ class QmlView extends StatefulWidget {
     super.key,
     required this.component,
     this.properties,
+    this.inherited,
     this.widthFromParent = true,
     this.heightFromParent = true,
     this.clip = true,
@@ -58,6 +59,9 @@ class QmlView extends StatefulWidget {
 
   /// Set on the root before its bindings run.
   final Map<String, Object?>? properties;
+
+  /// Names in scope for every document made under the root.
+  final Map<String, Object?>? inherited;
   final bool widthFromParent;
   final bool heightFromParent;
   final bool clip;
@@ -69,9 +73,45 @@ class QmlView extends StatefulWidget {
   State<QmlView> createState() => _QmlViewState();
 }
 
+/// One instance of a component and the scene it is shown in: what a
+/// [QmlView] keeps, for a host that wants to hold it itself — to know at
+/// once whether the document could be made.
+class QmlInstance {
+  QmlInstance(
+    QmlComponent component, {
+    Map<String, Object?>? properties,
+    Map<String, Object?>? inherited,
+  })  : engine = component.engine,
+        scene = QuickScene(component.engine) {
+    useFlutterFrames(engine);
+    root = component.create(
+      parent: scene.contentItem,
+      properties: properties,
+      inherited: inherited,
+      onRoot: (root) => sceneOfRoot[root] = scene,
+    );
+  }
+
+  final QmlEngine engine;
+  final QuickScene scene;
+
+  /// The document's root, or null where it could not be made.
+  QmlObject? root;
+
+  void dispose() {
+    if (!engine.isDisposed) {
+      engine.batch(() {
+        root?.destroy();
+        scene.contentItem.destroy();
+      });
+    }
+    scene.dispose();
+    root = null;
+  }
+}
+
 class _QmlViewState extends State<QmlView> {
-  QuickScene? _scene;
-  QmlObject? _root;
+  late QmlInstance _instance;
 
   @override
   void initState() {
@@ -80,49 +120,29 @@ class _QmlViewState extends State<QmlView> {
   }
 
   void _create() {
-    final engine = widget.component.engine;
-    useFlutterFrames(engine);
-    final scene = QuickScene(engine);
-    _scene = scene;
-    _root = widget.component.create(
-      parent: scene.contentItem,
-      properties: widget.properties,
-      onRoot: (root) => sceneOfRoot[root] = scene,
-    );
-    widget.onCreated?.call(_root);
-  }
-
-  void _destroy() {
-    final engine = widget.component.engine;
-    if (!engine.isDisposed) {
-      engine.batch(() {
-        _root?.destroy();
-        _scene?.contentItem.destroy();
-      });
-    }
-    _scene?.dispose();
-    _root = null;
-    _scene = null;
+    _instance = QmlInstance(widget.component,
+        properties: widget.properties, inherited: widget.inherited);
+    widget.onCreated?.call(_instance.root);
   }
 
   @override
   void didUpdateWidget(QmlView old) {
     super.didUpdateWidget(old);
     if (!identical(old.component, widget.component)) {
-      _destroy();
+      _instance.dispose();
       _create();
     }
   }
 
   @override
   void dispose() {
-    _destroy();
+    _instance.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => QmlSceneView(
-        scene: _scene!,
+        scene: _instance.scene,
         widthFromParent: widget.widthFromParent,
         heightFromParent: widget.heightFromParent,
         clip: widget.clip,
@@ -234,15 +254,38 @@ class RenderQmlScene extends RenderBox implements MouseTrackerAnnotation {
   }
 
   void _needsPaint() {
-    if (attached && !_inLayout) markNeedsPaint();
+    if (!attached || _inLayout) return;
+    // Nothing in the engine changes while Flutter paints, but a view may be
+    // told of a change from another view's layout; that is still before
+    // paint, and marking is allowed there.
+    if (owner?.debugDoingPaint ?? false) return;
+    markNeedsPaint();
   }
 
   /// The engine has finished a round of work: has what is shown changed
   /// size?
+  ///
+  /// One engine draws many views, so the round may be another view's layout
+  /// — which is no time to mark this one. It is asked again after the frame.
   void _settled() {
-    if (!attached || _inLayout) return;
-    if (_measure() != _content) markNeedsLayout();
+    if (!attached || _inLayout || !_laidOut) return;
+    if (_measure() == _content) return;
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      if (_recheck) return;
+      _recheck = true;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        _recheck = false;
+        if (attached && _measure() != _content) markNeedsLayout();
+      });
+      SchedulerBinding.instance.scheduleFrame();
+      return;
+    }
+    markNeedsLayout();
   }
+
+  bool _laidOut = false;
+  bool _recheck = false;
 
   /// How far the scene's content reaches.
   Size _measure() {
@@ -279,6 +322,7 @@ class RenderQmlScene extends RenderBox implements MouseTrackerAnnotation {
         content = _measure();
       }
       _content = content;
+      _laidOut = true;
       size = c.constrain(content);
     } finally {
       _inLayout = false;

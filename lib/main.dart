@@ -14,6 +14,7 @@ import 'package:moonswing_core/accounts/accounts_scope.dart';
 import 'package:moonswing_core/app_info.dart';
 import 'package:moonswing_core/app_scope.dart';
 import 'package:mooncal/calendar/calendar_services.dart';
+import 'package:moonswing/qml/qml_module.dart';
 import 'package:moonswing/clipboard/clipboard_panel.dart';
 import 'package:moonswing/clipboard/clipboard_panel_controller.dart';
 import 'package:moonswing/clipboard/clipboard_store.dart';
@@ -197,6 +198,9 @@ void main() async {
   Module.register(quickSettingsModule);
   Module.register(modeModule);
   Module.register(calculatorModule);
+  // A layout entry `qml:Name` is a module the user wrote in QML
+  // (`lib/qml/`): resolved by name when a bar first asks, never registered.
+  Module.addResolver(qmlModuleFor);
 
   // The desktop grid's own registry, populated the same way: `[[desktop.widgets]]`
   // names a type, and lookup happens at render time. See

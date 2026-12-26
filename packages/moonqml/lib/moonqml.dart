@@ -32,7 +32,7 @@ export 'src/js/values.dart'
     show JsError, JsFunction, JsHost, NativeFunction, toBool, toDouble, toInt, toStr, undefined;
 export 'src/qml/document.dart' show QmlSyntaxError;
 export 'src/quick/item.dart' show QuickItem, QuickScene, QuickSettings;
-export 'src/quick/view.dart' show QmlSceneView, QmlView, sceneFor;
+export 'src/quick/view.dart' show QmlInstance, QmlSceneView, QmlView, sceneFor;
 export 'src/quick/visual.dart' show ImageStore;
 export 'src/quickshell/core.dart' show ShellScreen, ShellScreens, ProxyWindow;
 export 'src/quickshell/io.dart' show ProcessRunner, ProcessStarter;

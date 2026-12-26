@@ -345,6 +345,10 @@ class QmlEngine {
     }
   }
 
+  /// Every file read so far, documents and scripts: what a host watches to
+  /// know when to load again.
+  Iterable<String> get loadedPaths => [..._documents.keys, ..._scripts.keys];
+
   /// The component a file defines, or null where it cannot be read.
   QmlComponent? loadComponent(String path) {
     final doc = document(path);
