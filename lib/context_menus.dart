@@ -25,6 +25,7 @@
 
 import 'package:flutter/widgets.dart';
 
+import 'package:moonswing_core/qml_modules.dart';
 import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing/desktop/desktop_menu.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
@@ -420,6 +421,8 @@ mixin _AddModuleMenuHost<T extends StatefulWidget> on PopupHost<T> {
         storedPanelLayout(store, panel),
         miracleUnsupported: MiracleScope.maybeOf(context)?.unsupported ?? false,
         titleOf: moduleTitle,
+        // The registered modules, and the QML files the user has written.
+        registered: [...Module.registeredKeys, ...listQmlModules()],
       );
       openBarPopup(
         context,

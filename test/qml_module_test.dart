@@ -62,7 +62,6 @@ class _Bar {
 }
 
 const _env = {'HOME': '/home/u'};
-String _file(String name) => '${qmlModulesDirectory(_env)}/$name.qml';
 
 void main() {
   group('a layout entry', () {

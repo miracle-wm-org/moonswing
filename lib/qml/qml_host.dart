@@ -15,10 +15,10 @@ import 'package:flutter/foundation.dart';
 import 'package:moonqml/moonqml.dart';
 import 'package:moonswing/moonswing_apps.dart';
 import 'package:moonswing/qml/icon_files.dart';
+import 'package:moonswing/qml/quickshell_services.dart';
 import 'package:moonswing_core/host_process.dart';
 import 'package:moonswing_core/theme/theme_config.dart';
 import 'package:moonswing_core/theme/tokens.dart';
-import 'package:moonswing_host/app_launcher.dart';
 import 'package:moonswing_host/moonswing_host.dart';
 
 /// A [Color] as QML holds one.
@@ -105,6 +105,7 @@ class QmlHost extends ChangeNotifier {
     QmlFileSystem? fileSystem,
     void Function(MoonswingApp app)? openApp,
     void Function(String summary, String body)? notify,
+    this.registerServices,
     bool watch = true,
   })  : _fileSystem = fileSystem,
         _watch = watch,
@@ -122,6 +123,10 @@ class QmlHost extends ChangeNotifier {
   final bool _watch;
   final void Function(MoonswingApp app) openApp;
   final void Function(String summary, String body) notify;
+
+  /// Registers the Quickshell service modules the shell answers; a test's
+  /// own, over stores that reach for no bus.
+  final void Function(QmlEngine engine)? registerServices;
 
   QmlEngine? _engine;
   QmlTheme? _theme;
@@ -152,6 +157,7 @@ class QmlHost extends ChangeNotifier {
       QmlTypeInfo('Theme', singleton: (_) => theme),
       QmlTypeInfo('Shell', singleton: (e) => QmlShell(e, this)),
     ]);
+    (registerServices ?? registerQuickshellServices)(engine);
     final applied = _applied;
     if (applied != null) _apply(engine, theme, applied);
     return engine;
