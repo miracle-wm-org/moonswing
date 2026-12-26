@@ -110,9 +110,10 @@ jobs:
       # shell and the settings show) and calculator (`mooncalc`, whose
       # arithmetic the launcher answers with), all of which the shell also
       # embeds, and the packages
-      # they share — CalDAV, the accounts, the shell's model layer, and the host
-      # interface a client is drawn through — each resolved so its own analysis
-      # and tests can run.
+      # they share — CalDAV, the accounts, the shell's model layer, the host
+      # interface a client is drawn through, and the QML engine the shell draws
+      # QML bar modules with — each resolved so its own analysis and tests can
+      # run.
       - name: Install dependencies
         run: |
           flutter pub get
@@ -127,6 +128,7 @@ jobs:
           (cd packages/moonswing_accounts && flutter pub get)
           (cd packages/moonswing_core && flutter pub get)
           (cd packages/moonswing_host && flutter pub get)
+          (cd packages/moonqml && flutter pub get)
 
       # This is what turns an upstream rename of a private windowing API into a
       # precise analyzer error instead of a compiler dump ten minutes later.
@@ -153,6 +155,7 @@ jobs:
           (cd packages/caldav && dart test)
           (cd packages/moonswing_accounts && flutter test)
           (cd packages/moonswing_host && flutter test)
+          (cd packages/moonqml && flutter test)
 
       - name: Build
         run: |

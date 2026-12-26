@@ -450,6 +450,13 @@ packages:
       relative: true
     source: path
     version: "1.0.0+1"
+  moonqml:
+    dependency: "direct main"
+    description:
+      path: "packages/moonqml"
+      relative: true
+    source: path
+    version: "0.1.0"
   moonsettings:
     dependency: "direct main"
     description:
