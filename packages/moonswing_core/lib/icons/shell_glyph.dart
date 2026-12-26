@@ -55,6 +55,7 @@ enum ShellGlyph {
 
   /// Mathematics past arithmetic: roots, powers, trigonometry.
   function,
+  calculator,
 
   // Directions, and the disclosure chevrons.
   arrowUp,

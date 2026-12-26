@@ -45,6 +45,7 @@ FontGlyph? remixGlyph(ShellGlyph glyph) => switch (glyph) {
   ShellGlyph.upload => const FontGlyph(RemixIcons.upload_cloud_2_line),
   ShellGlyph.equals => const FontGlyph(RemixIcons.equal_line),
   ShellGlyph.function => const FontGlyph(RemixIcons.function_line),
+  ShellGlyph.calculator => const FontGlyph(RemixIcons.calculator_line),
   // Arrows and chevrons.
   ShellGlyph.arrowUp => const FontGlyph(RemixIcons.arrow_up_line),
   ShellGlyph.arrowDown => const FontGlyph(RemixIcons.arrow_down_line),

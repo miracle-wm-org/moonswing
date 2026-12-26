@@ -71,4 +71,6 @@ make install-mooncalc
 
 - **The arithmetic.** The launcher's calculator, unit converter and number bases are
   Mooncalc's: a query answers the same in either. The launcher's angles are always in radians.
+- **The calculator.** The [`calculator` module](../../configuration/modules/calculator/) opens the
+  Calculator page from the bar, with a tape of its own.
 - **The theme.** Mooncalc is drawn in your active Moonswing theme, and follows a theme switch.

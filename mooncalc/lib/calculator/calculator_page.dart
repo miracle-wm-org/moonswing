@@ -43,6 +43,7 @@ class CalculatorPage extends StatefulWidget {
     required this.session,
     this.scientific = false,
     this.active = true,
+    this.onDismiss,
   });
 
   final CalculatorSession session;
@@ -53,6 +54,10 @@ class CalculatorPage extends StatefulWidget {
   /// Whether the page is the one showing: the field takes the keyboard when
   /// it becomes so.
   final bool active;
+
+  /// Called by Escape with nothing typed, where there is something to close:
+  /// the shell's popup. Null in the app's window, where Escape only clears.
+  final VoidCallback? onDismiss;
 
   @override
   State<CalculatorPage> createState() => _CalculatorPageState();
@@ -150,6 +155,14 @@ class _CalculatorPageState extends State<CalculatorPage> {
     _focus.requestFocus();
   }
 
+  void _escape() {
+    if (_field.text.isEmpty) {
+      widget.onDismiss?.call();
+    } else {
+      _clear();
+    }
+  }
+
   void _key(CalculatorKey key) => switch (key.action) {
     KeyAction.insert => _insert(key.insert),
     KeyAction.backspace => _backspace(),
@@ -223,7 +236,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
         ),
         const SizedBox(height: 8),
         CallbackShortcuts(
-          bindings: {const SingleActivator(LogicalKeyboardKey.escape): _clear},
+          bindings: {const SingleActivator(LogicalKeyboardKey.escape): _escape},
           child: MoonswingTextField(
             controller: _field,
             focusNode: _focus,

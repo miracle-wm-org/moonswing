@@ -72,6 +72,7 @@ DrawnGlyph? winterGlyph(ShellGlyph glyph) => switch (glyph) {
   ShellGlyph.upload => const DrawnGlyph(_upload),
   ShellGlyph.equals => const DrawnGlyph(_equals),
   ShellGlyph.function => const DrawnGlyph(_function),
+  ShellGlyph.calculator => const DrawnGlyph(_calculator),
   // Arrows and chevrons.
   ShellGlyph.arrowUp => const DrawnGlyph(_arrowUp),
   ShellGlyph.arrowDown => const DrawnGlyph(_arrowDown),
@@ -557,6 +558,16 @@ const _function = GlyphArt([
   Ink('M3 13.5h2.6L8.6 20 12 5'),
   Ink.candy('M12 5h9'),
   Ink('M14 11.5 19.5 18M19.5 11.5 14 18', width: 1.8),
+]);
+
+const _calculator = GlyphArt([
+  Ink(
+    'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z',
+  ),
+  Ink('M8.8 7.5h6.4'),
+  Ink('M9 12.5h.1M9 16.7h.1M12 12.5h.1M12 16.7h.1M15 12.5v4.2', width: 2.2),
+  _Holly(17.6, 4.4, s: 0.7),
+  _Berry(17.6, 4.2, r: 1.0),
 ]);
 
 // ---------------------------------------------------------------------------

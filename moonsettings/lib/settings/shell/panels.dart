@@ -379,6 +379,7 @@ class _PanelsSectionState extends State<PanelsSection> {
 /// icon on one; the rest are read off [moduleSettingsPageByKey].
 const Map<String, ShellGlyph> _kModuleIcons = {
   'brightness': ShellGlyph.sun,
+  'calculator': ShellGlyph.calculator,
   'keybinds': ShellGlyph.keyboard,
   'keyboard_layout': ShellGlyph.language,
   'launcher': ShellGlyph.search,

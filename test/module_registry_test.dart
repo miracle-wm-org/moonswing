@@ -4,6 +4,7 @@ import 'package:moonswing_core/module.dart';
 import 'package:moonswing/modules/battery.dart';
 import 'package:moonswing/modules/brightness.dart';
 import 'package:moonswing/modules/clipboard.dart';
+import 'package:moonswing/modules/calculator.dart';
 import 'package:moonswing/modules/clock.dart';
 import 'package:moonswing/modules/dock.dart';
 import 'package:moonswing/modules/github.dart';
@@ -56,6 +57,7 @@ void main() {
       clipboardModule,
       quickSettingsModule,
       modeModule,
+      calculatorModule,
     ];
     for (final module in modules) {
       Module.register(module);

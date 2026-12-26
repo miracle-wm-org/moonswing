@@ -99,6 +99,7 @@ Module names:
 | `mode`            | The window manager's current mode (Miracle WM only) |
 | `stocks`          | Stock quotes |
 | `clipboard`       | Clipboard history panel |
+| `calculator`      | Opens a calculator |
 
 - A module in no panel is off. A module may appear in several panels.
 - A module with nothing to show on this machine (no battery, no backlight, an empty tray) takes no space.
@@ -698,6 +699,19 @@ Needs Miracle WM; on other compositors the module is left out of the bar.
 
 No settings. If the window manager cannot be reached the word dims beside a
 warning, hovering says why, and a click retries.
+
+### Calculator
+
+The calculator icon opens [Mooncalc](https://miracle-wm-org.github.io/moonswing/start/mooncalc/)'s
+calculator under the bar: the field, the keypad and the tape. Type a
+calculation, a conversion (`5 km to mi`) or a number base (`255 in hex`).
+
+- Enter keeps the answer on the tape; `ans` is the last one. Both last until
+  the shell restarts, and are not shared with the Mooncalc window.
+- Escape clears the field, then closes the calculator.
+
+No settings, and not in the default layout: add `"calculator"` to a panel. The
+scientific keys, the converter and the programmer page are in the Mooncalc app.
 
 ### Clipboard
 
