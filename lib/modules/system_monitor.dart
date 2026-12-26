@@ -9,6 +9,7 @@ import 'package:moonswing_core/popup_surface.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing_core/theme/tokens.dart';
 import 'package:moonswing_core/underline_tabs.dart';
+import 'package:moonsettings/settings/controls.dart' show StoreSelector;
 import 'package:moonmonitor/monitor/usage_bar.dart';
 import 'package:moonmonitor/system/format.dart';
 import 'package:moonmonitor/system/models.dart';
@@ -24,15 +25,25 @@ import 'package:moonswing_core/theme/theme_provider.dart';
 /// setup ran two independent `/proc` walks. For the full picture see the Monitor
 /// tab in the overlay, which is Moonmonitor (`moonmonitor/`).
 class SystemMonitor extends StatefulWidget {
-  const SystemMonitor({super.key});
+  const SystemMonitor({super.key, this.store});
+
+  /// Defaults to the process-wide store; a widget test passes its own.
+  final SystemStatsStore? store;
 
   @override
   SystemMonitorState createState() => SystemMonitorState();
 }
 
+typedef _BarReadings = ({
+  String cpu,
+  String memory,
+  ({ShellGlyph glyph, String label})? temperature,
+});
+
 class SystemMonitorState extends State<SystemMonitor>
     with PopupHost<SystemMonitor> {
-  final SystemStatsStore _store = SystemStatsStore.instance;
+  late final SystemStatsStore _store =
+      widget.store ?? SystemStatsStore.instance;
 
   @override
   void initState() {
@@ -61,19 +72,39 @@ class SystemMonitorState extends State<SystemMonitor>
       preferredConstraints: isVertical
           ? const BoxConstraints.tightFor(width: 440, height: 420)
           : const BoxConstraints.tightFor(width: 420, height: 440),
-      child: const ThemeProvider(child: _SystemMonitorPopup()),
+      child: ThemeProvider(child: _SystemMonitorPopup(store: _store)),
+    );
+  }
+
+  /// What the button shows, as it is spelt there, or null before the first
+  /// poll.
+  _BarReadings? _readings() {
+    if (!_store.hasData) return null;
+    final tempC = _store.temperatureCelsius;
+    return (
+      cpu: '${_store.cpuPercent.round()}%',
+      memory: formatBytesKb(_store.memory.usedKb),
+      temperature: tempC == null
+          ? null
+          : (
+              glyph: temperatureIcon(tempC),
+              label: formatTemperature(tempC, _store.config.tempUnit),
+            ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
+    // The store notifies on every poll, since its graphs gain a sample each
+    // time, and a rebuild here is a frame of every bar and background on every
+    // monitor. So the button follows the text it draws, not the store.
+    return StoreSelector<_BarReadings?>(
       listenable: _store,
-      builder: (context, _) {
-        if (!_store.hasData) return const SizedBox.shrink();
+      selector: _readings,
+      builder: (context, readings) {
+        if (readings == null) return const SizedBox.shrink();
 
         final theme = ThemeScope.of(context);
-        final tempC = _store.temperatureCelsius;
 
         final style = TextStyle(fontSize: 12, color: theme.foreground);
         // Each reading beside its glyph on a top bar; on a side bar each
@@ -94,13 +125,10 @@ class SystemMonitorState extends State<SystemMonitor>
             spacing: 8,
             verticalSpacing: 6,
             children: [
-              reading(ShellGlyph.microchip, '${_store.cpuPercent.round()}%'),
-              reading(ShellGlyph.memory, formatBytesKb(_store.memory.usedKb)),
-              if (tempC != null)
-                reading(
-                  temperatureIcon(tempC),
-                  formatTemperature(tempC, _store.config.tempUnit),
-                ),
+              reading(ShellGlyph.microchip, readings.cpu),
+              reading(ShellGlyph.memory, readings.memory),
+              if (readings.temperature case final temperature?)
+                reading(temperature.glyph, temperature.label),
             ],
           ),
         );
@@ -122,14 +150,16 @@ const EdgeInsets _kTabPadding =
     EdgeInsets.symmetric(horizontal: 10, vertical: 8);
 
 class _SystemMonitorPopup extends StatefulWidget {
-  const _SystemMonitorPopup();
+  const _SystemMonitorPopup({required this.store});
+
+  final SystemStatsStore store;
 
   @override
   State<_SystemMonitorPopup> createState() => _SystemMonitorPopupState();
 }
 
 class _SystemMonitorPopupState extends State<_SystemMonitorPopup> {
-  final SystemStatsStore _store = SystemStatsStore.instance;
+  late final SystemStatsStore _store = widget.store;
   _PopupTab _tab = _PopupTab.cpu;
 
   /// The process walk is expensive, so the popup only pays for it while the
