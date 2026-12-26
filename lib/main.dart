@@ -44,6 +44,7 @@ import 'package:moonswing/modules/launcher.dart';
 import 'package:moonswing/modules/sound_control.dart';
 import 'package:moonswing/modules/stocks.dart';
 import 'package:moonswing/modules/brightness.dart';
+import 'package:moonswing/modules/calculator.dart';
 import 'package:moonswing/modules/clock.dart';
 import 'package:moonswing/modules/media_player.dart';
 import 'package:moonswing/modules/mode.dart';
@@ -195,6 +196,7 @@ void main() async {
   Module.register(clipboardModule);
   Module.register(quickSettingsModule);
   Module.register(modeModule);
+  Module.register(calculatorModule);
 
   // The desktop grid's own registry, populated the same way: `[[desktop.widgets]]`
   // names a type, and lookup happens at render time. See
