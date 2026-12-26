@@ -33,6 +33,7 @@ class LauncherHarness {
   final closing = ValueNotifier(false);
   final launched = <String>[];
   final launchedActions = <String>[];
+  final copied = <String>[];
   var closedCount = 0;
 }
 
@@ -53,6 +54,7 @@ Future<LauncherHarness> pumpLauncher(
             onClosed: () => harness.closedCount++,
             apps: apps ?? _apps,
             onLaunch: (app) => harness.launched.add(app.name),
+            onCopy: harness.copied.add,
             onLaunchAction: (app, action) =>
                 harness.launchedActions.add('${app.name}/${action.id}'),
           ),
@@ -289,6 +291,74 @@ void main() {
       await _type(tester, 'fire');
 
       expect(find.textContaining('='), findsNothing);
+    });
+  });
+
+  group('copying an answer', () {
+    // Named to match the query, so an app row sits under the answer.
+    final matching = [SearchableApp(_app('2+2 Game'))];
+
+    testWidgets('Enter copies the answer and releases the window',
+        (tester) async {
+      final harness = await pumpLauncher(tester);
+      await _type(tester, '2^10/4');
+      await _press(tester, LogicalKeyboardKey.enter);
+
+      expect(harness.copied, ['256']);
+      expect(harness.launched, isEmpty);
+      expect(harness.closedCount, 1);
+    });
+
+    testWidgets('clicking the row copies it, corners included',
+        (tester) async {
+      final harness = await pumpLauncher(tester);
+      await _type(tester, '2+2');
+      final row = tester.getRect(find
+          .ancestor(of: find.text('2+2 ='), matching: find.byType(Container))
+          .first);
+      await tester.tapAt(row.topLeft + const Offset(1, 1));
+      await tester.pumpAndSettle();
+
+      expect(harness.copied, ['4']);
+      expect(harness.closedCount, 1);
+    });
+
+    testWidgets('Down reaches the apps below, and Up comes back',
+        (tester) async {
+      final harness = await pumpLauncher(tester, apps: matching);
+      await _type(tester, '2+2');
+      expect(find.text('2+2 Game'), findsOneWidget);
+
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+      await _press(tester, LogicalKeyboardKey.enter);
+      expect(harness.launched, ['2+2 Game']);
+      expect(harness.copied, isEmpty);
+
+      await _press(tester, LogicalKeyboardKey.arrowUp);
+      await _press(tester, LogicalKeyboardKey.enter);
+      expect(harness.copied, ['4']);
+    });
+
+    testWidgets('arrows are harmless with no app under the answer',
+        (tester) async {
+      final harness = await pumpLauncher(tester);
+      await _type(tester, '2+2');
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+      await _press(tester, LogicalKeyboardKey.arrowRight);
+      await _press(tester, LogicalKeyboardKey.enter);
+
+      expect(harness.copied, ['4']);
+    });
+
+    testWidgets('an app query after a calculation launches again',
+        (tester) async {
+      final harness = await pumpLauncher(tester);
+      await _type(tester, '2+2');
+      await _type(tester, 'fire');
+      await _press(tester, LogicalKeyboardKey.enter);
+
+      expect(harness.launched, ['Firefox']);
+      expect(harness.copied, isEmpty);
     });
   });
 
