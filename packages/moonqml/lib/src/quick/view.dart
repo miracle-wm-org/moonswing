@@ -157,6 +157,8 @@ class QmlSceneView extends LeafRenderObjectWidget {
     this.widthFromParent = true,
     this.heightFromParent = true,
     this.clip = true,
+    this.dragCancelsPress = false,
+    this.onMotionTracked,
   });
 
   final QuickScene scene;
@@ -164,9 +166,23 @@ class QmlSceneView extends LeafRenderObjectWidget {
   final bool heightFromParent;
   final bool clip;
 
+  /// Whether a press that travels is given up — no click — unless what took
+  /// it follows the pointer. For a host that drags the view itself: a bar
+  /// whose modules are reordered by dragging them.
+  final bool dragCancelsPress;
+
+  /// Called when a press starts to move under something that follows it: the
+  /// host's cue that this drag is the document's, not its own.
+  final VoidCallback? onMotionTracked;
+
   @override
   RenderObject createRenderObject(BuildContext context) => RenderQmlScene(
-      scene, widthFromParent: widthFromParent, heightFromParent: heightFromParent, clip: clip);
+      scene,
+      widthFromParent: widthFromParent,
+      heightFromParent: heightFromParent,
+      clip: clip)
+    ..dragCancelsPress = dragCancelsPress
+    ..onMotionTracked = onMotionTracked;
 
   @override
   void updateRenderObject(BuildContext context, RenderQmlScene renderObject) {
@@ -174,7 +190,9 @@ class QmlSceneView extends LeafRenderObjectWidget {
       ..scene = scene
       ..widthFromParent = widthFromParent
       ..heightFromParent = heightFromParent
-      ..clip = clip;
+      ..clip = clip
+      ..dragCancelsPress = dragCancelsPress
+      ..onMotionTracked = onMotionTracked;
   }
 }
 
@@ -310,6 +328,8 @@ class RenderQmlScene extends RenderBox implements MouseTrackerAnnotation {
       final givenW = _widthFromParent && c.hasBoundedWidth ? c.maxWidth : null;
       final givenH = _heightFromParent && c.hasBoundedHeight ? c.maxHeight : null;
       _scene.engine.batch(() {
+        _scene.givesWidth.store(givenW != null);
+        _scene.givesHeight.store(givenH != null);
         if (givenW != null) view.width.store(givenW);
         if (givenH != null) view.height.store(givenH);
       });
@@ -355,6 +375,9 @@ class RenderQmlScene extends RenderBox implements MouseTrackerAnnotation {
   }
 
   final Map<int, int> _down = {};
+  final Map<int, Offset> _downAt = {};
+  bool dragCancelsPress = false;
+  VoidCallback? onMotionTracked;
 
   @override
   void handleEvent(PointerEvent event, covariant BoxHitTestEntry entry) {
@@ -366,20 +389,36 @@ class RenderQmlScene extends RenderBox implements MouseTrackerAnnotation {
       final button = event.buttons & -event.buttons;
       if (_scene.pointerDown(local, button, event.buttons, _modifiers())) {
         _down[event.pointer] = button;
+        _downAt[event.pointer] = event.position;
         // The press is the scene's: nothing around the view also takes it.
         GestureBinding.instance.gestureArena
             .add(event.pointer, _Winner())
             .resolve(GestureDisposition.accepted);
       }
     } else if (event is PointerMoveEvent) {
-      if (_down.containsKey(event.pointer)) {
-        _scene.pointerMove(local, event.buttons, _modifiers());
+      if (!_down.containsKey(event.pointer)) return;
+      final start = _downAt[event.pointer];
+      if (start != null && _scene.grabTracksMotion) {
+        // What took the press follows it: the drag is the document's.
+        _downAt.remove(event.pointer);
+        onMotionTracked?.call();
+      } else if (dragCancelsPress &&
+          start != null &&
+          (event.position - start).distance > kTouchSlop) {
+        // The host is dragging the view; this is no longer a click.
+        _down.remove(event.pointer);
+        _downAt.remove(event.pointer);
+        _scene.pointerUp(local, event.buttons, _modifiers(), canceled: true);
+        return;
       }
+      _scene.pointerMove(local, event.buttons, _modifiers());
     } else if (event is PointerUpEvent) {
+      _downAt.remove(event.pointer);
       if (_down.remove(event.pointer) != null) {
         _scene.pointerUp(local, event.buttons, _modifiers());
       }
     } else if (event is PointerCancelEvent) {
+      _downAt.remove(event.pointer);
       if (_down.remove(event.pointer) != null) {
         _scene.pointerUp(local, 0, _modifiers(), canceled: true);
       }

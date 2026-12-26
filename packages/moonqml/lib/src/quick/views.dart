@@ -311,6 +311,9 @@ class Flickable extends QuickItem implements PointerTarget {
   bool get acceptsHover => false;
 
   @override
+  bool get tracksMotion => false;
+
+  @override
   int get acceptedButtonMask => 0;
 
   @override

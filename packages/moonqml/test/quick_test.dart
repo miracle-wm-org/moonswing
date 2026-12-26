@@ -261,6 +261,47 @@ void main() {
     expect(taps, 1);
   });
 
+  testWidgets('a press that travels is given up where the host drags the view',
+      (tester) async {
+    final h = QmlHarness();
+    final c = h.component('''
+      import QtQuick
+      Item { id: root; width: 100; height: 40
+        property string log: ""
+        MouseArea { width: 50; height: 40
+          onClicked: root.log += "click;"; onCanceled: root.log += "cancel;" }
+        MouseArea { x: 50; width: 50; height: 40
+          onPositionChanged: mouse => root.log = "at" + Math.round(mouse.x)
+          onClicked: root.log += ";slid" }
+      }''');
+    final instance = QmlInstance(c);
+    addTearDown(instance.dispose);
+    var tracked = 0;
+    await tester.pumpWidget(Directionality(
+      textDirection: TextDirection.ltr,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: QmlSceneView(
+          scene: instance.scene,
+          dragCancelsPress: true,
+          onMotionTracked: () => tracked++,
+        ),
+      ),
+    ));
+    final root = instance.root!;
+    await tester.dragFrom(const Offset(10, 10), const Offset(30, 0));
+    expect(root.getMember('log'), 'cancel;');
+    expect(tracked, 0);
+    // A short press is still a click.
+    await tester.tapAt(const Offset(10, 10));
+    expect(root.getMember('log'), 'cancel;click;');
+    // An area that follows the pointer keeps the press, and says so once.
+    root.setMember('log', '');
+    await tester.dragFrom(const Offset(60, 10), const Offset(30, 0));
+    expect(root.getMember('log'), 'at40;slid');
+    expect(tracked, 1);
+  });
+
   testWidgets('a Behavior animates a change, and stops when it arrives',
       (tester) async {
     final h = QmlHarness();

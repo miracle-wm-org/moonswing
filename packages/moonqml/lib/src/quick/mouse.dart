@@ -127,6 +127,13 @@ class MouseArea extends QuickItem implements PointerTarget {
   @override
   bool get wantsWheel => wheelSignal.hasListeners;
 
+  @override
+  bool get tracksMotion {
+    if (positionChanged.hasListeners) return true;
+    final drag = props['drag']!.peek;
+    return drag is QmlObject && drag.props['target']!.peek != null;
+  }
+
   void _position(ui.Offset local) {
     mouseX.store(local.dx);
     mouseY.store(local.dy);
@@ -292,6 +299,9 @@ abstract class PointerHandler extends QmlObject implements PointerTarget {
 
   @override
   bool get wantsWheel => false;
+
+  @override
+  bool get tracksMotion => false;
 
   @override
   void hoverChanged(bool hovered, ui.Offset local) {}

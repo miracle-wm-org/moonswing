@@ -684,6 +684,10 @@ abstract class PointerTarget {
   int get acceptedButtonMask;
   bool get wantsWheel;
   bool get pointerEnabled;
+
+  /// Whether a press is followed as it moves — a slider — rather than only
+  /// clicked.
+  bool get tracksMotion;
   void hoverChanged(bool hovered, ui.Offset local);
   void hoverMoved(ui.Offset local);
   void pressed(PointerInfo info);
@@ -705,7 +709,14 @@ class PointerInfo {
 class QuickScene {
   QuickScene(this.engine) {
     contentItem = QuickItem(engine)..scene = this;
+    givesWidth = Prop(contentItem, 'givesWidth', false);
+    givesHeight = Prop(contentItem, 'givesHeight', false);
   }
+
+  /// Whether the host decided the viewport's length along each axis, or it
+  /// is only as long as what is in it: what tells a window that may fill its
+  /// screen edge from one that must be sized by its content.
+  late final Prop givesWidth, givesHeight;
 
   final QmlEngine engine;
 
@@ -775,6 +786,9 @@ class QuickScene {
   /// Whether a press of [button] at [point] would be taken.
   bool wouldAccept(ui.Offset point, int button) =>
       targetsAt(point).any((t) => t.$1.acceptedButtonMask & button != 0);
+
+  /// Whether what holds the press follows it as it moves.
+  bool get grabTracksMotion => _grab?.tracksMotion ?? false;
 
   /// Whether a wheel turn at [point] would be taken.
   bool wouldScroll(ui.Offset point) =>

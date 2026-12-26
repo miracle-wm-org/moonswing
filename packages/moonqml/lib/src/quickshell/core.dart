@@ -315,11 +315,13 @@ class ProxyWindow extends QuickItem {
     }
   }
 
-  /// Along the bar the window is as long as it says or as its content
-  /// needs; across it, as deep as it says, else as the host allows.
+  /// A window fills the edge it is anchored across where the host gave the
+  /// view that much room; otherwise it is as large as it says, and failing
+  /// that as its content needs.
   void _size() {
     if (isDestroyed) return;
     children.value;
+    parent.value;
     var contentW = 0.0, contentH = 0.0;
     for (final c in childItems) {
       if (!c.visible.flag) continue;
@@ -327,21 +329,21 @@ class ProxyWindow extends QuickItem {
       contentH = math.max(contentH, c.implicitHeight.number);
     }
     final host = parentItem;
-    final vertical = edges.props['top']!.flag &&
-        edges.props['bottom']!.flag &&
-        !(edges.props['left']!.flag && edges.props['right']!.flag);
+    final s = scene;
+    final givenW = host != null && s != null && s.givesWidth.flag;
+    final givenH = host != null && s != null && s.givesHeight.flag;
+    final spansH = edges.props['left']!.flag && edges.props['right']!.flag;
+    final spansV = edges.props['top']!.flag && edges.props['bottom']!.flag;
     final iw = implicitWidth.number, ih = implicitHeight.number;
     if (!width.isSet) {
-      final w = iw > 0
-          ? iw
-          : (vertical && host != null ? host.width.number : contentW);
-      setControlledWidth(w);
+      setControlledWidth(spansH && givenW
+          ? host.width.number
+          : (iw > 0 ? iw : (givenW ? host.width.number : contentW)));
     }
     if (!height.isSet) {
-      final h = ih > 0
-          ? ih
-          : (!vertical && host != null ? host.height.number : contentH);
-      setControlledHeight(h);
+      setControlledHeight(spansV && givenH
+          ? host.height.number
+          : (ih > 0 ? ih : (givenH ? host.height.number : contentH)));
     }
   }
 

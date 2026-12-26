@@ -10,6 +10,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:moonqml/moonqml.dart';
 import 'package:moonswing/bar_button.dart';
+import 'package:moonswing/bar_module_drag.dart';
 import 'package:moonswing/popup.dart';
 import 'package:moonswing/popup_coordinator.dart';
 import 'package:moonswing/qml/qml_host.dart';
@@ -183,6 +184,12 @@ class _QmlBarModuleState extends State<QmlBarModule>
         scene: instance.scene,
         widthFromParent: vertical,
         heightFromParent: !vertical,
+        // A press that travels is the bar reordering the module, and must
+        // not also click what is under it (`bar_module_drag.dart`) — unless
+        // the document follows the pointer itself, as a slider does, which
+        // takes the drag from the bar as the dock's does.
+        dragCancelsPress: true,
+        onMotionTracked: BarDragClaim.claim,
       );
     }
     // Unreadable, or it would not parse: the module says so where it would
