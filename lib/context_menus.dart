@@ -25,6 +25,8 @@
 
 import 'package:flutter/widgets.dart';
 
+import 'package:moonswing/qml/qml_host.dart';
+import 'package:moonswing/qml/qml_import_card.dart';
 import 'package:moonswing_core/qml_modules.dart';
 import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing/desktop/desktop_menu.dart';
@@ -173,6 +175,10 @@ final Map<String, (String, SettingsRoute)> _kRelatedSettings = {
 Iterable<SettingsRoute> get relatedModuleSettingsRoutes =>
     _kRelatedSettings.values.map((link) => link.$2);
 
+/// The row that brings a module in from somewhere else: a QML file written
+/// for Quickshell, downloaded and put on the bar (`qml/qml_import_card.dart`).
+const String kAddQmlLabel = 'Add Quickshell module…';
+
 /// The rows of [moduleKey]'s right-click menu: its quick settings, then the
 /// pages that configure it, ending with the panel it sits in when [panelName]
 /// is known — and then the bar's own edits: [onAddModule] ("Add module…",
@@ -189,6 +195,7 @@ List<DesktopMenuItem> moduleMenuItems({
   ConfigStore? store,
   Module? module,
   VoidCallback? onAddModule,
+  VoidCallback? onAddQml,
   VoidCallback? onRemove,
 }) {
   final page = moduleSettingsPageByKey(moduleKey);
@@ -238,6 +245,12 @@ List<DesktopMenuItem> moduleMenuItems({
         icon: ShellGlyph.add,
         onTap: () => act(onAddModule),
       ),
+    if (onAddQml != null)
+      DesktopMenuEntry(
+        label: kAddQmlLabel,
+        icon: ShellGlyph.code,
+        onTap: () => act(onAddQml),
+      ),
     if (onRemove != null)
       DesktopMenuEntry(
         label: 'Remove from panel',
@@ -265,6 +278,7 @@ List<DesktopMenuItem> panelMenuItems({
   required void Function(SettingsRoute route) openSettings,
   String? slotLabel,
   VoidCallback? onAddModule,
+  VoidCallback? onAddQml,
 }) {
   void go(SettingsRoute route) {
     close();
@@ -272,7 +286,7 @@ List<DesktopMenuItem> panelMenuItems({
   }
 
   return [
-    if (onAddModule != null) ...[
+    if (onAddModule != null)
       DesktopMenuEntry(
         label: slotLabel == null
             ? 'Add module…'
@@ -283,8 +297,16 @@ List<DesktopMenuItem> panelMenuItems({
           onAddModule();
         },
       ),
-      const DesktopMenuDivider(),
-    ],
+    if (onAddQml != null)
+      DesktopMenuEntry(
+        label: kAddQmlLabel,
+        icon: ShellGlyph.code,
+        onTap: () {
+          close();
+          onAddQml();
+        },
+      ),
+    if (onAddModule != null || onAddQml != null) const DesktopMenuDivider(),
     DesktopMenuEntry(
       label: 'Panel settings…',
       icon: ShellGlyph.columns,
@@ -401,6 +423,51 @@ const BoxConstraints _kMenuConstraints = BoxConstraints(
 /// What both bar menus share: opening the "Add module" menu, as a popup of its
 /// own once the menu that asked for it has gone.
 mixin _AddModuleMenuHost<T extends StatefulWidget> on PopupHost<T> {
+  /// Opens the card a Quickshell module is downloaded from, adding the one
+  /// picked to [slot] at [index] (its end when null).
+  void showQmlImport({
+    required String panel,
+    required String slot,
+    int? index,
+    Offset? at,
+  }) {
+    afterNextFrame(() {
+      if (!mounted) return;
+      final store = _sharedStore();
+      if (store == null) return;
+      final where = panelSlotLabel(
+        slot,
+        vertical: BarScope.isVerticalOf(context),
+      ).toLowerCase();
+      openBarPopup(
+        context,
+        at: at,
+        // One fixed box: what the card shows changes, and a popup is placed
+        // once.
+        preferredConstraints: const BoxConstraints.tightFor(
+          width: kQmlImportWidth,
+          height: kQmlImportHeight,
+        ),
+        child: ThemeProvider(
+          child: QmlImportCard(
+            where: ' to $where',
+            // What the engine can already read: a file that imports more is
+            // marked on its row.
+            knownModules: QmlHost.instance.engine.modules.keys.toSet(),
+            onClose: closePopup,
+            onAdd: (candidate) => insertPanelModule(
+              store,
+              panel: panel,
+              slot: slot,
+              key: candidate.key,
+              index: index,
+            ),
+          ),
+        ),
+      );
+    });
+  }
+
   /// Opens the modules [panel] could be given, adding the one picked to
   /// [slot] at [index] (its end when null). Under the pointer at [at], or
   /// under this host's own box.
@@ -531,6 +598,14 @@ class _ModuleMenuRegionState extends State<ModuleMenuRegion>
     );
   }
 
+  void _addQmlBeside() {
+    final panel = widget.panelName;
+    final slot = widget.slot;
+    final index = widget.index;
+    if (panel == null || slot == null || index == null) return;
+    showQmlImport(panel: panel, slot: slot, index: index + 1);
+  }
+
   void _open() {
     if (widget.debugOnMenu case final onMenu?) return onMenu();
     // The right-click's own pointer-down has already asked the coordinator to
@@ -555,6 +630,7 @@ class _ModuleMenuRegionState extends State<ModuleMenuRegion>
       openSettings: _settingsOpenerFor(context),
       store: _sharedStore(),
       onAddModule: _placed ? _addBeside : null,
+      onAddQml: _placed ? _addQmlBeside : null,
       onRemove: _placed ? _remove : null,
     );
     openBarPopup(
@@ -669,6 +745,13 @@ class _PanelMenuRegionState extends State<PanelMenuRegion>
                     slot: slot,
                     at: at,
                     header: 'Add module to ${label.toLowerCase()}',
+                  ),
+            onAddQml: _sharedStore() == null
+                ? null
+                : () => showQmlImport(
+                    panel: widget.panelName,
+                    slot: slot,
+                    at: at,
                   ),
           ),
         ),
