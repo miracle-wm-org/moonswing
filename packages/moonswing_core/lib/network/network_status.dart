@@ -118,8 +118,12 @@ class NetworkStatusStore extends ChangeNotifier {
       // A released store drops the result rather than notifying listeners
       // that no longer exist.
       if (_leases == 0) return;
+      // [info] is always the newest reading, but only a change a listener
+      // draws is announced: one dirty widget is a frame of every bar and
+      // background on every monitor, and most polls find nothing new.
+      final changed = !info.rendersLike(_info);
       _info = info;
-      notifyListeners();
+      if (changed) notifyListeners();
     } finally {
       _pollInFlight = false;
     }
@@ -160,6 +164,16 @@ class NetworkInfo {
     ip: '',
     prefix: 0,
   );
+
+  /// Whether a surface listening to [NetworkStatusStore] would draw [other]
+  /// the same. [signal] is left out: it moves on nearly every poll of a Wi-Fi
+  /// connection, and only the bar popup shows it, read once as it opens. A
+  /// surface that starts drawing it live has to add it here.
+  bool rendersLike(NetworkInfo other) =>
+      type == other.type &&
+      name == other.name &&
+      ip == other.ip &&
+      prefix == other.prefix;
 }
 
 class AvailableNetwork {
