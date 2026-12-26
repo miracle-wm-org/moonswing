@@ -48,6 +48,9 @@ Text {
   `Connections`, `ListModel`.
 - **QtQuick.Layouts**: `RowLayout`, `ColumnLayout`, `GridLayout`,
   `StackLayout` and the `Layout` attached properties.
+- **QtQuick.Controls**: `Label`, `Button`, `Slider`, `Switch`, `CheckBox`,
+  `ProgressBar`, each taking a `background` and `contentItem` of the
+  document's own.
 - **Quickshell**: `Scope`, `Variants`, `PanelWindow` (as an item in the
   host's view), `SystemClock`, the `Quickshell` singleton; `Process`,
   `StdioCollector`, `SplitParser` and `FileView` from `Quickshell.Io`;
@@ -61,6 +64,7 @@ unknown element costs itself and not the document around it.
 | Seam | For |
 |------|-----|
 | `QmlEngine.registerTypes(uri, types)` | Types and singletons of the host's own: a theme, a service |
+| `ImageStore.of(engine).put(url, image)` | A picture the host made itself: an icon that came as pixels |
 | `QuickSettings.of(engine)` | The colour and font of `Text` that names none; where an icon name's file is |
 | `ProcessRunner.of(engine)` | How a `Process` starts a program, and in what environment |
 | `ShellScreens.of(engine)` | The monitors `Quickshell.screens` lists |

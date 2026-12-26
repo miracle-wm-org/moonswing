@@ -278,8 +278,47 @@ int extractTar(Uint8List tar, String into, {bool stripFirst = true}) {
   return written;
 }
 
+/// Inflates [compressed], giving up past [limit]: a few
+/// kilobytes can be written to inflate to more than there is memory for,
+/// and the limit has to be met before the bytes exist, not after.
+Uint8List gunzipBounded(Uint8List compressed, {int limit = kQmlUnpackedLimit}) {
+  final out = BytesBuilder(copy: false);
+  var total = 0;
+  final input = gzip.decoder.startChunkedConversion(_CountingSink((chunk) {
+    total += chunk.length;
+    if (total > limit) {
+      throw QmlFetchException('The archive is too large to be a shell '
+          'configuration');
+    }
+    out.add(chunk);
+  }));
+  try {
+    // In pieces, so the limit is checked as it inflates.
+    const step = 64 * 1024;
+    for (var at = 0; at < compressed.length; at += step) {
+      final end = at + step < compressed.length ? at + step : compressed.length;
+      input.add(Uint8List.sublistView(compressed, at, end));
+    }
+    input.close();
+  } on FormatException {
+    throw QmlFetchException('The download is not an archive');
+  }
+  return out.takeBytes();
+}
+
+class _CountingSink implements Sink<List<int>> {
+  _CountingSink(this._add);
+  final void Function(List<int> chunk) _add;
+
+  @override
+  void add(List<int> data) => _add(data);
+
+  @override
+  void close() {}
+}
+
 int _extractTarGz((Uint8List, String) job) =>
-    extractTar(Uint8List.fromList(gzip.decode(job.$1)), job.$2);
+    extractTar(gunzipBounded(job.$1), job.$2);
 
 // ---------------------------------------------------------------------------
 // Fetching
@@ -337,9 +376,15 @@ class QmlFetcher {
       case FileUrlSource(:final url):
         final bytes = await _get(url);
         Directory(directory).createSync(recursive: true);
-        final target = '$directory/${source.name}';
-        File(target).writeAsBytesSync(bytes);
-        return QmlDownload(directory, source, selected: target);
+        final target = File('$directory/${source.name}');
+        // A file of that name that is not this one is the user's own.
+        if (target.existsSync() &&
+            !_sameBytes(target.readAsBytesSync(), bytes)) {
+          throw QmlFetchException('${target.path} is already there and is '
+              'different; move it aside to download this one');
+        }
+        target.writeAsBytesSync(bytes);
+        return QmlDownload(directory, source, selected: target.path);
       case GithubSource():
         final bytes = await _get(source.archive,
             missing: 'No repository at $source, or it is private');
@@ -386,6 +431,13 @@ class QmlFetcher {
   Future<String> _replace(
       QmlSource source, Future<void> Function(String into) fill) async {
     final target = '$directory/${_safeName(source.name)}';
+    // Only a folder this made is ever replaced: one without the note is
+    // something the user put there.
+    if (Directory(target).existsSync() &&
+        !File('$target/$kQmlSourceNote').existsSync()) {
+      throw QmlFetchException('$target is already there and was not '
+          'downloaded by Moonswing; move it aside to download $source');
+    }
     final staging = Directory('$directory/.${_safeName(source.name)}.$pid.tmp');
     if (staging.existsSync()) staging.deleteSync(recursive: true);
     staging.createSync(recursive: true);
@@ -404,6 +456,14 @@ class QmlFetcher {
       rethrow;
     }
     return target;
+  }
+
+  static bool _sameBytes(List<int> a, List<int> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   Future<Uint8List> _get(Uri url, {String? missing}) async {

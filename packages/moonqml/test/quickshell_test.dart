@@ -263,6 +263,24 @@ void main() {
     expect(geometry(h.id('t')), const Rect.fromLTWH(4, 4, 30, 10));
   });
 
+  testWidgets('a window with no screen named still has one to read',
+      (tester) async {
+    final h = QmlHarness();
+    ShellScreens.of(h.engine)
+        .set([ShellScreen(h.engine, name: 'DP-1', width: 2560, height: 1440)]);
+    final root = await h.pump(tester, '''
+      import Quickshell
+      import QtQuick
+      PanelWindow {
+        anchors.bottom: true
+        margins.bottom: screen.height / 5
+        implicitWidth: 40; implicitHeight: 10
+        property string on: screen.name
+      }''');
+    expect(root.getMember('on'), 'DP-1');
+    expect(h.messages, isEmpty);
+  });
+
   testWidgets('a popup window is said to be unsupported, once', (tester) async {
     final h = QmlHarness();
     await h.pump(tester, '''

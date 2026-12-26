@@ -238,6 +238,9 @@ class QmlHost extends ChangeNotifier {
       final settings = QuickSettings.of(engine);
       // Text that names no colour is the bar's own, not Qt's black.
       settings.textColor.store(qmlColor(theme.foreground));
+      // And a control that is on, or a slider's travelled track, the
+      // theme's accent.
+      settings.accentColor.store(qmlColor(theme.accent));
       settings.fontFamily.store(theme.fontFamily);
       settings.fontPixelSize.store(kQmlBarFontSize * theme.fontSize / 13.0);
       object.apply(theme);

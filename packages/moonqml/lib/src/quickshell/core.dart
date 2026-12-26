@@ -264,7 +264,10 @@ class ProxyWindow extends QuickItem {
     define('margins', margins, kind: PropKind.object, readOnly: true);
     color = define('color', QColor.transparent,
         kind: PropKind.color, onChanged: update);
-    screen = define('screen', null, kind: PropKind.object);
+    // Unset, a window is on whichever screen the compositor gives it, and a
+    // document still reads `screen.height`: the first one the host named.
+    screen = define('screen', ShellScreens.of(engine).screens.firstOrNull,
+        kind: PropKind.object);
     exclusiveZone = define('exclusiveZone', 0, kind: PropKind.integer);
     define('exclusionMode', 2, kind: PropKind.integer);
     define('aboveWindows', true, kind: PropKind.boolean);

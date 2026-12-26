@@ -23,6 +23,7 @@ class QuickSettings {
   QuickSettings._(QmlEngine engine) {
     final owner = QmlObject(engine);
     textColor = Prop(owner, 'textColor', QColor.black);
+    accentColor = Prop(owner, 'accentColor', const QColor(0.2, 0.45, 0.85));
     fontFamily = Prop(owner, 'fontFamily', '');
     fontPixelSize = Prop(owner, 'fontPixelSize', 13.0);
   }
@@ -32,6 +33,10 @@ class QuickSettings {
       _of[engine] ??= QuickSettings._(engine);
 
   late final Prop textColor;
+
+  /// What a control is filled with where it is on, or as far as it has
+  /// gone: a switch, a slider's track.
+  late final Prop accentColor;
   late final Prop fontFamily;
   late final Prop fontPixelSize;
 
@@ -877,7 +882,9 @@ class QuickScene {
         final inside = grab.targetItem.localRect.contains(local);
         grab.released(PointerInfo(local, _grabButton, buttons, modifiers),
             inside: inside, canceled: canceled);
-        if (_lastHover != null || inside) pointerHover(point);
+        // A mouse is still there after it lets go; a finger is not, and
+        // must not leave what it tapped looking hovered.
+        if (_lastHover != null) pointerHover(point);
       });
 
   bool pointerScroll(ui.Offset point, double dx, double dy, int modifiers) =>

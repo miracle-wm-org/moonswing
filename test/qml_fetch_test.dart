@@ -207,6 +207,42 @@ void main() {
           [target]);
     });
 
+    test('never replaces a folder or a file it did not download', () async {
+      const url = 'https://codeload.github.com/me/r/tar.gz/HEAD';
+      final mine = Directory('${dir.path}/qml/me-r')..createSync(recursive: true);
+      File('${mine.path}/Mine.qml').writeAsStringSync('Item {}');
+      await expectLater(
+          fetcher({url: gzip.encode(tarOf({'r-1/New.qml': 'Item {}'}))})
+              .fetch(parseQmlSource('me/r')!),
+          throwsA(isA<QmlFetchException>().having((e) => e.message, 'message',
+              contains('was not downloaded by Moonswing'))));
+      expect(File('${mine.path}/Mine.qml').existsSync(), isTrue);
+
+      File('${dir.path}/qml/Clock.qml').writeAsStringSync('// my own clock');
+      final f = fetcher(
+          {'https://example.org/w/Clock.qml': utf8.encode('Text {}')});
+      await expectLater(
+          f.fetch(parseQmlSource('https://example.org/w/Clock.qml')!),
+          throwsA(isA<QmlFetchException>()
+              .having((e) => e.message, 'message', contains('already there'))));
+      expect(File('${dir.path}/qml/Clock.qml').readAsStringSync(),
+          '// my own clock');
+    });
+
+    test('an archive that inflates past the limit is refused as it inflates',
+        () {
+      // Sixteen megabytes of zeros is a few kilobytes compressed.
+      final bomb = Uint8List.fromList(gzip.encode(Uint8List(16 * 1024 * 1024)));
+      expect(bomb.length, lessThan(64 * 1024));
+      expect(
+          () => gunzipBounded(bomb, limit: 1024 * 1024),
+          throwsA(isA<QmlFetchException>()
+              .having((e) => e.message, 'message', contains('too large'))));
+      expect(gunzipBounded(bomb).length, 16 * 1024 * 1024);
+      expect(() => gunzipBounded(Uint8List.fromList(utf8.encode('nope'))),
+          throwsA(isA<QmlFetchException>()));
+    });
+
     test('says why it could not', () async {
       await expectLater(
           fetcher({}).fetch(parseQmlSource('me/missing')!),

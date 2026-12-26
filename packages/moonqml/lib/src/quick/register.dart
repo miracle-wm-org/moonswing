@@ -10,6 +10,7 @@ import '../engine/creator.dart';
 import '../engine/engine.dart';
 import '../engine/value_types.dart';
 import 'animation.dart';
+import 'controls.dart';
 import 'item.dart';
 import 'layout.dart';
 import 'mouse.dart';
@@ -335,6 +336,17 @@ void registerQtQuick(QmlEngine engine) {
   engine.registerTypes('QtQuick.Controls', [
     _type<QuickText>('Label', QuickText.new, enums: _textEnums),
     _type<Flickable>('ScrollView', Flickable.new, enums: _flickEnums),
+    _type<QuickButton>('Button', QuickButton.new),
+    _type<QuickButton>('ToolButton', (e) => QuickButton(e)..flat.store(true)),
+    _type<QuickButton>('RoundButton', QuickButton.new),
+    _type<QuickToggle>('Switch', (e) => QuickToggle(e, isSwitch: true)),
+    _type<QuickToggle>('CheckBox', (e) => QuickToggle(e, isSwitch: false)),
+    _type<QuickSlider>('Slider', QuickSlider.new, enums: const {
+      'NoSnap': 0, 'SnapAlways': 1, 'SnapOnRelease': 2, //
+    }),
+    _type<QuickProgressBar>('ProgressBar', QuickProgressBar.new),
+    _type<QuickItem>('Control', QuickItem.new),
+    _type<QuickItem>('Pane', QuickItem.new),
     _ignoredAttached('ToolTip'),
     _ignoredAttached('ScrollBar',
         const {'AsNeeded': 0, 'AlwaysOff': 1, 'AlwaysOn': 2}),
