@@ -1,5 +1,5 @@
-// `[modules.github]`, beside the store it configures: the shell's bar module
-// re-exports it, and Moonlab reads the same table from `config.toml` so its
+// `[github]` in Moonlab's configuration, beside the store it configures: the shell's bar module
+// re-exports it, and Moonlab reads the same table so its
 // inbox lists what the bar's does.
 
 import 'package:moonswing_accounts/github_api.dart';

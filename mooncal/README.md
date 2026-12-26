@@ -15,7 +15,7 @@ events, beside the local time and the world clocks.
   (`moonsettings_launcher.dart`).
 
 What it reads is `package:moonswing_core` (`../packages/moonswing_core`):
-`config.toml`, the theme, and the Google, CalDAV and calendar-file stores — the
+the configuration (`~/.config/mooncal/config.toml`), the theme, and the Google, CalDAV and calendar-file stores — the
 shell's own, shared. It is drawn with Moonsettings' controls.
 
 ```sh

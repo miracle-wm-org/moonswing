@@ -1,16 +1,22 @@
 # Moonswing Configuration
 
-Moonswing reads one TOML file:
+Moonswing reads a TOML file, and each app that has settings keeps them in a folder of its own beside it:
 
 ```
-~/.config/moonswing/config.toml        # or $XDG_CONFIG_HOME/moonswing/config.toml
+~/.config/moonswing/config.toml        # the shell
+~/.config/mooncal/config.toml          # [calendar], [google], [caldav]
+~/.config/moonlab/config.toml          # [code], [github]
+~/.config/moonmonitor/config.toml      # [system_monitor]
 ```
 
-- If the file is missing, the shell writes a default one on first start.
+`$XDG_CONFIG_HOME` replaces `~/.config` where it is set. Every table below belongs in the shell's file unless its section names another.
+
+- An app's tables in the shell's file, where older versions kept them, are moved to the app's file on the next start. `[modules.github]` becomes `[github]`, and `[modules.system_monitor]` becomes `[system_monitor]`. If both files have a table, the app's is used.
+- If the shell's file is missing, the shell writes a default one on first start.
 - A wrongly typed value costs only that key: the default is used instead. Numbers out of range are clamped.
 - A TOML syntax error costs the whole file: the shell logs the error to stderr and runs on defaults.
-- Changes made in Settings, in [Moonsettings](https://miracle-wm-org.github.io/moonswing/start/moonsettings/) or from a right-click menu apply live and are written back to the file. Settings rewrites the whole file, so comments are not kept.
-- The shell follows the file, so an edit by hand applies as soon as it is saved, as an edit in Settings does. A file with a TOML syntax error is ignored until it is fixed — and a change made in Settings meanwhile rewrites it, so fix it first.
+- Changes made in Settings, in [Moonsettings](https://miracle-wm-org.github.io/moonswing/start/moonsettings/) or from a right-click menu apply live and are written back to the file that holds them. Settings rewrites that whole file, so comments are not kept.
+- The shell and the apps follow the files, so an edit by hand applies as soon as it is saved, as an edit in Settings does. A file with a TOML syntax error is ignored until it is fixed — and a change made in Settings meanwhile rewrites it, so fix it first.
 
 ## Panels
 
@@ -358,8 +364,10 @@ The default config is only written when none exists, so to add the button to an 
 
 The GitHub mark with your unread notification count. Click for the inbox: each thread with the reason it arrived. Click a thread to open it in the browser (and mark it read); the tick on a row marks it read; the double tick in the header marks all read. Not in the default layout.
 
+These settings are Moonlab's too, and live in `~/.config/moonlab/config.toml`:
+
 ```toml
-[modules.github]
+[github]
 refresh_seconds = 60
 show_count = true
 participating_only = false
@@ -583,11 +591,11 @@ uppercase = false
 
 CPU, memory and temperature in the bar, with a popup. The same settings drive
 Moonmonitor (`moonmonitor`), the system monitor app: graphs, swap, load,
-network, disk usage and a process table you can kill from. It follows this
-file as it changes.
+network, disk usage and a process table you can kill from. They live in
+`~/.config/moonmonitor/config.toml`:
 
 ```toml
-[modules.system_monitor]
+[system_monitor]
 poll_seconds = 1
 temp_unit = "celsius"
 history_samples = 120
@@ -1518,6 +1526,8 @@ blur_sigma = 18.0
 
 `[calendar]` configures Mooncal (`mooncal`), the calendar app: a month grid beside the local time and your world clocks. It shows events once a Google or CalDAV account is signed in under Settings › Accounts and its calendars are switched on under Settings › Shell › Calendar, or once a [calendar file](#calendar-files) is added there. Its **Calendar settings** button opens Settings › Shell › Calendar. The [clock's popup](#the-popup) reads `week_start` and the world clocks too.
 
+`[calendar]`, [`[caldav]`](#caldav-calendars) and [`[google]`](#google) live in `~/.config/mooncal/config.toml`.
+
 ```toml
 [calendar]
 week_start = "monday"
@@ -1615,6 +1625,8 @@ Sign in to one or more Google accounts under Settings › **Accounts** to show t
 
 ### `[google]`
 
+In `~/.config/mooncal/config.toml`:
+
 ```toml
 [google]
 calendars = ["primary", "team@group.calendar.google.com"]
@@ -1645,7 +1657,7 @@ Each timed event today on a calendar whose **Todo** switch is on becomes a card 
 
 Moonkan (`moonkan`) is the todo board. The [clock's popup](#the-popup) lists
 its cards due today, and the shell keeps it in step with a CalDAV task list
-and your calendars while it runs. No settings in `config.toml`.
+and your calendars while it runs. It has no configuration file.
 
 **The sidebar** on the left switches between **Kanban** (the board),
 **Announcements** and **Backups**. The arrow at its foot collapses it to icons;
@@ -1772,7 +1784,7 @@ Conflicts:
 
 ## Code Dashboard
 
-Moonlab (`moonlab`) lists what is waiting on you across GitHub and GitLab: review requests, your open pull and merge requests, issues assigned to you, your inbox, and what you merged recently. It reads the GitHub and GitLab accounts linked under Settings › **Accounts**, and `[code]` from this file.
+Moonlab (`moonlab`) lists what is waiting on you across GitHub and GitLab: review requests, your open pull and merge requests, issues assigned to you, your inbox, and what you merged recently. It reads the GitHub and GitLab accounts linked under Settings › **Accounts**, and `[code]` from `~/.config/moonlab/config.toml`.
 
 ```toml
 [code]
@@ -1817,7 +1829,7 @@ GitLab (gitlab.com or a self-managed instance) is linked with a personal access 
 
 ### Private GitHub repositories
 
-The GitHub sign-in asks only for `notifications` by default, which leaves out private repositories. Add `repo` to `scopes` under `[modules.github]` and sign in again (see [GitHub](#github)).
+The GitHub sign-in asks only for `notifications` by default, which leaves out private repositories. Add `repo` to `scopes` under `[github]` in `~/.config/moonlab/config.toml` and sign in again (see [GitHub](#github)).
 
 ## Notifications
 
@@ -1973,6 +1985,8 @@ enabled = true
 - Locking the screen ends a capture.
 
 ## Full Example
+
+The shell's `~/.config/moonswing/config.toml`:
 
 ```toml
 theme = "dracula"

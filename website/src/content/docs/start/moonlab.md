@@ -32,8 +32,8 @@ only by you.
 ## What it shares with the shell
 
 - **The accounts**, as above.
-- **The settings**: `[code]` (when things go stale) and `[modules.github]` (what the GitHub
-  inbox lists) in `~/.config/moonswing/config.toml`. Edit them under Settings › Shell › Code
+- **The settings**: `[code]` (when things go stale) and `[github]` (what the GitHub
+  inbox lists) in `~/.config/moonlab/config.toml`. Edit them under Settings › Shell › Code
   Dashboard, or in the file; Moonlab follows the file as it changes. Its sliders button opens
   Settings when the shell is running.
 - **The theme.** Moonlab is drawn in your active Moonswing theme, and follows a theme switch.

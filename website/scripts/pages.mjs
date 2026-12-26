@@ -35,9 +35,9 @@ export const PAGES = [
     sections: ['Module Settings'],
     split: {
       describe(title, body) {
-        const key = /^\[modules\.(\w+)\]/m.exec(body)?.[1];
+        const key = /^\[((?:modules\.)?\w+)\]$/m.exec(body)?.[1];
         return key
-          ? `The ${title} module and its [modules.${key}] options.`
+          ? `The ${title} module and its [${key}] options.`
           : `The ${title} module.`;
       },
     },
@@ -119,7 +119,7 @@ export const PAGES = [
   {
     slug: 'full-example',
     title: 'Full example',
-    description: 'One config.toml exercising every section.',
+    description: 'A shell config.toml exercising most sections.',
     sections: ['Full Example'],
   },
 ];

@@ -119,7 +119,7 @@ apps:
       LD_LIBRARY_PATH: $SNAP/moonlab/lib:$SNAP/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH
 
   # `moonswing.moonmonitor`: the system monitor as an app of its own
-  # (moonmonitor/), reading the same [modules.system_monitor] as the shell's
+  # (moonmonitor/), reading the same [system_monitor] as the shell's
   # Monitor tab. Its bundle is in moonmonitor/ for Moonkan's reason, and its
   # environment is Moonkan's: it links nothing the shell stages but GTK.
   moonmonitor:

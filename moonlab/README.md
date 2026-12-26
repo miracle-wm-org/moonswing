@@ -8,8 +8,8 @@ GitLab.
 - `lib/github/` — the GitHub notification inbox, which the shell's bar module
   polls too.
 - `lib/app/` + `lib/main.dart` — the standalone app: the dashboard and an
-  accounts page in a `MoonswingStandaloneApp`, `[code]` read from the shell's
-  `config.toml`.
+  accounts page in a `MoonswingStandaloneApp`, `[code]` and `[github]` read from
+  `~/.config/moonlab/config.toml`.
 
 The accounts are `package:moonswing_accounts` (`../packages/moonswing_accounts`):
 linked once for every Moonswing app, in `~/.local/state/moonswing/`, and

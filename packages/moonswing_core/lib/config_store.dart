@@ -7,10 +7,19 @@ import 'package:flutter/foundation.dart';
 import 'package:toml/toml.dart';
 
 import 'package:moonswing_core/config.dart';
+import 'package:moonswing_host/app_config.dart';
 
-/// Read/mutate/write layer for moonswing's own `config.toml`.
+/// Read/mutate/write layer for moonswing's own `config.toml` and the apps'.
 ///
-/// Loads a mutable deep copy of the parsed document, exposes nested key-path
+/// **One document, several files.** An app's settings are its own
+/// (`~/.config/mooncal/config.toml`, …), and [AppConfigTable] is which tables
+/// those are; the rest is the shell's file. Callers never see the split: a
+/// path like `['calendar', 'week_start']` reads and writes the same wherever it
+/// is kept, and an edit rewrites only the file that holds it. A table still in
+/// the shell's file from before the apps had their own is read from there
+/// until a save moves it ([initShared] makes one).
+///
+/// Loads a mutable deep copy of the parsed documents, exposes nested key-path
 /// access, and writes changes back atomically (temp file + rename) with a short
 /// debounce so that dragging a slider does not thrash the disk.
 ///
@@ -20,16 +29,16 @@ import 'package:moonswing_core/config.dart';
 /// background surface exists, and the global shortcuts. Panels are recreated
 /// live by the shell's root as `[panels]` changes.
 ///
-/// **Two processes write this file**: the shell, and Moonsettings — the same
-/// settings as an app of its own. Each holds the whole document, so each
-/// [watch]es the file, and a store records the edits it has not written yet
-/// ([_pending]). Another writer's change is read and this store's unsaved edits
+/// **Several processes write these files**: the shell, Moonsettings and
+/// Mooncal. Each holds the whole document, so each [watch]es every file, and a
+/// store records the edits it has not written yet ([_ConfigFile.pending]). Another writer's change is read and this store's unsaved edits
 /// are replayed over it, and a save re-reads first if the file has moved since
 /// it was last read or written — so an edit made in one process is never
 /// rolled back by a whole-document write from the other. What this store last
-/// read or wrote ([_onDisk]) is how its own writes are told from the other's.
+/// read or wrote ([_ConfigFile.onDisk]) is how its own writes are told from the other's.
 class ConfigStore extends ChangeNotifier {
-  ConfigStore._(this._path, this._root, this._onDisk) {
+  ConfigStore._(this._shell, this._apps) {
+    _rebuild();
     _startupRestartSignature = _restartSignature();
     final shortcuts = _root['shortcuts'];
     _startupShortcuts = shortcuts is Map
@@ -37,19 +46,20 @@ class ConfigStore extends ChangeNotifier {
         : const {};
   }
 
-  final String _path;
-  final Map<String, dynamic> _root;
+  /// The shell's own file.
+  final _ConfigFile _shell;
 
-  /// The file's text as this store last read or wrote it, or null when there
-  /// was no file (or none that parsed).
-  String? _onDisk;
+  /// Each app's file, by the app's folder.
+  final Map<String, _ConfigFile> _apps;
 
-  /// Every [set] and [remove] since the last write, in order: what another
-  /// writer's version of the file is brought up to before this store adopts or
-  /// overwrites it.
-  final List<_ConfigEdit> _pending = [];
+  Iterable<_ConfigFile> get _files => [_shell, ..._apps.values];
 
-  StreamSubscription<FileSystemEvent>? _watch;
+  /// The logical document: every file's tables, with the edits not yet
+  /// written applied.
+  final Map<String, dynamic> _root = {};
+
+  final List<StreamSubscription<FileSystemEvent>> _watches = [];
+  bool _watching = false;
   Timer? _settle;
 
   /// Signature of the restart-only fields captured when the store loaded, used
@@ -83,10 +93,19 @@ class ConfigStore extends ChangeNotifier {
   /// never load one.
   static ConfigStore? get maybeInstance => _shared;
 
-  /// Loads the shared singleton from the real config path. Idempotent — a
-  /// second call returns the already-loaded store. Call once from `main()`.
-  static Future<ConfigStore> initShared() async =>
-      _shared ??= await loadFrom(AppConfig.resolveConfigPath());
+  /// Loads the shared singleton from the real config paths, and moves any
+  /// app's table still in the shell's file to the app's. Idempotent — a second
+  /// call returns the already-loaded store. Call once from `main()`.
+  static Future<ConfigStore> initShared() async {
+    if (_shared case final store?) return store;
+    final path = AppConfig.resolveConfigPath();
+    final store = await loadFrom(
+      path,
+      configHome: File(path).parent.parent.path,
+    );
+    await store.moveAppTables();
+    return _shared ??= store;
+  }
 
   /// A freshly-derived typed [AppConfig] built from the current in-memory map.
   /// Also re-applies per-module options via [Module.loadAll] as a side effect
@@ -94,89 +113,122 @@ class ConfigStore extends ChangeNotifier {
   /// a listener callback that then triggers a rebuild.
   AppConfig get appConfig => AppConfig.fromMap(_root);
 
-  /// Loads and parses the config file into a mutable map. Falls back to an
-  /// empty document if the file is missing or unparseable.
-  /// Loads a store from an explicit [path]. Exposed for tests so they never
-  /// touch the user's real `config.toml`.
+  /// Loads a store from an explicit [path], falling back to an empty document
+  /// where a file is missing or unparseable. The apps' files are looked for in
+  /// their folders under [configHome], which defaults to [path]'s own
+  /// directory — so a test handed a temporary directory stays inside it and
+  /// never touches the user's real configuration.
   @visibleForTesting
-  static Future<ConfigStore> loadFrom(String path) async {
-    String? text;
-    Map<String, dynamic> root;
-    try {
-      text = await File(path).readAsString();
-      root = _deepCopyMap(TomlDocument.parse(text).toMap());
-    } catch (_) {
-      text = null;
-      root = <String, dynamic>{};
+  static Future<ConfigStore> loadFrom(String path, {String? configHome}) async {
+    final home = configHome ?? File(path).parent.path;
+    final shell = _ConfigFile(path);
+    final apps = {
+      for (final app in kConfiguredApps)
+        app: _ConfigFile(appConfigFile(home, app)),
+    };
+    for (final file in [shell, ...apps.values]) {
+      final text = await file.readText();
+      if (text != null) file.adopt(text);
     }
-    return ConfigStore._(path, root, text);
+    return ConfigStore._(shell, apps);
   }
 
-  /// Follows the file for another process's writes — Moonsettings' when this
-  /// is the shell, the shell's when this is Moonsettings. The directory is
-  /// watched (an atomic write is a rename onto the file), settled for a moment,
-  /// and the file re-read; this store's own writes read back as what it last
+  /// Follows every file for another process's writes — Moonsettings' when this
+  /// is the shell, the shell's when this is Moonsettings. Each file's directory
+  /// is watched (an atomic write is a rename onto the file; the directory is
+  /// made if need be, so that an app's first setting is heard), settled for a
+  /// moment, and the files re-read; this store's own writes read back as what it last
   /// wrote and change nothing. A file that does not parse — half-written, or a
   /// hand edit with a syntax error — is left alone until it does.
   ///
   /// Called once at start-up by each app; tests do not, unless that is what
   /// they test.
   Future<void> watch() async {
-    if (_watch != null || _disposed) return;
-    final file = File(_path);
-    final name = file.uri.pathSegments.last;
-    try {
-      await file.parent.create(recursive: true);
-      _watch = file.parent.watch().listen((event) {
-        final names = [
-          event.path,
-          if (event is FileSystemMoveEvent) ?event.destination,
-        ].map((p) => p.substring(p.lastIndexOf('/') + 1));
-        if (!names.contains(name)) return;
-        _settle?.cancel();
-        _settle = Timer(const Duration(milliseconds: 150), reread);
-      }, onError: (Object _) {});
-    } catch (_) {
-      // An unwatchable directory: this process keeps what it read.
+    if (_watching || _disposed) return;
+    _watching = true;
+    for (final config in _files) {
+      final file = File(config.path);
+      final name = file.uri.pathSegments.last;
+      try {
+        await file.parent.create(recursive: true);
+        if (_disposed) return;
+        _watches.add(
+          file.parent.watch().listen((event) {
+            final names = [
+              event.path,
+              if (event is FileSystemMoveEvent) ?event.destination,
+            ].map((p) => p.substring(p.lastIndexOf('/') + 1));
+            if (!names.contains(name)) return;
+            _settle?.cancel();
+            _settle = Timer(const Duration(milliseconds: 150), reread);
+          }, onError: (Object _) {}),
+        );
+      } catch (_) {
+        // An unwatchable directory: this process keeps what it read.
+      }
     }
   }
 
-  /// Reads the file again and adopts what another writer changed, with this
+  /// Reads the files again and adopts what another writer changed, with this
   /// store's unsaved edits replayed over it. Notifies only if the document
   /// moved. Public for tests, which drive it without a watch.
   @visibleForTesting
   Future<void> reread() async {
     if (_disposed) return;
-    final String text;
-    try {
-      text = await File(_path).readAsString();
-    } catch (_) {
-      return; // Gone for a moment (mid-rename), or unreadable.
-    }
-    if (_disposed || text == _onDisk) return;
-    if (!_adopt(text)) return;
-    notifyListeners();
+    final texts = await _readAll();
+    if (_disposed) return;
+    if (_adopt(texts)) notifyListeners();
   }
 
-  /// Replaces the document with [text]'s, replays [_pending] over it and
-  /// records [text] as what is on disk. Returns whether the document moved;
-  /// false, too, when [text] does not parse.
-  bool _adopt(String text) {
-    final Map<String, dynamic> parsed;
-    try {
-      parsed = _deepCopyMap(TomlDocument.parse(text).toMap());
-    } catch (_) {
-      return false;
+  /// Every file's text now; one that is gone for a moment (mid-rename), or
+  /// unreadable, is left out.
+  Future<Map<_ConfigFile, String>> _readAll() async => {
+    for (final file in _files) file: ?await file.readText(),
+  };
+
+  /// Takes the [texts] that are not what this store last read or wrote.
+  /// Returns whether the document moved; one that does not parse is ignored.
+  bool _adopt(Map<_ConfigFile, String> texts) {
+    var read = false;
+    for (final MapEntry(key: file, value: text) in texts.entries) {
+      if (text != file.onDisk && file.adopt(text)) read = true;
     }
-    final before = _encode();
+    if (!read) return false;
+    final before = _encode(_root);
+    _rebuild();
+    return _encode(_root) != before;
+  }
+
+  /// Makes the document again out of the files, with the edits not yet
+  /// written replayed over them.
+  void _rebuild() {
+    final merged = withAppConfigs(_shell.document, {
+      for (final MapEntry(key: app, value: file) in _apps.entries)
+        app: file.document,
+    });
     _root
       ..clear()
-      ..addAll(parsed);
-    for (final edit in _pending) {
-      edit.applyTo(this);
+      ..addAll(_deepCopyMap(merged));
+    for (final file in _files) {
+      for (final edit in file.pending) {
+        edit.applyTo(this);
+      }
     }
-    _onDisk = text;
-    return _encode() != before;
+  }
+
+  /// Records an edit against the file its path is kept in — every file it
+  /// reaches into, for one above an app's table.
+  void _record(List<String> path, Object? value) {
+    final edit = _ConfigEdit(List.of(path), value);
+    for (final table in AppConfigTable.values) {
+      final shared = math.min(path.length, table.path.length);
+      if (!listEquals(path.sublist(0, shared), table.path.sublist(0, shared))) {
+        continue;
+      }
+      _apps[table.app]!.pending.add(edit);
+      if (path.length >= table.path.length) return;
+    }
+    _shell.pending.add(edit);
   }
 
   /// Reads the value at [path] (e.g. `['theme', 'accent']`), or null if any
@@ -208,7 +260,7 @@ class ConfigStore extends ChangeNotifier {
       return;
     }
     if (path.isEmpty) return;
-    _pending.add(_ConfigEdit(List.of(path), value));
+    _record(path, value);
     _setRaw(path, value);
     _onChanged();
   }
@@ -233,7 +285,7 @@ class ConfigStore extends ChangeNotifier {
   void remove(List<String> path) {
     if (path.isEmpty) return;
     if (_removeRaw(path)) {
-      _pending.add(_ConfigEdit(List.of(path), null));
+      _record(path, null);
       _onChanged();
     }
   }
@@ -483,50 +535,146 @@ class ConfigStore extends ChangeNotifier {
     });
   }
 
-  /// The current document as TOML, or null when it holds a value TOML cannot
-  /// encode — in which case the write is skipped rather than allowed to
-  /// corrupt the file.
-  String? _encode() {
+  /// [document] as TOML, or null when it holds a value TOML cannot encode —
+  /// in which case the write is skipped rather than allowed to corrupt the
+  /// file.
+  static String? _encode(Map<String, dynamic> document) {
     try {
-      return TomlDocument.fromMap(_root).toString();
+      return TomlDocument.fromMap(document).toString();
     } catch (_) {
       return null;
     }
   }
 
-  /// Serializes the current document to TOML and writes it atomically.
-  Future<void> save() async {
-    _saveDebounce?.cancel();
-    _saveDebounce = null;
-    // Another writer's change not yet heard is brought in first, so this
-    // whole-document write does not roll it back.
-    String? onDisk;
-    try {
-      onDisk = await File(_path).readAsString();
-    } catch (_) {}
-    if (onDisk != null && onDisk != _onDisk && _adopt(onDisk)) {
-      notifyListeners();
+  /// The apps' tables only the shell's file has, from before the apps had
+  /// their own. An app's file that does not parse is not written over for
+  /// one: the table stays where it is, and is read from there.
+  List<AppConfigTable> get _unmoved => [
+    for (final table in AppConfigTable.values)
+      if (configValueAt(_shell.document, table.path) != null &&
+          !_apps[table.app]!.broken &&
+          !_apps[table.app]!.document.containsKey(table.key))
+        table,
+  ];
+
+  /// Moves the apps' tables out of the shell's file, if it has any.
+  @visibleForTesting
+  Future<void> moveAppTables() async {
+    if (_unmoved.isNotEmpty) await save();
+  }
+
+  /// What [app]'s file should hold: its tables off the document, beside
+  /// anything else in it.
+  Map<String, dynamic> _appDocument(String app) {
+    final document = {..._apps[app]!.document};
+    for (final table in AppConfigTable.values) {
+      if (table.app != app) continue;
+      final value = configValueAt(_root, table.path);
+      if (value == null) {
+        document.remove(table.key);
+      } else {
+        document[table.key] = value;
+      }
     }
-    final toml = _encode();
+    return document;
+  }
+
+  /// What the shell's file should hold: the document without the apps'
+  /// tables. One is left out only once the app's file has it (or the shell's
+  /// never did), so a move whose first half failed loses nothing.
+  Map<String, dynamic> get _shellDocument {
+    var document = _root;
+    for (final table in AppConfigTable.values) {
+      if (_apps[table.app]!.document.containsKey(table.key) ||
+          configValueAt(_shell.document, table.path) == null) {
+        document = withoutConfigValue(document, table.path);
+      }
+    }
+    return document;
+  }
+
+  /// The writes a save makes, in order, each worked out only as it is reached:
+  /// the apps' files with something to write, then the shell's — which is
+  /// written for an edit of its own or to drop what has just been moved.
+  Iterable<_ConfigWrite> get _writes sync* {
+    final unmoved = _unmoved;
+    for (final MapEntry(key: app, value: file) in _apps.entries) {
+      if (file.pending.isEmpty && !unmoved.any((t) => t.app == app)) continue;
+      final document = _deepCopyMap(_appDocument(app));
+      final toml = _encode(document);
+      if (toml != null) yield _ConfigWrite(file, document, toml);
+    }
+    final moved = unmoved.any(
+      (t) => _apps[t.app]!.document.containsKey(t.key),
+    );
+    if (_shell.pending.isEmpty && !moved) return;
+    final document = _deepCopyMap(_shellDocument);
+    var toml = _encode(document);
     if (toml == null) return;
-    // Only the edits this write carries are done with: one made while it is
-    // in flight is in memory but not in [toml], and must still be replayed if
-    // the other writer's file is adopted before the next save.
-    final written = _pending.length;
+    // Nothing but a move: the tables are cut out of the text, which keeps the
+    // user's comments and layout.
+    if (_shell.pending.isEmpty) {
+      toml = _withoutAppTables(_shell.onDisk, toml) ?? toml;
+    }
+    yield _ConfigWrite(_shell, document, toml);
+  }
+
+  /// [text] without the apps' tables, or null when cutting them out by their
+  /// headers does not come to the same document as [wanted] — a table spelt
+  /// inline, say.
+  static String? _withoutAppTables(String? text, String wanted) {
+    if (text == null) return null;
+    final header = RegExp(r'^\s*\[\[?([^\[\]]+)\]\]?\s*(#.*)?$');
+    final kept = <String>[];
+    // Comments directly above a header are that table's.
+    final comments = <String>[];
+    var cutting = false;
+    for (final line in text.split('\n')) {
+      if (line.trimLeft().startsWith('#')) {
+        comments.add(line);
+        continue;
+      }
+      if (header.firstMatch(line) case final match?) {
+        final name = match[1]!.trim();
+        cutting = AppConfigTable.values.any((table) {
+          final path = table.path.join('.');
+          return name == path || name.startsWith('$path.');
+        });
+      }
+      if (!cutting) kept.addAll([...comments, line]);
+      comments.clear();
+    }
+    if (!cutting) kept.addAll(comments);
+    final cut = kept.join('\n');
     try {
-      final tmp = File('$_path.$pid.tmp');
-      await tmp.parent.create(recursive: true);
-      await tmp.writeAsString(toml, flush: true);
-      await tmp.rename(_path);
-      _onDisk = toml;
-      _pending.removeRange(0, math.min(written, _pending.length));
+      return _encode(TomlDocument.parse(cut).toMap()) == wanted ? cut : null;
     } catch (_) {
-      // Disk error — leave the existing config untouched.
+      return null;
     }
   }
 
-  /// The same atomic write, done synchronously — the shape `ThemeStore._write`
-  /// uses, and the only shape [dispose] can use.
+  /// Writes every file with an unsaved edit, each atomically.
+  Future<void> save() async {
+    _saveDebounce?.cancel();
+    _saveDebounce = null;
+    // Another writer's change not yet heard is brought in first, so these
+    // whole-document writes do not roll it back.
+    if (_adopt(await _readAll())) notifyListeners();
+    for (final write in _writes) {
+      try {
+        final tmp = File(write.temporaryPath);
+        await tmp.parent.create(recursive: true);
+        await tmp.writeAsString(write.toml, flush: true);
+        await tmp.rename(write.file.path);
+        write.landed();
+      } catch (_) {
+        // Disk error — leave the existing file untouched.
+      }
+    }
+  }
+
+  /// The same atomic writes, done synchronously — the shape
+  /// `ThemeStore._write` uses, and the only shape [dispose] can use.
   ///
   /// `dispose` cannot await, so calling `save()` there left a write in flight
   /// *after* the store was gone: in the shell that races process exit, and in a
@@ -535,22 +683,23 @@ class ConfigStore extends ChangeNotifier {
   void _saveSync() {
     _saveDebounce?.cancel();
     _saveDebounce = null;
-    try {
-      final onDisk = File(_path).readAsStringSync();
-      if (onDisk != _onDisk) _adopt(onDisk);
-    } catch (_) {}
-    final toml = _encode();
-    if (toml == null) return;
-    try {
-      final tmp = File('$_path.$pid.tmp');
-      tmp.parent.createSync(recursive: true);
-      tmp.writeAsStringSync(toml, flush: true);
-      tmp.renameSync(_path);
-      _onDisk = toml;
-      // Synchronous, so nothing can have been added since [toml].
-      _pending.clear();
-    } catch (_) {
-      // Disk error — leave the existing config untouched.
+    final texts = <_ConfigFile, String>{};
+    for (final file in _files) {
+      try {
+        texts[file] = File(file.path).readAsStringSync();
+      } catch (_) {}
+    }
+    _adopt(texts);
+    for (final write in _writes) {
+      try {
+        final tmp = File(write.temporaryPath);
+        tmp.parent.createSync(recursive: true);
+        tmp.writeAsStringSync(write.toml, flush: true);
+        tmp.renameSync(write.file.path);
+        write.landed();
+      } catch (_) {
+        // Disk error — leave the existing file untouched.
+      }
     }
   }
 
@@ -571,8 +720,10 @@ class ConfigStore extends ChangeNotifier {
     }
     _saveDebounce?.cancel();
     _settle?.cancel();
-    unawaited(_watch?.cancel());
-    _watch = null;
+    for (final watch in _watches) {
+      unawaited(watch.cancel());
+    }
+    _watches.clear();
     unawaited(_baselineWatch?.cancel());
     _baselineWatch = null;
     super.dispose();
@@ -600,6 +751,75 @@ class ConfigStore extends ChangeNotifier {
     if (value is Map) return _deepCopyMap(value);
     if (value is List) return value.map(_deepCopyValue).toList();
     return value;
+  }
+}
+
+/// One file behind a [ConfigStore].
+class _ConfigFile {
+  _ConfigFile(this.path);
+
+  final String path;
+
+  /// The file's text as the store last read or wrote it, or null when there
+  /// was no file (or none that parsed).
+  String? onDisk;
+
+  /// [onDisk], parsed. Never changed in place.
+  Map<String, dynamic> document = const {};
+
+  /// Whether the file is there and does not parse.
+  bool broken = false;
+
+  /// Every [ConfigStore.set] and [ConfigStore.remove] since the last write, in
+  /// order: what another writer's version of the file is brought up to before
+  /// the store adopts or overwrites it.
+  final List<_ConfigEdit> pending = [];
+
+  Future<String?> readText() async {
+    try {
+      return await File(path).readAsString();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Takes [text] as what is on disk, or returns false where it does not
+  /// parse.
+  bool adopt(String text) {
+    try {
+      document = TomlDocument.parse(text).toMap();
+    } catch (_) {
+      broken = true;
+      return false;
+    }
+    broken = false;
+    onDisk = text;
+    return true;
+  }
+}
+
+/// One file's next contents.
+class _ConfigWrite {
+  _ConfigWrite(this.file, this.document, this.toml)
+    : _edits = file.pending.length;
+
+  final _ConfigFile file;
+  final Map<String, dynamic> document;
+  final String toml;
+
+  /// Only the edits this write carries are done with: one made while it is in
+  /// flight is in memory but not in [toml], and must still be replayed if the
+  /// other writer's file is adopted before the next save.
+  final int _edits;
+
+  String get temporaryPath => '${file.path}.$pid.tmp';
+
+  void landed() {
+    file
+      ..onDisk = toml
+      ..document = document
+      ..broken = false;
+    file.pending.removeRange(0, math.min(_edits, file.pending.length));
   }
 }
 

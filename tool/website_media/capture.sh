@@ -292,7 +292,10 @@ apps = ["moonswing_moonfile", "moonswing_mooncal", "moonswing_moonkan", "moonswi
 
 [[background.entries]]
 theme = true
+EOF
 
+  mkdir -p "$XDG_CONFIG_HOME/mooncal"
+  cat >"$XDG_CONFIG_HOME/mooncal/config.toml" <<EOF
 [calendar]
 week_start = "monday"
 

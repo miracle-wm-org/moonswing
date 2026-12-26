@@ -3,8 +3,8 @@
 // The dashboard is `lib/code/`, over the accounts every Moonswing app shares:
 // GitHub and GitLab are linked once (`package:moonswing_accounts`), and each
 // app follows the shared files, so a sign-in in the shell is one here and the
-// other way round. The shell need not be running. `[code]` and `[modules.github]` are
-// read from the shell's `config.toml` and followed as it changes.
+// other way round. The shell need not be running. `[code]` and `[github]` are
+// read from `~/.config/moonlab/config.toml` and followed as it changes.
 
 import 'dart:async';
 

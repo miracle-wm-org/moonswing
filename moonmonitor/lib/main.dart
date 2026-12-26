@@ -3,8 +3,8 @@
 //
 // The monitor is `lib/monitor/`, over the stats store in `lib/system/` that
 // the shell's `system_monitor` bar module leases too. The shell need not be
-// running. `[modules.system_monitor]` is read from the shell's
-// `config.toml` and followed as it changes.
+// running. `[system_monitor]` is read from
+// `~/.config/moonmonitor/config.toml` and followed as it changes.
 
 import 'package:flutter/widgets.dart';
 import 'package:moonswing_host/moonswing_host.dart';

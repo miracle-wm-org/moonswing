@@ -3,8 +3,8 @@
 // the week, for the date pickers.
 //
 // Read, never written: `~/.config/moonswing/config.toml` names the theme
-// (`theme = "dracula"`) and has a `[calendar]` table, and the theme is a flat
-// table in `~/.config/moonswing/themes/<name>.toml`, which the shell writes
+// (`theme = "dracula"`), Mooncal's `~/.config/mooncal/config.toml` has the
+// `[calendar]` table, and the theme is a flat table in `~/.config/moonswing/themes/<name>.toml`, which the shell writes
 // out for its shipped themes as well as the user's own. With no shell ever
 // run — no file, or a theme that will not parse — it falls back to the
 // shell's default palette, one key at a time, the way the shell's own reader
@@ -20,6 +20,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:toml/toml.dart';
 
+import 'package:moonswing_host/app_config.dart';
 import 'package:moonswing_host/moonswing_host.dart';
 
 /// The type size the shell's scale is written against: a theme's
@@ -84,7 +85,7 @@ String moonswingConfigDirectory([Map<String, String>? environment]) {
 /// Reads the settings from [directory] (the shell's configuration directory).
 /// Never throws: what cannot be read is the default.
 MoonswingSettings readMoonswingSettings(String directory) {
-  final config = _readToml('$directory/config.toml');
+  final config = readMoonswingConfig(directory);
   final themeName = switch (config['theme']) {
     final String name when _isThemeName(name) => name,
     _ => 'glassy',
@@ -164,16 +165,55 @@ Color readableOn(Color color, Color surface) {
   return best;
 }
 
-/// The shell's `config.toml` in [directory] as a table — empty when there is
-/// none or it will not parse. For a client with a section of its own to read
-/// (Moonlab's `[code]`); never written.
+/// The shell's `config.toml` in [directory] with every app's own, from the
+/// folders beside it, laid over it (`AppConfigTable`) — empty when there are
+/// none or they will not parse. For a client with a section to read (Moonlab's
+/// `[code]`); never written.
 Map<String, Object?> readMoonswingConfig(String directory) =>
-    _readToml('$directory/config.toml');
+    withAppConfigs(_readToml('$directory/config.toml'), {
+      for (final app in kConfiguredApps)
+        app: _readToml('${appConfigDirectory(directory, app)}/config.toml'),
+    });
+
+/// [app]'s configuration directory, beside the shell's [directory].
+String appConfigDirectory(String directory, String app) =>
+    '${Directory(directory).parent.path}/$app';
+
+/// Follows [app]'s `config.toml`, beside the shell's [directory]: [onChanged]
+/// runs once for a burst of writes. Null where it cannot be watched. An app
+/// following its own file passes [create], so that its first setting is heard;
+/// another's folder is not this one's to make.
+StreamSubscription<FileSystemEvent>? watchAppConfig(
+  String directory,
+  String app,
+  void Function() onChanged, {
+  bool create = false,
+}) {
+  final dir = Directory(appConfigDirectory(directory, app));
+  try {
+    if (create) dir.createSync(recursive: true);
+    if (!dir.existsSync()) return null;
+    Timer? settle;
+    return dir
+        .watch()
+        .where(
+          (event) =>
+              watchedPathsOf(event).any((p) => p.endsWith('/config.toml')),
+        )
+        .listen((_) {
+          settle?.cancel();
+          settle = Timer(const Duration(milliseconds: 200), onChanged);
+        }, onError: (Object _) {});
+  } catch (e) {
+    debugPrint('moonswing_host: could not watch ${dir.path}: $e');
+    return null;
+  }
+}
 
 bool _isThemeName(String name) =>
     RegExp(r'^[A-Za-z0-9_.-]+$').hasMatch(name) && !name.startsWith('.');
 
-Map<String, Object?> _readToml(String path) {
+Map<String, dynamic> _readToml(String path) {
   try {
     final file = File(path);
     if (!file.existsSync()) return const {};
@@ -204,6 +244,9 @@ class MoonswingSettingsStore extends ValueNotifier<MoonswingSettings> {
   final String directory;
   StreamSubscription<FileSystemEvent>? _configWatch;
   StreamSubscription<FileSystemEvent>? _themesWatch;
+
+  /// Mooncal's, for `[calendar] week_start`.
+  StreamSubscription<FileSystemEvent>? _calendarWatch;
   Timer? _settle;
   bool _disposed = false;
 
@@ -214,6 +257,11 @@ class MoonswingSettingsStore extends ValueNotifier<MoonswingSettings> {
   /// that is not there yet is watched from the moment the shell makes it.
   void watch() {
     if (_disposed || _configWatch != null) return;
+    _calendarWatch ??= watchAppConfig(
+      directory,
+      AppConfigTable.calendar.app,
+      _read,
+    );
     final dir = Directory(directory);
     if (!dir.existsSync()) return;
     try {
@@ -257,10 +305,12 @@ class MoonswingSettingsStore extends ValueNotifier<MoonswingSettings> {
   /// One read for the burst: a write is a temporary file and a rename.
   void _scheduleRead() {
     _settle?.cancel();
-    _settle = Timer(const Duration(milliseconds: 200), () {
-      if (_disposed) return;
-      value = readMoonswingSettings(directory);
-    });
+    _settle = Timer(const Duration(milliseconds: 200), _read);
+  }
+
+  void _read() {
+    if (_disposed) return;
+    value = readMoonswingSettings(directory);
   }
 
   @override
@@ -269,6 +319,7 @@ class MoonswingSettingsStore extends ValueNotifier<MoonswingSettings> {
     _settle?.cancel();
     unawaited(_configWatch?.cancel());
     unawaited(_themesWatch?.cancel());
+    unawaited(_calendarWatch?.cancel());
     super.dispose();
   }
 }

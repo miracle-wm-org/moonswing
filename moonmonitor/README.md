@@ -5,7 +5,7 @@ is filling those disks.
 
 - `lib/system/` — the model: `/proc` and `/sys` readers, the off-isolate
   process walk, `df`, the leased `SystemStatsStore` (which the shell's
-  `system_monitor` bar module leases too), the killer, `[modules.system_monitor]`.
+  `system_monitor` bar module leases too), the killer, `[system_monitor]`.
   Flutter-free below the store.
 - `lib/storage/` — the Storage page's model: a disk scan over raw syscalls
   (`getdents64`, `statx`) shared between worker isolates, the tree it fills
@@ -15,8 +15,8 @@ is filling those disks.
   sidebar), the overview cards and charts, the process table, and
   `storage/` — the Storage page: its targets, summary, sunburst and lists.
 - `lib/app/` + `lib/main.dart` — the standalone app: the monitor in a
-  `MoonswingStandaloneApp`, `[modules.system_monitor]` read from the shell's
-  `config.toml` and followed as it changes.
+  `MoonswingStandaloneApp`, `[system_monitor]` read from
+  `~/.config/moonmonitor/config.toml` and followed as it changes.
 
 Everything the monitor needs from around it — theme, icons, controls, the
 kill confirmation — comes from `package:moonswing_host`.
