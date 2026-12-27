@@ -36,6 +36,7 @@ class CaptureConnection {
   ExtForeignToplevelImageCaptureSourceManagerV1? toplevelSourceManager;
   ExtImageCopyCaptureManagerV1? copyCaptureManager;
   ExtForeignToplevelListV1? _toplevelList;
+  ZwlrForeignToplevelManagerV1? _toplevelManager;
   WlSeatFfi? _seat;
 
   /// The seat's pointer, for nothing but naming whose cursor a cursor session
@@ -44,9 +45,19 @@ class CaptureConnection {
 
   final List<WlOutputFfi> outputs = [];
   final List<ExtForeignToplevelHandleV1> toplevels = [];
+  final List<ZwlrForeignToplevelHandleV1> _managedToplevels = [];
 
-  /// Fired on output hotplug and on toplevel open/close/retitle — the picker
-  /// listens while it is on screen.
+  /// The open windows as the compositor's window *manager* protocol lists them
+  /// — with which one is focused, and an [activate] for each — or null where it
+  /// has no such protocol. The same windows as [toplevels], under identifiers of
+  /// their own: nothing here can be captured.
+  List<ZwlrForeignToplevelHandleV1>? get managedToplevels =>
+      _toplevelManager == null
+          ? null
+          : [for (final t in _managedToplevels) if (t.described) t];
+
+  /// Fired on output hotplug and on toplevel open/close/retitle/focus — the
+  /// picker listens while it is on screen.
   void Function()? onOutputsChanged;
   void Function()? onToplevelsChanged;
 
@@ -106,6 +117,16 @@ class CaptureConnection {
               conn, _registry.bind(name, ifaces.toplevelList, 1));
           list.onToplevel = _onToplevel;
           _toplevelList ??= list;
+        case 'zwlr_foreign_toplevel_manager_v1':
+          if (_toplevelManager != null) return;
+          _toplevelManager = ZwlrForeignToplevelManagerV1(
+              conn,
+              _registry.bind(
+                  name,
+                  ifaces.toplevelManager,
+                  boundVersion(version, ZwlrForeignToplevelManagerV1.maxVersion,
+                      ifaces.toplevelManager)))
+            ..onToplevel = _onManagedToplevel;
       }
     };
     _registry.onGlobalRemove = (name) {
@@ -141,6 +162,21 @@ class CaptureConnection {
       handle.destroy();
       onToplevelsChanged?.call();
     };
+  }
+
+  void _onManagedToplevel(ZwlrForeignToplevelHandleV1 handle) {
+    _managedToplevels.add(handle);
+    handle.onDone = () => onToplevelsChanged?.call();
+    handle.onClosed = () {
+      _managedToplevels.remove(handle);
+      handle.destroy();
+      onToplevelsChanged?.call();
+    };
+  }
+
+  /// Asks the compositor to focus [toplevel], one of [managedToplevels].
+  void activate(ZwlrForeignToplevelHandleV1 toplevel) {
+    if (_seat case final seat?) toplevel.activate(seat);
   }
 
   /// Finds a toplevel by its stable identifier (the value the picker carries

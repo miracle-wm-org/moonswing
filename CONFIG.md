@@ -902,7 +902,7 @@ All values are strings.
 
 ### The window switcher
 
-Hold Alt and press Tab: an overlay lists open windows, most recent first. Press Tab again (or the arrow keys) to move; release Alt to switch. Escape or a click on the backdrop cancels; a click on an icon switches to that window. Switching to a window on another workspace changes workspace too.
+Hold Alt and press Tab: an overlay lists open windows, most recent first, with the current one selected. Press Tab again (or the arrow keys) to move; release Alt to switch. Releasing Alt without moving stays on the current window. Escape or a click on the backdrop cancels; a click on an icon switches to that window. Switching to a window on another workspace changes workspace too.
 
 The switcher ends when the last held modifier is released, so a binding must include a modifier (`"f13"` alone would never close it).
 

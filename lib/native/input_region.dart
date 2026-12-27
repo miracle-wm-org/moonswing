@@ -14,8 +14,7 @@
 /// and on its `GdkWindow`, and GDK's Wayland backend sends it as
 /// `wl_surface.set_input_region` with the next commit. A layer-shell window is
 /// never client-side-decorated, so nothing in GTK replaces it afterwards.
-/// Flutter's view draws through GDK's GL into the toplevel's own surface — no
-/// subsurface of its own to give a region to.
+/// Flutter's view draws into a subsurface, which takes no pointer of its own.
 library;
 
 import 'dart:ffi' as ffi;

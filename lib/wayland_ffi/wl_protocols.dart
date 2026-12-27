@@ -460,3 +460,94 @@ class ExtForeignToplevelHandleV1 extends WlProxy {
   /// `destroy` (opcode 0).
   void destroy() => sendDestructor(0);
 }
+
+// ---------------------------------------------------------------------------
+// wlr-foreign-toplevel-management-unstable-v1
+// ---------------------------------------------------------------------------
+
+/// The window list that can also say which window is focused and focus one.
+///
+/// `ext-foreign-toplevel-list-v1` above does neither; this has no identifier
+/// and is nothing a capture can be made of. So a capture is picked from that
+/// list and the window switcher is built on this one.
+class ZwlrForeignToplevelManagerV1 extends WlProxy {
+  ZwlrForeignToplevelManagerV1(super.conn, super.ptr) {
+    addListener(_vtable);
+  }
+
+  /// The version the tables are written for.
+  static const int maxVersion = 2;
+
+  void Function(ZwlrForeignToplevelHandleV1 handle)? onToplevel;
+
+  static final _vtable = buildVtable([
+    // toplevel
+    evP((p, child) {
+      final manager = proxyByAddress<ZwlrForeignToplevelManagerV1>(p);
+      if (manager == null) return;
+      final handle = ZwlrForeignToplevelHandleV1(manager.conn, child.cast());
+      manager.onToplevel?.call(handle);
+    }),
+    // finished
+    ev0((p) {}),
+  ]);
+}
+
+class ZwlrForeignToplevelHandleV1 extends WlProxy {
+  ZwlrForeignToplevelHandleV1(super.conn, super.ptr) {
+    addListener(_vtable);
+  }
+
+  static const int _stateActivated = 2;
+  static int _made = 0;
+
+  /// This process's own name for the window, since the protocol has none:
+  /// never reused, not even by a later connection.
+  final String identifier = 'toplevel-${++_made}';
+
+  String title = '';
+  String appId = '';
+
+  /// Whether the window has the keyboard focus.
+  bool activated = false;
+
+  /// Whether the first `done` has arrived, before which the fields above are
+  /// not yet the window's.
+  bool described = false;
+
+  void Function()? onClosed;
+  void Function()? onDone;
+
+  static ZwlrForeignToplevelHandleV1? _of(int p) =>
+      proxyByAddress<ZwlrForeignToplevelHandleV1>(p);
+
+  static final _vtable = buildVtable([
+    // title
+    evS((p, title) => _of(p)?.title = title),
+    // app_id
+    evS((p, appId) => _of(p)?.appId = appId),
+    // output_enter
+    evP((p, output) {}),
+    // output_leave
+    evP((p, output) {}),
+    // state
+    evP((p, states) => _of(p)?.activated =
+        readWlArray(states.cast<WlArray>()).contains(_stateActivated)),
+    // done
+    ev0((p) {
+      final handle = _of(p);
+      if (handle == null) return;
+      handle.described = true;
+      handle.onDone?.call();
+    }),
+    // closed
+    ev0((p) => _of(p)?.onClosed?.call()),
+  ]);
+
+  /// `activate` (opcode 4, "o"): asks the compositor to focus the window.
+  void activate(WlProxy seat) =>
+      marshal(4, WlArgs(1)..setObject(0, seat.ptr.cast()));
+
+  /// `destroy` (opcode 7).
+  void destroy() => sendDestructor(7);
+}

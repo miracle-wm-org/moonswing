@@ -47,6 +47,14 @@ final class WlArray extends ffi.Struct {
   external ffi.Pointer<ffi.Void> data;
 }
 
+/// The 32-bit values an `array` argument carries, valid only inside the event.
+List<int> readWlArray(ffi.Pointer<WlArray> array) {
+  if (array.address == 0) return const [];
+  final count = array.ref.size ~/ 4;
+  final data = array.ref.data.cast<ffi.Uint32>();
+  return [for (var i = 0; i < count; i++) data[i]];
+}
+
 /// A `union wl_argument` array for `wl_proxy_marshal_array_flags`.
 ///
 /// Each argument is one 8-byte union slot. Integers (`i`/`u`/`h`) occupy the low

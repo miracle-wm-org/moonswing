@@ -154,21 +154,28 @@ List<InputShortcut> inputShortcutsFor(
       null,
     ),
     // The two halves of Alt+Tab. Unlike every other shortcut here these are
-    // not toggles: the first press opens the switcher and each one after it
-    // moves the selection, which works because Mir re-fires a trigger's
-    // `begin` on every press of the key while the modifiers stay held. What
-    // ends the gesture is Alt coming back up, which no trigger reports — the
-    // overlay reads that off the keyboard itself.
+    // not toggles: the first press opens the switcher on the window the user
+    // is already in and each one after it moves the selection, which works
+    // because Mir re-fires a trigger's `begin` on every press of the key while
+    // the modifiers stay held. What ends the gesture is Alt coming back up,
+    // which no trigger reports — the overlay reads that off the keyboard
+    // itself.
     (
       'moonswing.switch-windows',
       config.switchWindows,
-      () => WindowSwitcherController.instance.cycle(forward: true),
+      () => WindowSwitcherController.instance.cycle(
+            forward: true,
+            held: config.switchWindows?.modifiers != 0,
+          ),
       null,
     ),
     (
       'moonswing.switch-windows-back',
       config.switchWindowsBack,
-      () => WindowSwitcherController.instance.cycle(forward: false),
+      () => WindowSwitcherController.instance.cycle(
+            forward: false,
+            held: config.switchWindowsBack?.modifiers != 0,
+          ),
       null,
     ),
     // Both straight to miracle's IPC through the one store the bar button

@@ -146,9 +146,8 @@ class _WindowSwitcherOverlayState extends State<WindowSwitcherOverlay> {
   }
 
   /// Places the grid afresh whenever the surface changes size — the first
-  /// frame included, since the list can open already scrolled: the
-  /// previously-used window is the second cell, but a click from the pointer
-  /// can land anywhere.
+  /// frame included, since the highlight may already have been cycled to a row
+  /// further down by then.
   ///
   /// **The first size need not be the real one.** The surface can lay out its
   /// first frame before the compositor has configured it to span the output,

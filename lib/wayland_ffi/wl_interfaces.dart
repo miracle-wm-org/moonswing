@@ -46,6 +46,8 @@ class WlProtocolInterfaces {
     copyCaptureCursorSession = calloc<WlInterface>();
     toplevelList = calloc<WlInterface>();
     toplevelHandle = calloc<WlInterface>();
+    toplevelManager = calloc<WlInterface>();
+    managedToplevel = calloc<WlInterface>();
     layerShell = calloc<WlInterface>();
     layerSurface = calloc<WlInterface>();
     xdgPopupStub = calloc<WlInterface>();
@@ -173,6 +175,43 @@ class WlProtocolInterfaces {
         _msg('title', 's', [nil]),
         _msg('app_id', 's', [nil]),
         _msg('identifier', 's', [nil]),
+      ],
+    );
+
+    _fill(
+      toplevelManager,
+      'zwlr_foreign_toplevel_manager_v1',
+      2,
+      methods: [_msg('stop', '', [])],
+      events: [
+        _msg('toplevel', 'n', [managedToplevel]),
+        _msg('finished', '', []),
+      ],
+    );
+    _fill(
+      managedToplevel,
+      'zwlr_foreign_toplevel_handle_v1',
+      2,
+      methods: [
+        _msg('set_maximized', '', []),
+        _msg('unset_maximized', '', []),
+        _msg('set_minimized', '', []),
+        _msg('unset_minimized', '', []),
+        _msg('activate', 'o', [wlSeat]),
+        _msg('close', '', []),
+        _msg('set_rectangle', 'oiiii', [wlSurface, nil, nil, nil, nil]),
+        _msg('destroy', '', []),
+        _msg('set_fullscreen', '2?o', [wlOutput]),
+        _msg('unset_fullscreen', '2', []),
+      ],
+      events: [
+        _msg('title', 's', [nil]),
+        _msg('app_id', 's', [nil]),
+        _msg('output_enter', 'o', [wlOutput]),
+        _msg('output_leave', 'o', [wlOutput]),
+        _msg('state', 'a', [nil]),
+        _msg('done', '', []),
+        _msg('closed', '', []),
       ],
     );
 
@@ -324,6 +363,8 @@ class WlProtocolInterfaces {
   late final ffi.Pointer<WlInterface> copyCaptureCursorSession;
   late final ffi.Pointer<WlInterface> toplevelList;
   late final ffi.Pointer<WlInterface> toplevelHandle;
+  late final ffi.Pointer<WlInterface> toplevelManager;
+  late final ffi.Pointer<WlInterface> managedToplevel;
   late final ffi.Pointer<WlInterface> layerShell;
   late final ffi.Pointer<WlInterface> layerSurface;
   late final ffi.Pointer<WlInterface> xdgPopupStub;

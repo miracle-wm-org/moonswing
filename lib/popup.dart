@@ -23,6 +23,7 @@ import 'package:flutter/src/widgets/_window.dart' show BaseWindowController;
 // BaseWindowControllerLinux.
 import 'package:flutter/src/widgets/_window_linux.dart';
 import 'package:moonswing/desktop_cursor.dart';
+import 'package:moonswing/native/commit_surface.dart';
 import 'package:moonswing/native/input_region.dart';
 import 'package:moonswing/panel_rim.dart';
 import 'package:moonswing/popup_coordinator.dart';
@@ -276,8 +277,8 @@ void settlePanelSize(
   final end = panelStretchEdge(anchor);
   controller
     ..setAnchor(end, false)
-    ..setAnchor(end, true)
-    ..tryForceCommit();
+    ..setAnchor(end, true);
+  commitSurface(controller);
 }
 
 /// One of the two edges a bar anchored to [anchor] is stretched between: the
@@ -430,7 +431,7 @@ LayershellWindowController? borrowSurfaceKeyboard(
     // without this it would sit unsent until something else forced a frame —
     // and the popup would come up unable to be typed into. [setPanelMargin]'s
     // rule.
-    surface.tryForceCommit();
+    commitSurface(surface);
   }
   return surface;
 }
@@ -446,7 +447,7 @@ void returnSurfaceKeyboard(LayershellWindowController? surface) {
   if (!_surfaceKeyboard.give(surface)) return;
   if (surface.isDestroyed) return;
   surface.setKeyboardMode(LayerShellKeyboardMode.none);
-  surface.tryForceCommit();
+  commitSurface(surface);
 }
 
 /// Carries the [TransientHandle] of the popup a subtree is rendered inside.
