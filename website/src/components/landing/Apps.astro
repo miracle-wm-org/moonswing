@@ -1,7 +1,7 @@
 ---
 // The apps that come with the shell: a list to pick one from, and beside it
-// that app's screenshot (in the take matching the site's theme) and what it
-// is. Every panel is in the page, so with no script the first simply shows.
+// that app's screenshot (in the take matching the site's theme) and a link to
+// its page. Every panel is in the page, so with no script the first simply shows.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { asset, media } from './media';
@@ -16,43 +16,36 @@ const apps = [
     id: 'moonkan',
     name: 'Moonkan',
     kind: 'Todo board',
-    text: 'Cards in five columns, recurring tasks, standup summaries and backups, synced with a CalDAV task list. The clock\'s popup lists what is due today.',
   },
   {
     id: 'mooncal',
     name: 'Mooncal',
     kind: 'Calendar',
-    text: 'The month, week and day with every Google, CalDAV and calendar-file event, beside the local time and your world clocks.',
   },
   {
     id: 'moonlab',
     name: 'Moonlab',
     kind: 'Code dashboard',
-    text: 'Everything waiting on you across GitHub and GitLab: reviews, your pull and merge requests, issues and your inbox, with anything left too long called stale.',
   },
   {
     id: 'moonmonitor',
     name: 'Moonmonitor',
     kind: 'System monitor',
-    text: 'Every core, memory, load, temperature, network and disks on the overview; every process, sorted, filtered and ended from its row; and what is filling your disks, folder by folder.',
   },
   {
     id: 'moonsettings',
     name: 'Moonsettings',
     kind: 'Settings',
-    text: 'Every setting — network, Bluetooth, displays, sound, keyboard, power, accounts, the shell and the window manager — applied live, with a search.',
   },
   {
     id: 'moonfile',
     name: 'Moonfile',
     kind: 'File manager',
-    text: 'Browse, open, copy, move, rename, trash and restore; find a file anywhere on the disk; copy or drag files into other applications. It is also the file chooser every application is shown.',
   },
   {
     id: 'mooncalc',
     name: 'Mooncalc',
     kind: 'Calculator',
-    text: 'Calculations with a tape and a keypad, plain or scientific, every unit of a quantity at once, and a number in binary, octal, decimal and hex — the same answers the launcher gives.',
   },
 ];
 ---
@@ -128,7 +121,6 @@ const apps = [
               <h3>
                 {app.name} <span>{app.kind}</span>
               </h3>
-              <p>{app.text}</p>
               <a href={asset(`start/${app.id}/`)}>
                 Read about {app.name} <span aria-hidden="true">→</span>
               </a>
@@ -269,7 +261,7 @@ const apps = [
     padding: 1.25rem 0.25rem 0;
   }
   .app-text h3 {
-    margin: 0;
+    margin: 0 0 0.5rem;
     font-size: var(--sl-text-2xl);
     color: var(--sl-color-white);
   }
@@ -278,12 +270,6 @@ const apps = [
     font-size: var(--sl-text-sm);
     font-weight: 500;
     color: var(--sl-color-accent-high);
-  }
-  .app-text p {
-    margin: 0.5rem 0 0.75rem;
-    max-width: 46rem;
-    color: var(--sl-color-gray-2);
-    line-height: 1.6;
   }
   .app-text a {
     font-weight: 600;
