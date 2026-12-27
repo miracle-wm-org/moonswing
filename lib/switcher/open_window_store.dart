@@ -1,18 +1,21 @@
 // The list of open windows the switcher cycles through, and the recency order
 // it cycles them in.
 //
-// The list is `ext_foreign_toplevel_list_v1`, read off the one
-// [CaptureConnection] in the process rather than a second one of its own —
-// the same handles the screencast window picker is built from. Nothing here
-// polls: the compositor sends a `toplevel` event when a window opens and a
-// `closed` when it goes, and `CaptureHost` fans those out.
+// The list is `zwlr_foreign_toplevel_manager_v1`, read off the one
+// [CaptureConnection] in the process rather than a second one of its own.
+// Nothing here polls: the compositor sends a `toplevel` event when a window
+// opens and a `closed` when it goes, and `CaptureHost` fans those out. It also
+// says which window is `activated`, which is the recency order, and focuses the
+// one it is asked to ([OpenWindowStore.activate]).
 //
-// Recency is the half the protocol has no answer for. `ext-foreign-toplevel-
-// list-v1` reports no state at all — not focus, not minimisation, not the
-// workspace — so the order comes from miracle's `window` events, which are
-// already on the shell's one IPC connection for the workspace row. A shell not
-// connected to miracle still switches; it just offers the compositor's order
-// rather than the one the user's own last few windows would suggest.
+// **Never by matching names, where that protocol exists.** A window's names on
+// the Wayland side and in miracle's tree need not agree: Mir reports the
+// desktop file it resolved a window to (`firefox_firefox`) as its `app_id`
+// where miracle reports the window's own (`firefox`), and miracle's `name` is
+// empty for every Wayland window, so two windows of one application are the
+// same row. A compositor without the protocol gets
+// `ext_foreign_toplevel_list_v1` and that match, for want of anything better:
+// the order then comes from miracle's `window` events.
 //
 // The singleton-`ChangeNotifier` shape, and the store rules with it: one
 // connection for the machine, and a read that finds nothing new must not
@@ -28,6 +31,7 @@ import 'package:moonswing/miracle_manager.dart';
 import 'package:moonswing_core/modules/workspace_apps.dart' show containerAppId;
 import 'package:moonswing/screencast/capture_host.dart';
 import 'package:moonswing/switcher/open_window.dart';
+import 'package:moonswing/switcher/window_activation.dart';
 
 class OpenWindowStore extends ChangeNotifier {
   OpenWindowStore._();
@@ -46,6 +50,10 @@ class OpenWindowStore extends ChangeNotifier {
   MiracleConnection? _connection;
   StreamSubscription<Event>? _events;
   bool _started = false;
+
+  /// Whether the list says which window is focused, so miracle's word for it —
+  /// a name to be matched — is not needed.
+  bool _knowsFocus = false;
 
   /// Every open window, most recently focused first.
   ///
@@ -106,8 +114,22 @@ class OpenWindowStore extends ChangeNotifier {
     );
   }
 
-  /// The connection the switcher's commit runs against.
-  MiracleConnection? get connection => _connection;
+  /// Focuses [window], wherever it is. [all] is the list it was chosen from.
+  Future<void> activate(OpenWindow window, List<OpenWindow> all) async {
+    final capture = CaptureHost.current;
+    for (final toplevel in capture?.managedToplevels ?? const []) {
+      if (toplevel.identifier != window.identifier) continue;
+      return activateToplevel(
+        _connection,
+        window,
+        activate: () => capture!.activate(toplevel),
+        isActive: () => toplevel.activated,
+      );
+    }
+    // It closed since it was chosen.
+    if (_knowsFocus) return;
+    return activateWindow(_connection, window, all);
+  }
 
   /// [windows], having reconnected first if the compositor connection was lost.
   ///
@@ -129,6 +151,24 @@ class OpenWindowStore extends ChangeNotifier {
   /// reconnect.
   void _refresh() {
     final connection = CaptureHost.current ?? CaptureHost.connect();
+    final managed = connection?.managedToplevels;
+    _knowsFocus = managed != null;
+    if (managed != null) {
+      for (final toplevel in managed) {
+        if (toplevel.activated) {
+          _recent = promoteRecent(_recent, toplevel.identifier);
+        }
+      }
+      _publish([
+        for (final toplevel in managed)
+          OpenWindow(
+            identifier: toplevel.identifier,
+            appId: toplevel.appId,
+            title: toplevel.title,
+          ),
+      ]);
+      return;
+    }
     final next = <OpenWindow>[
       for (final toplevel in connection?.toplevels ?? const [])
         if (toplevel.identifier.isNotEmpty)
@@ -166,6 +206,7 @@ class OpenWindowStore extends ChangeNotifier {
   /// change that cannot be attributed leaves the order as it was, which is
   /// exactly what a shell with no IPC connection has all the time.
   void _onFocused(ContainerNode container) {
+    if (_knowsFocus) return;
     final identifier = _identifierFor(container);
     if (identifier == null) return;
     final next = promoteRecent(_recent, identifier);

@@ -20,7 +20,6 @@ import 'package:moonswing/miracle_manager.dart';
 import 'package:moonswing/qml/qml_service_kit.dart';
 import 'package:moonswing/switcher/open_window.dart';
 import 'package:moonswing/switcher/open_window_store.dart';
-import 'package:moonswing/switcher/window_activation.dart';
 
 /// One workspace, as much of it as a bar draws.
 @immutable
@@ -507,7 +506,7 @@ class ShellWindows implements QmlWindows {
 
   @override
   Future<void> activate(OpenWindow window) =>
-      activateWindow(store.connection, window, store.windows);
+      store.activate(window, store.windows);
 }
 
 class _Toplevel extends QmlObject {

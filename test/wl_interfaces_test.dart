@@ -188,6 +188,15 @@ void main() {
         xml, 'ext_foreign_toplevel_handle_v1', () => ifaces.toplevelHandle);
   });
 
+  group('wlr-foreign-toplevel-management-unstable-v1', () {
+    final ifaces = WlProtocolInterfaces.instance;
+    const xml = 'wlr-foreign-toplevel-management-unstable-v1.xml';
+    checkInterface(
+        xml, 'zwlr_foreign_toplevel_manager_v1', () => ifaces.toplevelManager);
+    checkInterface(
+        xml, 'zwlr_foreign_toplevel_handle_v1', () => ifaces.managedToplevel);
+  });
+
   group('wlr-layer-shell-unstable-v1', () {
     final ifaces = WlProtocolInterfaces.instance;
     const xml = 'wlr-layer-shell-unstable-v1.xml';

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miracle/miracle.dart';
 
@@ -360,29 +362,171 @@ void main() {
     });
   });
 
+  group('activateToplevel', () {
+    // Two windows of one application, as miracle describes them: told apart by
+    // nothing but their ids.
+    BaseNode tree({List<int> urgent = const []}) => BaseNode.fromJson(_root([
+          _output('DP-1', [
+            _workspace(1, '1', 'DP-1', focused: true, nodes: [
+              _window(id: 10, appId: 'foot', title: ''),
+            ]),
+            _workspace(2, '2', 'DP-1', nodes: [
+              _window(id: 11, appId: 'foot', title: '')
+                ..['urgent'] = urgent.contains(11),
+              _window(id: 12, appId: 'foot', title: '')
+                ..['urgent'] = urgent.contains(12),
+            ]),
+          ]),
+        ]));
+    ContainerNode container(int id) =>
+        tree(urgent: [id]).windows.firstWhere((node) => node.id == id);
+    final window = _w('toplevel-1', appId: 'foot-server', title: 'A (1)');
+
+    test('a window on screen takes the focus and miracle is sent nothing',
+        () async {
+      final miracle = _FakeMiracle(tree());
+      var active = false;
+      await activateToplevel(
+        miracle,
+        window,
+        activate: () => active = true,
+        isActive: () => active,
+      );
+      expect(miracle.sent, isEmpty);
+    });
+
+    test('one miracle marks urgent instead is focused by its id', () async {
+      final miracle = _FakeMiracle(tree());
+      await activateToplevel(
+        miracle,
+        window,
+        activate: () => miracle.events.add(WindowEvent(
+          change: WindowChange.urgent,
+          container: container(12),
+        )),
+        isActive: () => false,
+      );
+      expect(miracle.sent, hasLength(2));
+      expect(miracle.sent.first, contains('workspace'));
+      expect(miracle.sent.last, contains('con_id=12'));
+    });
+
+    test('the grab has a round trip to go before the activation', () async {
+      final order = <String>[];
+      final miracle = _FakeMiracle(tree(), onTree: () => order.add('tree'));
+      await activateToplevel(
+        miracle,
+        window,
+        activate: () => order.add('activate'),
+        isActive: () => true,
+      );
+      expect(order, ['tree', 'activate']);
+    });
+
+    test('one that was urgent already is still found', () async {
+      final miracle = _FakeMiracle(tree(urgent: [11]));
+      await activateToplevel(
+        miracle,
+        window,
+        activate: () {},
+        isActive: () => false,
+      );
+      expect(miracle.sent.last, contains('con_id=11'));
+    });
+
+    test('of several urgent already, the title says which', () async {
+      final miracle = _FakeMiracle(tree(urgent: [11, 12]));
+      await activateToplevel(
+        miracle,
+        window,
+        activate: () {},
+        isActive: () => false,
+      );
+      expect(miracle.sent.single, contains('title="^A .1.\$"'));
+    });
+
+    test('without miracle it is still asked for', () async {
+      var asked = 0;
+      await activateToplevel(
+        null,
+        window,
+        activate: () => asked++,
+        isActive: () => false,
+      );
+      expect(asked, 1);
+    });
+
+    test('a title is matched whole, whatever is in it', () {
+      const title = r'"a+b" [c] — Ünïcode\';
+      final pattern = RegExp(exactTitlePattern(title));
+      expect(pattern.hasMatch(title), isTrue);
+      expect(pattern.hasMatch('$title more'), isFalse);
+      // What would end the criterion early.
+      expect(exactTitlePattern(title), isNot(contains('"')));
+      expect(exactTitlePattern(title), isNot(contains(']')));
+    });
+  });
+
   group('WindowSwitcherController', () {
-    test('the first press opens on the previous window', () {
+    test('the first press opens on the current window, either way', () {
       // The list is most-recently-used first, so index 0 is the window the
-      // user is already in: one step from there is "go back".
+      // user is already in.
+      for (final forward in [true, false]) {
+        final controller = WindowSwitcherController.forTesting(
+          readWindows: () => [_w('a'), _w('b'), _w('c')],
+        );
+        addTearDown(controller.dispose);
+
+        controller.cycle(forward: forward);
+        expect(controller.isOpen, isTrue);
+        expect(controller.selected?.identifier, 'a');
+
+        controller.cycle(forward: forward);
+        expect(controller.selected?.identifier, forward ? 'b' : 'c');
+      }
+    });
+
+    test('opening and letting go switches to nothing', () async {
+      // Not even to the window it opened on: that switch is best effort, and
+      // could land on another window of the same application.
+      var releases = 0;
+      final switched = <String>[];
       final controller = WindowSwitcherController.forTesting(
-        readWindows: () => [_w('a'), _w('b'), _w('c')],
+        readWindows: () => [_w('a'), _w('b')],
+        activate: (window, _) async => switched.add(window.identifier),
+      );
+      addTearDown(controller.dispose);
+      controller.onReleaseKeyboard = () async => releases++;
+
+      controller.cycle(forward: true);
+      controller.commit();
+      expect(switched, isEmpty);
+      expect(releases, 1);
+      expect(controller.isOpen, isFalse);
+
+      // A session after one that moved starts unmoved again.
+      controller.cycle(forward: true);
+      controller.cycle(forward: true);
+      controller.commit();
+      controller.cycle(forward: true);
+      expect(controller.selected?.identifier, 'a');
+      controller.commit();
+      await pumpEventQueue();
+      expect(switched, ['b']);
+    });
+
+    test('a click on the current window is a choice', () {
+      final switched = <String>[];
+      final controller = WindowSwitcherController.forTesting(
+        readWindows: () => [_w('a'), _w('b')],
+        activate: (window, _) async => switched.add(window.identifier),
       );
       addTearDown(controller.dispose);
 
       controller.cycle(forward: true);
-      expect(controller.isOpen, isTrue);
-      expect(controller.selection.value, 1);
-      expect(controller.selected?.identifier, 'b');
-    });
-
-    test('backwards from closed lands on the last window', () {
-      final controller = WindowSwitcherController.forTesting(
-        readWindows: () => [_w('a'), _w('b'), _w('c')],
-      );
-      addTearDown(controller.dispose);
-
-      controller.cycle(forward: false);
-      expect(controller.selection.value, 2);
+      controller.select(0);
+      controller.commit();
+      expect(switched, ['a']);
     });
 
     test('later presses move without reopening or re-reading', () {
@@ -399,7 +543,7 @@ void main() {
       controller.cycle(forward: true);
       controller.cycle(forward: true);
       expect(reads, 1);
-      expect(controller.selection.value, 0);
+      expect(controller.selection.value, 2);
     });
 
     test('cycling notifies nobody — only the session does', () {
@@ -430,12 +574,13 @@ void main() {
       addTearDown(controller.dispose);
 
       controller.cycle(forward: true);
+      controller.cycle(forward: true);
       controller.commit();
       expect(switched?.identifier, 'b');
       expect(controller.isOpen, isFalse);
     });
 
-    test('the keyboard grab goes back before the switch is asked for', () {
+    test('the keyboard grab goes back before the switch is asked for', () async {
       // The surface that read the release holds the keyboard exclusively, which
       // is `mir_focus_mode_grabbing` to Mir, and miral refuses every focus
       // change while a grabbing window is the active one. A switch sent with
@@ -449,10 +594,15 @@ void main() {
         },
       );
       addTearDown(controller.dispose);
-      controller.onReleaseKeyboard = () => order.add('release');
+      controller.onReleaseKeyboard = () async {
+        await Future<void>.delayed(Duration.zero);
+        order.add('release');
+      };
 
       controller.cycle(forward: true);
+      controller.cycle(forward: true);
       controller.commit();
+      await Future<void>.delayed(const Duration(milliseconds: 1));
       expect(order, ['release', 'switch']);
     });
 
@@ -465,7 +615,7 @@ void main() {
         readWindows: () => <OpenWindow>[],
       );
       addTearDown(controller.dispose);
-      controller.onReleaseKeyboard = () => releases++;
+      controller.onReleaseKeyboard = () async => releases++;
 
       controller.cycle(forward: true);
       expect(controller.selected, isNull);
@@ -473,7 +623,7 @@ void main() {
       expect(releases, 1);
     });
 
-    test('a commit on a session that already ended asks for nothing', () {
+    test('a commit on a session that already ended asks for nothing', () async {
       var releases = 0;
       var switches = 0;
       final controller = WindowSwitcherController.forTesting(
@@ -483,12 +633,14 @@ void main() {
         },
       );
       addTearDown(controller.dispose);
-      controller.onReleaseKeyboard = () => releases++;
+      controller.onReleaseKeyboard = () async => releases++;
 
+      controller.cycle(forward: true);
       controller.cycle(forward: true);
       controller.commit();
       controller.commit();
       expect(releases, 1);
+      await pumpEventQueue();
       expect(switches, 1);
     });
 
@@ -502,6 +654,7 @@ void main() {
       );
       addTearDown(controller.dispose);
 
+      controller.cycle(forward: true);
       controller.cycle(forward: true);
       controller.cancel();
       expect(switches, 0);
@@ -517,6 +670,7 @@ void main() {
       );
       addTearDown(controller.dispose);
 
+      controller.cycle(forward: true);
       controller.cycle(forward: true);
       controller.commit();
       expect(controller.windows, hasLength(2));
@@ -545,9 +699,9 @@ void main() {
 
       controller.cycle(forward: true);
       controller.select(9);
-      expect(controller.selection.value, 1);
-      controller.select(0);
       expect(controller.selection.value, 0);
+      controller.select(1);
+      expect(controller.selection.value, 1);
     });
   });
 }
@@ -662,7 +816,7 @@ Map<String, dynamic> _window({
   'window_rect': _rect(),
   'deco_rect': _rect(),
   'geometry': _rect(),
-  'window': null,
+  'window': nodes.isEmpty && floating.isEmpty ? id : null,
   'urgent': false,
   'sticky': false,
   'fullscreen_mode': 0,
@@ -677,3 +831,37 @@ Map<String, dynamic> _window({
   'floating_nodes': floating,
   'scratchpad_state': null,
 };
+
+/// miracle, as far as a switch asks anything of it.
+class _FakeMiracle extends Stream<Event> implements MiracleConnection {
+  _FakeMiracle(this.tree, {this.onTree});
+
+  final BaseNode tree;
+  final void Function()? onTree;
+  final events = StreamController<Event>.broadcast();
+  final sent = <String>[];
+
+  @override
+  Future<BaseNode> getTree() async {
+    onTree?.call();
+    return tree;
+  }
+
+  @override
+  Future<List<CommandResult>> runAll(Iterable<MiracleCommand> commands) async {
+    sent.addAll(commands.map((c) => c.toString()));
+    return const [];
+  }
+
+  @override
+  StreamSubscription<Event> listen(
+    void Function(Event event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) =>
+      events.stream.listen(onData, onError: onError, onDone: onDone);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}

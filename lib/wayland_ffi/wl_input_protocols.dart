@@ -282,7 +282,7 @@ class WlKeyboardFfi extends WlProxy {
       keyboard.onEnter?.call(
           serial,
           proxyByAddress<WlSurfaceFfi>(surface.address),
-          _readKeys(keys.cast<WlArray>()));
+          readWlArray(keys.cast<WlArray>()));
     }),
     // leave
     evUP((p, serial, surface) => _of(p)
@@ -297,13 +297,6 @@ class WlKeyboardFfi extends WlProxy {
     // repeat_info (v4) — the receiving machine repeats on its own terms.
     evII((p, rate, delay) {}),
   ]);
-
-  static List<int> _readKeys(ffi.Pointer<WlArray> array) {
-    if (array.address == 0) return const [];
-    final count = array.ref.size ~/ 4;
-    final data = array.ref.data.cast<ffi.Uint32>();
-    return [for (var i = 0; i < count; i++) data[i]];
-  }
 
   /// `wl_keyboard.release` (opcode 0, since v3).
   void release() {

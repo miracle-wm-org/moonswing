@@ -93,6 +93,8 @@ import 'package:moonswing/osd/osd_service.dart';
 import 'package:moonswing/osd/osd_store.dart';
 import 'package:moonswing_core/osd/volume_sound.dart';
 import 'package:moonswing_core/decor/material_textures.dart';
+import 'package:moonswing/native/commit_surface.dart';
+import 'package:moonswing/native/held_modifiers.dart';
 import 'package:moonswing/native/monitor_geometry.dart';
 import 'package:moonswing_core/panel_join.dart';
 import 'package:moonswing/panel_main.dart';
@@ -858,6 +860,9 @@ class _MoonswingRootState extends State<MoonswingRoot> {
   /// The coordinator registration all of the switcher's surfaces share — they
   /// are one transient, drawn once per output.
   final Object _switcherOwner = Object();
+
+  /// See [_watchForEarlyRelease].
+  Timer? _switcherReleaseCheck;
   TransientHandle? _switcherHandle;
 
   /// A switcher session that started while the previous one's surfaces were
@@ -1585,6 +1590,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     }
     // The root owns the surfaces, so the root is what can hand the grab back.
     controller.onReleaseKeyboard = _releaseSwitcherKeyboard;
+    if (controller.held) _watchForEarlyRelease(_switcher[_switcherKeyboardKey]!);
     // A menu policy, not a modal one: the switcher owes nobody an answer, and
     // anything else that wants the screen — the lock, a polkit prompt — should
     // be free to take it out from under a gesture the user has walked away
@@ -1595,6 +1601,29 @@ class _MoonswingRootState extends State<MoonswingRoot> {
       onDismiss: controller.cancel,
     );
     _refreshWindows();
+  }
+
+  /// Ends the session if its modifier was let go of before [window], the
+  /// surface that would hear of it, had the keyboard.
+  ///
+  /// A quick tap is over before the surface is up, so no release ever arrives
+  /// and the switcher would stay on screen, holding the keyboard. What does
+  /// arrive, with the keyboard, is which modifiers are down.
+  void _watchForEarlyRelease(LayershellWindowController window) {
+    void check() {
+      if (window.isDestroyed || !window.isActivated) return;
+      window.removeListener(check);
+      // The modifiers are an event of their own, straight after the focus.
+      _switcherReleaseCheck?.cancel();
+      _switcherReleaseCheck = Timer(const Duration(milliseconds: 50), () {
+        if (!mounted || !identical(_switcher[_switcherKeyboardKey], window)) {
+          return;
+        }
+        if (!anyModifierHeld()) WindowSwitcherController.instance.commit();
+      });
+    }
+
+    window.addListener(check);
   }
 
   /// One switcher surface: the whole of one output, on the overlay layer.
@@ -1640,8 +1669,24 @@ class _MoonswingRootState extends State<MoonswingRoot> {
   /// [_switcherKeyboardKey] is deliberately *not* cleared: the surface is still
   /// the one that would read the keyboard, and a session that reopens mid-fade
   /// takes the grab back on it. [_onSwitcherClosed] is what forgets it.
-  void _releaseSwitcherKeyboard() =>
-      _setSwitcherKeyboard(LayerShellKeyboardMode.none);
+  ///
+  /// Completes when the compositor has taken it: when the surface has lost the
+  /// keyboard, or after a moment if that is never heard.
+  Future<void> _releaseSwitcherKeyboard() async {
+    final window = _switcher[_switcherKeyboardKey];
+    _setSwitcherKeyboard(LayerShellKeyboardMode.none);
+    if (window == null || window.isDestroyed || !window.isActivated) return;
+    final lost = Completer<void>();
+    void check() {
+      if (lost.isCompleted) return;
+      if (window.isDestroyed || !window.isActivated) lost.complete();
+    }
+
+    window.addListener(check);
+    await lost.future
+        .timeout(const Duration(milliseconds: 250), onTimeout: () {});
+    window.removeListener(check);
+  }
 
   /// Takes the grab back on the surface that last held it. See
   /// [_onSwitcherChanged]'s reopen branch, the only thing that needs it.
@@ -1664,7 +1709,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     if (controller == null || controller.isDestroyed) return;
     if (controller.keyboardMode == mode) return;
     controller.setKeyboardMode(mode);
-    controller.tryForceCommit();
+    commitSurface(controller);
   }
 
   /// Called by the switcher surfaces once they have stopped painting; the first
@@ -1675,6 +1720,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     _switcher.clear();
     _switcherKeyboardKey = null;
     WindowSwitcherController.instance.onReleaseKeyboard = null;
+    _switcherReleaseCheck?.cancel();
     _switcherWindows = const [];
     PopupCoordinator.instance.close(_switcherHandle);
     _switcherHandle = null;
@@ -1939,7 +1985,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
       controller.setMargin(LayerShellEdge.bottom, padding);
       // A margin change on a mapped surface only queues a resize; see
       // [setPanelMargin].
-      controller.tryForceCommit();
+      commitSurface(controller);
     }
   }
 
@@ -2615,6 +2661,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     _switcherKeyboardKey = null;
     // The controller is a singleton and outlives this State; a hook left on it
     // would reach into destroyed surfaces on the next Alt+Tab.
+    _switcherReleaseCheck?.cancel();
     WindowSwitcherController.instance.onReleaseKeyboard = null;
     PopupCoordinator.instance.close(_switcherHandle);
     _switcherHandle = null;

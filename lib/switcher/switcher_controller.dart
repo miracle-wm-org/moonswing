@@ -30,7 +30,6 @@ import 'package:flutter/foundation.dart';
 
 import 'package:moonswing/switcher/open_window.dart';
 import 'package:moonswing/switcher/open_window_store.dart';
-import 'package:moonswing/switcher/window_activation.dart';
 
 class WindowSwitcherController extends ChangeNotifier {
   WindowSwitcherController._();
@@ -54,18 +53,23 @@ class WindowSwitcherController extends ChangeNotifier {
       () => OpenWindowStore.instance.read();
 
   Future<void> Function(OpenWindow window, List<OpenWindow> all) _activate =
-      (window, all) =>
-          activateWindow(OpenWindowStore.instance.connection, window, all);
+      (window, all) => OpenWindowStore.instance.activate(window, all);
 
   bool _open = false;
+
+  /// Whether anything has moved or picked the highlight since the session
+  /// opened. Until something has, [commit] switches to nothing.
+  bool _chosen = false;
+  bool _held = false;
   List<OpenWindow> _windows = const [];
 
   /// Hands back the keyboard grab the switcher's surface is holding, called by
-  /// [commit] before it asks the compositor for the switch.
+  /// [commit] before it asks the compositor for the switch, and completes once
+  /// the compositor has taken it.
   ///
   /// Set by the root, which owns the surfaces; null in a test, and on a machine
   /// where no surface was ever created.
-  VoidCallback? onReleaseKeyboard;
+  Future<void> Function()? onReleaseKeyboard;
 
   /// Which icon is highlighted.
   ///
@@ -79,6 +83,11 @@ class WindowSwitcherController extends ChangeNotifier {
   /// this, and tears them down when it goes false.
   bool get isOpen => _open;
 
+  /// Whether the session was opened by a shortcut with a modifier in it, and so
+  /// ends when that is let go of. One bound to a bare key has nothing to let go
+  /// of, and waits for Enter or Escape.
+  bool get held => _held;
+
   /// The windows this session is cycling, in the order they are drawn.
   List<OpenWindow> get windows => _windows;
 
@@ -91,31 +100,40 @@ class WindowSwitcherController extends ChangeNotifier {
 
   /// Alt+Tab (forward) or Alt+Shift+Tab (backward) fired.
   ///
-  /// The first press opens the session *and* moves: the window the user wants
-  /// is almost never the one they are already in, so landing on the previous
-  /// window is what makes a tap-and-release the "go back" gesture it is
-  /// everywhere else. Later presses only move.
-  void cycle({required bool forward}) {
-    final delta = forward ? 1 : -1;
+  /// The first press, in either direction, only opens the session, on the
+  /// window the user is already in: opening the switcher to look at it and
+  /// letting go must leave everything where it was. Later presses move.
+  void cycle({required bool forward, bool held = true}) {
     if (!_open) {
       _windows = List.unmodifiable(_readWindows());
       _open = true;
+      _chosen = false;
+      _held = held;
       // The list is most-recently-focused first, so index 0 is the window the
-      // user is already in. One step from there is the previous one.
-      selection.value = cycleIndex(0, delta, _windows.length);
+      // user is already in.
+      selection.value = 0;
       notifyListeners();
       return;
     }
-    selection.value = cycleIndex(selection.value, delta, _windows.length);
+    _chosen = true;
+    selection.value = cycleIndex(
+      selection.value,
+      forward ? 1 : -1,
+      _windows.length,
+    );
   }
 
-  /// The pointer moved the selection — a hover or a click on a cell.
+  /// The overlay moved the selection — an arrow key or a click on a cell.
   void select(int index) {
     if (!_open || index < 0 || index >= _windows.length) return;
+    _chosen = true;
     selection.value = index;
   }
 
   /// Alt came back up: switch to whatever is highlighted and end the session.
+  ///
+  /// A session nobody moved in asks for no switch at all, rather than for the
+  /// window it opened on: letting go without choosing means "stay here".
   ///
   /// The switch is started here and not awaited. The overlay is already on its
   /// way out and the IPC round trip is two commands over a socket; holding the
@@ -133,18 +151,22 @@ class WindowSwitcherController extends ChangeNotifier {
   /// back on the window the user started from as the surface goes away, which
   /// is the switcher appearing to do nothing at all.
   ///
-  /// What orders the two is [activateWindow]'s `GET_TREE`: releasing the grab
-  /// queues Wayland requests that GTK flushes on the next turn of the main
-  /// loop, and the tree's round trip cannot answer before that turn has
-  /// happened. The focus command goes out after the reply, by which point the
-  /// compositor has taken the grab down.
+  /// What orders the two is the surface *losing* the keyboard, which
+  /// [onReleaseKeyboard] waits for. Nothing else does: the release leaves on
+  /// GTK's connection and the switch on two others, and a round trip on one
+  /// says nothing about what the compositor has read from another.
   void commit() {
     if (!_open) return;
-    final window = selected;
+    final window = _chosen ? selected : null;
     final all = _windows;
-    onReleaseKeyboard?.call();
+    final released = onReleaseKeyboard?.call();
     _close();
-    if (window != null) unawaited(_activate(window, all));
+    if (window == null) return;
+    if (released == null) {
+      unawaited(_activate(window, all));
+    } else {
+      unawaited(released.then((_) => _activate(window, all)));
+    }
   }
 
   /// Escape, or a click on the backdrop: end the session and switch to nothing.

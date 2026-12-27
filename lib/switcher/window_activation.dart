@@ -1,27 +1,28 @@
 // Switching to the window the user let go of Alt on.
 //
-// Two protocols meet here and neither can do the job alone. The switcher's list
-// comes from `ext-foreign-toplevel-list-v1`, which says what is open and
-// nothing else: it carries no workspace, no focus state, and — unlike
-// `wlr-foreign-toplevel-management` — no `activate` request. So the act of
-// switching goes through miracle's IPC, which is where the workspace is known
-// anyway.
+// Two protocols, because neither can do the job alone. The compositor's
+// `zwlr_foreign_toplevel_handle_v1.activate` names one window exactly, and
+// focuses it when it is on screen — but miracle lets no client bring up a
+// workspace nobody is looking at, and marks the window *urgent* instead. Its
+// IPC can go to any workspace, but knows nothing of the handle. So
+// [activateToplevel] asks the first way, and where the answer is an urgent
+// container, that is miracle naming the window in its own terms: the container
+// is then focused over IPC. Nothing is matched by what a window calls itself.
+//
+// [activateWindow] is the way for a compositor with no such protocol, and does
+// match: `ext-foreign-toplevel-list-v1` says what is open and has no
+// `activate`, and shares no id with miracle's tree, so the two are joined by
+// `capture/toplevel_match.dart`, the matcher the window picker uses.
 //
 // **Why not xdg-activation-v1.** It cannot reach another client's window, by
 // construction rather than by omission: `xdg_activation_v1.activate` takes a
 // `wl_surface`, and a `wl_surface` is a client-side object, so a shell can only
-// ever name one of its own. Mir enforces exactly that — `activate` resolves the
-// argument with `WlSurface::from(surface)` and raises *that* scene surface (see
-// `src/server/frontend_wayland/xdg_activation_v1.cpp`) — and the token minted
-// for a global shortcut is the permission to raise a window, not a way of
-// naming somebody else's. A shell that wants a Wayland-native activate needs
-// `zwlr_foreign_toplevel_handle_v1.activate`, a second foreign-toplevel
-// protocol with a second set of handles to join to these ones.
+// ever name one of its own.
 //
-// The join itself is `capture/toplevel_match.dart`, the matcher the window
-// picker already uses: miracle's tree and the toplevel list share no id, only
-// what the window calls itself. Everything above [activateWindow] is pure, so
-// the whole join is a unit test with no socket.
+// Everything above [activateToplevel] is pure, so it is a unit test with no
+// socket.
+
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:miracle/miracle.dart';
@@ -145,6 +146,110 @@ List<MiracleCommand> switchToAppCommands(String appId) => [
   if (appId.isNotEmpty) MiracleCommand.focusMatching(Criteria(appId: appId)),
 ];
 
+/// Where in [tree] the container [id] is, or null when it is on no workspace.
+WindowLocation? locateContainer(BaseNode tree, int id) {
+  for (final workspace in tree.workspaces) {
+    for (final node in workspace.descendants.whereType<ContainerNode>()) {
+      if (node.id != id) continue;
+      return WindowLocation(
+        containerId: id,
+        workspace: treeWorkspaceSelector(workspace),
+        workspaceFocused: workspace.focused,
+      );
+    }
+  }
+  return null;
+}
+
+/// How long miracle is given to answer an activation with an urgent container.
+///
+/// It is an event over a local socket, so this is a bound on hearing nothing —
+/// the window was on screen and simply took the focus — and nobody waits on it.
+const Duration kUrgencyTimeout = Duration(milliseconds: 300);
+
+/// Focuses [window] with [activate], the compositor's own request for it, and
+/// goes to its workspace if that is what it takes. [isActive] is whether the
+/// compositor now says it has the focus.
+///
+/// Never throws, as [activateWindow] never does.
+Future<void> activateToplevel(
+  MiracleConnection? connection,
+  OpenWindow window, {
+  required void Function() activate,
+  required bool Function() isActive,
+}) async {
+  if (connection == null) {
+    activate();
+    return;
+  }
+  try {
+    // Before the activation: which containers were urgent already.
+    final tree = await connection.getTree();
+    final answer = Completer<int?>();
+    final events = connection.listen(
+      (event) {
+        if (event case WindowEvent(
+          change: WindowChange.urgent,
+          :final container,
+        ) when container.urgent && !answer.isCompleted) {
+          answer.complete(container.id);
+        }
+      },
+      onError: (Object _) {},
+    );
+    activate();
+    final int? urgent;
+    try {
+      urgent = await answer.future.timeout(
+        kUrgencyTimeout,
+        onTimeout: () => null,
+      );
+    } finally {
+      unawaited(events.cancel());
+    }
+    if (isActive()) return;
+
+    var container = urgent;
+    if (container == null) {
+      // One that was urgent already is not announced again. The only one there
+      // was is it; of several, its title has to say which.
+      final before = [
+        for (final node in tree.urgentWindows) node.id,
+      ];
+      if (before.length == 1) container = before.single;
+    }
+    final location =
+        container == null ? null : locateContainer(tree, container);
+    final List<MiracleCommand> commands;
+    if (location != null) {
+      commands = switchToWindowCommands(location);
+    } else if (container != null) {
+      // On no workspace: stashed on the scratchpad, or opened since the read.
+      commands = [
+        MiracleCommand.focusMatching(Criteria(containerId: container)),
+      ];
+    } else if (window.title.isNotEmpty) {
+      commands = [
+        MiracleCommand.focusMatching(
+          Criteria(title: exactTitlePattern(window.title)),
+        ),
+      ];
+    } else {
+      return;
+    }
+    await _run(connection, window, commands);
+  } catch (error) {
+    debugPrint('switcher: could not switch to "${window.label}": $error');
+  }
+}
+
+/// [title] as a miracle criterion that matches it and nothing longer.
+///
+/// miracle reads the value as a regular expression, and its command parser has
+/// no escape for a quote, so punctuation is matched as any one character.
+String exactTitlePattern(String title) =>
+    '^${title.replaceAll(RegExp(r'[^A-Za-z0-9 \u0080-\u{10ffff}]', unicode: true), '.')}\$';
+
 /// Switches to [window]: its workspace first, then the window itself.
 ///
 /// Never throws. Every way this can fail — no IPC connection, a tree that will
@@ -183,6 +288,14 @@ Future<void> activateWindow(
     commands = switchToAppCommands(window.appId);
   }
 
+  await _run(connection, window, commands);
+}
+
+Future<void> _run(
+  MiracleConnection connection,
+  OpenWindow window,
+  List<MiracleCommand> commands,
+) async {
   if (commands.isEmpty) return;
   try {
     for (final result in await connection.runAll(commands)) {

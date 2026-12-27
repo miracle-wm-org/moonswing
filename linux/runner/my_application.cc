@@ -1,6 +1,11 @@
 #include "my_application.h"
 
+#include <epoxy/egl.h>
+#include <epoxy/gl.h>
 #include <flutter_linux/flutter_linux.h>
+#ifdef GDK_WINDOWING_WAYLAND
+#include <gdk/gdkwayland.h>
+#endif
 #ifdef GDK_WINDOWING_X11
 #include <gdk/gdkx.h>
 #endif
@@ -17,6 +22,55 @@ G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
+}
+
+// Looks up, while a GL context is current, the GL functions the engine frees a
+// closed window's framebuffers with.
+//
+// The engine frees them on this thread with no context current (since
+// flutter#198295 removed the one GTK's thread used to hold). libepoxy looks a
+// function up the first time it is called, and aborts the process if there is
+// no context to ask — so the first window to close took the whole shell with
+// it, unless some view had been resized before then. Once looked up, the call
+// is a harmless no-op. Remove this once the engine makes its own context
+// current there.
+static void resolve_gl_delete_functions() {
+#ifdef GDK_WINDOWING_WAYLAND
+  GdkDisplay* gdk_display = gdk_display_get_default();
+  if (!GDK_IS_WAYLAND_DISPLAY(gdk_display)) {
+    return;
+  }
+  // The same display the engine opens, and so never terminated here.
+  EGLDisplay display = eglGetDisplay(reinterpret_cast<EGLNativeDisplayType>(
+      gdk_wayland_display_get_wl_display(gdk_display)));
+  if (display == EGL_NO_DISPLAY ||
+      !eglInitialize(display, nullptr, nullptr) ||
+      !eglBindAPI(EGL_OPENGL_ES_API)) {
+    return;
+  }
+
+  const EGLint config_attributes[] = {EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
+                                      EGL_NONE};
+  EGLConfig config;
+  EGLint config_count = 0;
+  if (!eglChooseConfig(display, config_attributes, &config, 1, &config_count) ||
+      config_count == 0) {
+    return;
+  }
+  const EGLint context_attributes[] = {EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE};
+  EGLContext context =
+      eglCreateContext(display, config, EGL_NO_CONTEXT, context_attributes);
+  if (context == EGL_NO_CONTEXT) {
+    return;
+  }
+  if (eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, context)) {
+    glDeleteFramebuffers(0, nullptr);
+    glDeleteTextures(0, nullptr);
+    glDeleteRenderbuffers(0, nullptr);
+    eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+  }
+  eglDestroyContext(display, context);
+#endif
 }
 
 // Implements GApplication::activate.
@@ -90,6 +144,8 @@ static void my_application_activate(GApplication* application) {
       impeller != nullptr && g_strcmp0(impeller, "") != 0 &&
       g_strcmp0(impeller, "0") != 0;
   fl_dart_project_set_enable_impeller(project, enable_impeller);
+
+  resolve_gl_delete_functions();
 
   FlView* view = fl_view_new(project);
   GdkRGBA background_color;
