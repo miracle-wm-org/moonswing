@@ -547,3 +547,44 @@ Future<void> activateTrayItem(TrayItem item) async {
     // Item may not implement Activate; nothing else to do.
   }
 }
+
+/// The item's other click (SNI `SecondaryActivate`), which a middle click
+/// usually is.
+Future<void> secondaryActivateTrayItem(TrayItem item) async {
+  final client = _sessionClient;
+  if (client == null) return;
+  try {
+    final obj = DBusRemoteObject(client,
+        name: item.busName, path: item.objectPath);
+    await obj.callMethod(
+      _itemInterface,
+      'SecondaryActivate',
+      [const DBusInt32(0), const DBusInt32(0)],
+      replySignature: DBusSignature(''),
+      noReplyExpected: true,
+    );
+  } catch (_) {
+    // Few items implement it; one that does not has nothing to say.
+  }
+}
+
+/// The wheel turned over the item (SNI `Scroll`): [delta] notches along
+/// `vertical` or `horizontal`.
+Future<void> scrollTrayItem(TrayItem item, int delta,
+    {bool horizontal = false}) async {
+  final client = _sessionClient;
+  if (client == null) return;
+  try {
+    final obj = DBusRemoteObject(client,
+        name: item.busName, path: item.objectPath);
+    await obj.callMethod(
+      _itemInterface,
+      'Scroll',
+      [DBusInt32(delta), DBusString(horizontal ? 'horizontal' : 'vertical')],
+      replySignature: DBusSignature(''),
+      noReplyExpected: true,
+    );
+  } catch (_) {
+    // As above.
+  }
+}

@@ -233,6 +233,7 @@ parts:
              "${CRAFT_PART_SRC}/packages/caldav/.dart_tool" \
              "${CRAFT_PART_SRC}/packages/moonswing_accounts/.dart_tool" \
              "${CRAFT_PART_SRC}/packages/moonswing_core/.dart_tool" \
+             "${CRAFT_PART_SRC}/packages/moonqml/.dart_tool" \
              "${CRAFT_PART_SRC}/packages/moonswing_host/.dart_tool"
     override-build: |
       # An explicit list, not a wildcard: flutter-distro lives under
@@ -274,6 +275,7 @@ parts:
              "${CRAFT_PART_BUILD}/packages/caldav/.dart_tool" \
              "${CRAFT_PART_BUILD}/packages/moonswing_accounts/.dart_tool" \
              "${CRAFT_PART_BUILD}/packages/moonswing_core/.dart_tool" \
+             "${CRAFT_PART_BUILD}/packages/moonqml/.dart_tool" \
              "${CRAFT_PART_BUILD}/packages/moonswing_host/.dart_tool"
       if [ ! -d "${CRAFT_PART_BUILD}/flutter-distro" ]; then
         # Full clone (not --depth 1): Flutter derives its SDK version from

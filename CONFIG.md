@@ -110,6 +110,7 @@ Module names:
 - A module in no panel is off. A module may appear in several panels.
 - A module with nothing to show on this machine (no battery, no backlight, an empty tray) takes no space.
 - Miracle-only modules are dropped on other compositors.
+- A name that begins `qml:` is a module you wrote in QML: see [QML Modules](#qml-modules).
 
 ### Right-clicking a panel
 
@@ -118,6 +119,88 @@ Module names:
 - **Drag a module** along its section to reorder it. To move it to another section, remove it and add it there. Dragging a dock icon reorders the dock instead.
 
 All of these write the panel's `layout` immediately.
+
+## QML Modules
+
+A bar module can be a QML file: one you write, or one written for [Quickshell](https://quickshell.org). Put `Name.qml` in `~/.config/moonswing/qml/` and name it in a layout as `qml:Name`. A path works too.
+
+```toml
+[panels.top.layout]
+right = ["qml:Clock", "qml:~/.config/quickshell/bar/Battery.qml", "system"]
+```
+
+```qml
+// ~/.config/moonswing/qml/Clock.qml
+import QtQuick
+import Quickshell
+
+Text {
+  text: Qt.formatDateTime(clock.date, "ddd d MMM  hh:mm")
+
+  SystemClock { id: clock; precision: SystemClock.Minutes }
+}
+```
+
+The module is as long as its root item and may be as deep as the bar (`parent.height`; `parent.width` on a side bar). It reloads when you save the file. Settings › Panels & Layout and the bar's **Add module…** menu list the files in `~/.config/moonswing/qml/`.
+
+### Adding a module written for Quickshell
+
+Right-click a bar, choose **Add Quickshell module…**, paste where it is and press Enter:
+
+| You paste | What happens |
+|-----------|--------------|
+| `owner/name`, or a link to a GitHub repository or one of its folders | The repository is downloaded to `~/.config/moonswing/qml/owner-name/` and what a bar can show is listed. Click a module to add it where you right-clicked. |
+| A link to one `.qml` file on GitHub | The repository is downloaded and that file is added straight away. |
+| A link to a `.qml` file anywhere else | The file is saved to `~/.config/moonswing/qml/` and added. |
+| A link to a repository on another host | The same as GitHub, fetched with `git`, which must be installed. |
+| A folder or file on this machine | Nothing is copied; its modules are listed. |
+
+- A row marked **needs …** imports something that is not understood (see the table below); it may still draw most of itself.
+- Downloading again replaces the folder. What you have downloaded before is listed when the field is empty.
+- A module is a program: it can run commands as you. Add only what you trust.
+
+What a module can read about where it is:
+
+| Name | What it is |
+|------|------------|
+| `bar.anchor` | `"top"`, `"bottom"`, `"left"` or `"right"` |
+| `bar.vertical` | `true` on a side bar |
+| `bar.thickness` | The bar's depth in pixels |
+| `bar.output` | The monitor's connector name |
+| `Theme.foreground`, `.accent`, `.background`, `.muted`, `.divider`, `.border`, `.surfaceHover`, `.popupBackground`, `.popupForeground`, `.error`, `.warning` | The theme's colours (`import Moonswing`) |
+| `Theme.fontFamily`, `Theme.fontSize` | The theme's font, and the bar's text size |
+| `Shell.openApp(name)` | Starts a Moonswing app: `"mooncal"`, `"moonkan"`, … |
+| `Shell.openSettings()` | Opens Settings |
+| `Shell.notify(title, body)` | Posts a notification |
+
+The imports that are understood:
+
+| Import | Types |
+|--------|-------|
+| `QtQuick` | `Item`, `Rectangle`, `Text`, `Image`, `MouseArea`, `Row`, `Column`, `Grid`, `Flow`, `Repeater`, `Loader`, `ListView`, `Flickable`, `Timer`, `Connections`, `Binding`, `ListModel`, `Component`, `QtObject`, animations, `Behavior`, states |
+| `QtQuick.Layouts` | `RowLayout`, `ColumnLayout`, `GridLayout`, `StackLayout`, `Layout` |
+| `QtQuick.Controls` | `Label`, `Button`, `Slider`, `Switch`, `CheckBox`, `ProgressBar`, `ScrollView` — drawn in the theme's colours unless given a `background` and `contentItem` |
+| `Quickshell` | `Scope`, `Singleton`, `Variants`, `PanelWindow`, `LazyLoader`, `SystemClock`, `Quickshell` |
+| `Quickshell.Io` | `Process`, `StdioCollector`, `SplitParser`, `FileView` |
+| `Quickshell.Widgets` | `IconImage`, `WrapperItem`, `WrapperRectangle`, `WrapperMouseArea`, `ClippingRectangle` |
+| `Quickshell.Services.UPower` | `UPower.displayDevice`, `UPower.onBattery`, `PowerProfiles` |
+| `Quickshell.Services.Mpris` | `Mpris.players` |
+| `Quickshell.Services.Pipewire` | `Pipewire.defaultAudioSink`, `.defaultAudioSource`, `.nodes`; `audio.volume` and `audio.muted` can be set on the two defaults |
+| `Quickshell.Services.SystemTray` | `SystemTray.items`, with `activate()`, `secondaryActivate()`, `scroll()` and `display()` for the menu |
+| `Quickshell.Services.Notifications` | `NotificationServer`: `trackedNotifications`, `onNotification`, `dismiss()`, actions |
+| `Quickshell.I3`, `Quickshell.Hyprland` | `workspaces`, `monitors`, `focusedWorkspace`, `focusedMonitor`, `activate()`, `dispatch()` |
+| `Quickshell.Wayland` | `ToplevelManager.toplevels`, `.activeToplevel`, `activate()` |
+| `Quickshell.Bluetooth` | `Bluetooth.defaultAdapter`, `Bluetooth.devices` (the paired ones) |
+| `Quickshell.Networking` | `Networking.wifiEnabled`, `Networking.devices`, their `networks` |
+
+- Other `.qml` files beside a module are its components, `pragma Singleton` files are shared by every module, and `import "dir"`, `import "file.js" as Name` and `import qs.dir` work as they do in Quickshell.
+- `Text` with no `color` is drawn in the theme's foreground and font.
+- The services are Moonswing's own: the tray, the notifications, the volume and the battery a QML module shows are the ones the built-in modules show.
+- `Quickshell.I3` and `Quickshell.Hyprland` both list Miracle WM's workspaces; on another compositor the lists are empty. `Hyprland.dispatch()` understands `workspace`, `movetoworkspace`, `exec`, `killactive`, `togglefloating`, `fullscreen`, `movefocus` and `focusmonitor`.
+- `Quickshell.Services.Pam` and `Quickshell.Services.Greetd` load and do nothing: locking and logging in are not a module's.
+- A `PanelWindow` is drawn inside the bar the module is in, not as a window of its own. `PopupWindow` and `FloatingWindow` are not shown.
+- A type or import that is not understood is drawn as nothing and named in the shell's log. A file that cannot be read or parsed shows a warning on the bar; hover it for the reason, click it to reload.
+- JavaScript in a module has no classes, `async` functions or generators, and there is no text input.
 
 ## Module Settings
 

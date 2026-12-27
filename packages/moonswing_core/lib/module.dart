@@ -48,8 +48,27 @@ abstract class Module {
   /// Must be called before [AppConfig.load] so that config is applied.
   static void register(Module m) => _registry[m.configKey] = m;
 
-  /// Looks up a registered module by its [configKey].
-  static Module? lookup(String key) => _registry[key];
+  static final List<Module? Function(String key)> _resolvers = [];
+  static final Map<String, Module> _resolved = {};
+
+  /// Adds a way to answer for keys that are not registered by name — a
+  /// `qml:` entry, whose module is a file the user wrote. Asked in the order
+  /// added, after the registry; an answer is kept, so a key is one module
+  /// however many bars name it.
+  static void addResolver(Module? Function(String key) resolver) =>
+      _resolvers.add(resolver);
+
+  /// Looks up a module by the key a layout names it with: a registered one,
+  /// or one a resolver answers for.
+  static Module? lookup(String key) {
+    final registered = _registry[key] ?? _resolved[key];
+    if (registered != null) return registered;
+    for (final resolver in _resolvers) {
+      final module = resolver(key);
+      if (module != null) return _resolved[key] = module;
+    }
+    return null;
+  }
 
   /// All registered module keys, in registration order. Used by the settings
   /// UI to offer the set of modules a panel slot can contain.

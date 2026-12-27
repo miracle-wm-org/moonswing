@@ -74,6 +74,11 @@ dependencies:
   # lib/shell_host.dart, for the board and any client after it.
   moonswing_host:
     path: packages/moonswing_host
+  # The QML engine: reads QML documents and draws QtQuick and Quickshell
+  # types in a Flutter view. The shell hosts it (lib/qml/) for bar modules
+  # written in QML — a layout entry `qml:Name`.
+  moonqml:
+    path: packages/moonqml
   http: ^1.2.0
   # CalDAV's multistatus answers (lib/caldav, over packages/caldav); also
   # what test/wl_interfaces_test.dart diffs the Wayland tables against the

@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'package:moonswing_core/qml_modules.dart';
 import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing_core/hover_region.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
@@ -363,7 +364,10 @@ class _PanelsSectionState extends State<PanelsSection> {
                   emptyText: 'No modules in this slot.',
                   items: store.getList<String>(p(['layout', slot])),
                   onChanged: (list) => store.set(p(['layout', slot]), list),
-                  suggestions: _moduleKeys,
+                  // The built-in modules, then the QML files in the
+                  // config directory: a module the user wrote is offered
+                  // like any other.
+                  suggestions: [..._moduleKeys, ...listQmlModules()],
                   labelOf: moduleTitle,
                   iconOf: (key) => _moduleIcon(context, key),
                 ),
@@ -395,6 +399,8 @@ const Map<String, ShellGlyph> _kModuleIcons = {
 /// `keyboard_layout` reads as "Keyboard layout". The key itself stays on the
 /// row's second line, since it is what `config.toml` holds.
 String moduleTitle(String key) {
+  // A QML module is called by its file.
+  if (isQmlModuleKey(key)) return qmlModuleTitle(key);
   final title = SettingsCatalog.moduleTitles[key];
   if (title != null) return title;
   final words = key.replaceAll('_', ' ').trim();
@@ -405,6 +411,7 @@ String moduleTitle(String key) {
 /// The glyph a module is shown by wherever it is listed — the panel editor's
 /// rows, and the bar's own "Add module" menu.
 ShellGlyph moduleGlyph(String key) =>
+    (isQmlModuleKey(key) ? ShellGlyph.code : null) ??
     moduleSettingsPageByKey(key)?.icon ??
     _kModuleIcons[key] ??
     // A key no module answers to — a typo in the file, or a module from a

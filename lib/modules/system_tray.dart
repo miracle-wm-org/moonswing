@@ -68,42 +68,11 @@ class _SystemTrayState extends State<SystemTray> with PopupHost<SystemTray> {
     return hidden.contains(item.id) || hidden.contains(item.title);
   }
 
-  Future<void> _openItemMenu(BuildContext iconContext, TrayItem item) async {
-    // Toggle: a second click (on any icon) dismisses the open menu.
-    if (isPopupOpen) {
-      closePopup();
-      return;
-    }
-    final root = item.menuPath != null ? await fetchTrayMenu(item) : null;
-    if (!mounted) return;
-    if (root == null || root.children.every((c) => !c.visible)) {
-      // No usable menu — fall back to activating the item.
-      await activateTrayItem(item);
-      return;
-    }
-    // The icon may have been removed from the tray during the async fetch.
-    if (!iconContext.mounted) return;
-    openBarPopup(
-      iconContext,
+  Future<void> _openItemMenu(BuildContext iconContext, TrayItem item) =>
       // One State serves the whole strip, so the reopen guard has to be keyed
       // per icon: clicking a *different* icon while a menu is open must open
       // that icon's menu, not be read as re-clicking the one just dismissed.
-      ownerKey: (this, item.id),
-      preferredConstraints: const BoxConstraints(
-        minWidth: 160,
-        maxWidth: 320,
-        minHeight: 24,
-        maxHeight: 600,
-      ),
-      child: ThemeProvider(
-        child: _TrayMenu(
-          item: item,
-          root: root,
-          onClose: closePopup,
-        ),
-      ),
-    );
-  }
+      openTrayItemMenu(this, iconContext, item, ownerKey: (this, item.id));
 
   @override
   Widget build(BuildContext context) {
@@ -348,8 +317,8 @@ class _TrayIconState extends State<_TrayIcon> {
 
 /// Popup content: the item's dbusmenu rendered as a tappable list. Submenus
 /// expand inline when tapped.
-class _TrayMenu extends StatefulWidget {
-  const _TrayMenu({
+class TrayMenu extends StatefulWidget {
+  const TrayMenu({super.key, 
     required this.item,
     required this.root,
     required this.onClose,
@@ -360,10 +329,10 @@ class _TrayMenu extends StatefulWidget {
   final VoidCallback onClose;
 
   @override
-  State<_TrayMenu> createState() => _TrayMenuState();
+  State<TrayMenu> createState() => _TrayMenuState();
 }
 
-class _TrayMenuState extends State<_TrayMenu> {
+class _TrayMenuState extends State<TrayMenu> {
   final Set<int> _expanded = {};
 
   void _onLeafTap(MenuNode node) {
@@ -526,4 +495,41 @@ class _MenuRowState extends State<_MenuRow> {
       ),
     );
   }
+}
+
+/// Opens [item]'s menu from [host] — the tray's own strip, or any other
+/// module that shows tray items — anchored at [context]. A second call
+/// while the host's popup is open closes it; an item with no usable menu is
+/// activated instead.
+Future<void> openTrayItemMenu(
+  PopupHost host,
+  BuildContext context,
+  TrayItem item, {
+  Object? ownerKey,
+}) async {
+  if (host.isPopupOpen) {
+    host.closePopup();
+    return;
+  }
+  final root = item.menuPath != null ? await fetchTrayMenu(item) : null;
+  if (!host.mounted) return;
+  if (root == null || root.children.every((c) => !c.visible)) {
+    await activateTrayItem(item);
+    return;
+  }
+  // The icon may have been removed from the tray during the async fetch.
+  if (!context.mounted) return;
+  host.openBarPopup(
+    context,
+    ownerKey: ownerKey,
+    preferredConstraints: const BoxConstraints(
+      minWidth: 160,
+      maxWidth: 320,
+      minHeight: 24,
+      maxHeight: 600,
+    ),
+    child: ThemeProvider(
+      child: TrayMenu(item: item, root: root, onClose: host.closePopup),
+    ),
+  );
 }
