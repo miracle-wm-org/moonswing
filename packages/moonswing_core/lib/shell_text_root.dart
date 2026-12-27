@@ -11,6 +11,12 @@ import 'package:moonswing_core/shared_scopes.dart';
 /// default; whole settings pages used to drift off-theme one forgotten
 /// `fontFamily:` at a time.
 ///
+/// And the [DefaultTextEditingShortcuts] a `WidgetsApp` would have brought:
+/// without them a text field takes typed characters and nothing else — no
+/// Backspace, no arrows, no Ctrl+A, no copy or paste. Here rather than around
+/// each field, because a card that forgets them looks right until it is used.
+/// They act only on a focused text field, so a window with none is unaffected.
+///
 /// The theme's *size* is not seeded here: it is the `TextScaler` on the
 /// [MediaQuery] `ThemeProvider` publishes, the only mechanism that also moves a
 /// `fontSize:` a widget spelled out for itself.
@@ -33,7 +39,9 @@ class ShellTextRoot extends StatelessWidget {
     if (style != null) base = base.merge(style);
     return Directionality(
       textDirection: TextDirection.ltr,
-      child: DefaultTextStyle.merge(style: base, child: child),
+      child: DefaultTextEditingShortcuts(
+        child: DefaultTextStyle.merge(style: base, child: child),
+      ),
     );
   }
 }
