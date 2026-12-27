@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -138,6 +139,56 @@ void main() {
     expect(bench.closed, 1);
     bench.controller.dispose();
   });
+
+  testWidgets('the field deletes, copies and pastes from the keyboard',
+      (tester) async {
+    // As on the bar: no WidgetsApp, and nothing here standing in for one.
+    var clipboard = 'me/pasted';
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform, (call) async {
+      switch (call.method) {
+        case 'Clipboard.getData':
+          return {'text': clipboard};
+        case 'Clipboard.hasStrings':
+          return {'value': true};
+        case 'Clipboard.setData':
+          clipboard = (call.arguments as Map)['text'] as String;
+      }
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null));
+    Future<void> control(LogicalKeyboardKey key) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(key);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump();
+    }
+
+    final bench = _Bench(dir, {});
+    await bench.pump(tester);
+    String text() => tester
+        .widget<EditableText>(find.byType(EditableText))
+        .controller
+        .text;
+
+    await tester.enterText(find.byType(EditableText), 'me/shell');
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pump();
+    expect(text(), 'me/shel');
+
+    await control(LogicalKeyboardKey.keyA);
+    await control(LogicalKeyboardKey.keyV);
+    expect(text(), 'me/pasted');
+
+    await control(LogicalKeyboardKey.keyA);
+    await control(LogicalKeyboardKey.keyC);
+    expect(clipboard, 'me/pasted');
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await tester.pump();
+    expect(text(), isEmpty);
+    bench.controller.dispose();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets('a failure says why and leaves the field to try again',
       (tester) async {
