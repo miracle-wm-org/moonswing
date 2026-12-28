@@ -209,4 +209,64 @@ if ! host_has_libasound; then
   export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}$SNAP/usr/lib/x86_64-linux-gnu/alsa-fallback"
 fi
 
+# Leave the AppArmor label snapd starts a classic snap under.
+#
+# A classic snap is not confined, but it is *labelled*: snapd's classic
+# template allows everything and exists, in its own words, "to ensure that
+# processes have the proper command-specific security label instead of
+# 'unconfined'". So the shell, and everything it starts, ran as
+# `snap.moonswing.moonswing`. Strictly confined snaps are written for a desktop
+# that is `unconfined`, and dbus-daemon enforces the *receiver's* profile: the
+# `mpris` slot a browser's or a player's snap declares takes calls at
+# /org/mpris/MediaPlayer2 from that label alone, and sends PropertiesChanged to
+# nobody else. The Firefox snap therefore answered the shell's GetAll with
+# AccessDenied and the bar never showed a YouTube tab, while Rhythmbox — a
+# package, with no profile to ask — showed as it should; the MPRIS store was
+# once re-ordered for what was never a race. The same `label=unconfined` gates
+# what a strict snap may send to the notification daemon and the tray watcher,
+# which are this process too.
+#
+# So the shell runs unconfined, as every other desktop's shell does, and what it
+# launches inherits that rather than this snap's label. The classic profile
+# allows the move (`change_profile`); it is asked for here and happens at the
+# exec below. Everything about it is best-effort, because a wrapper that fails
+# is a shell that never starts: it is tried first in a subshell, on a /bin/sh
+# that checks it arrived unconfined *and* with LD_LIBRARY_PATH intact — a
+# profile change the kernel treats as privileged makes the loader drop that
+# variable, and a shell that cannot find its staged libraries is worse than one
+# that cannot see a browser. A host with no AppArmor, a label that is not a
+# snap's, or a probe that fails for any reason leaves things exactly as they
+# were. MOONSWING_KEEP_APPARMOR_LABEL=1 skips it.
+leave_snap_label() {
+  [ "${MOONSWING_KEEP_APPARMOR_LABEL:-}" = 1 ] && return 0
+  # The LSM-specific directory where the kernel has one; the legacy files
+  # belong to whichever LSM is first, which need not be AppArmor.
+  aa=/proc/self/attr/apparmor
+  [ -e "$aa/current" ] || aa=/proc/self/attr
+  label=
+  # Reading it fails (EINVAL) on a kernel with no AppArmor.
+  { read -r label <"$aa/current"; } 2>/dev/null || return 0
+  case "$label" in
+    snap.*) ;;
+    *) return 0 ;;
+  esac
+  # /proc/self is this shell only because printf and read are builtins.
+  if (
+    printf 'exec unconfined' 2>/dev/null >"$aa/exec" || exit 1
+    exec /bin/sh -c '
+      read -r label <"$1/current" || exit 1
+      [ "$label" = unconfined ] && [ "${LD_LIBRARY_PATH:-}" = "$2" ]
+    ' sh "$aa" "${LD_LIBRARY_PATH:-}"
+  ) 2>/dev/null; then
+    printf 'exec unconfined' 2>/dev/null >"$aa/exec" || true
+  else
+    note "could not leave the snap's AppArmor label ($label); media players,"
+    note "  notifications and tray icons of strictly confined snaps may not show."
+  fi
+}
+
+# Last, straight before the exec: the request is for this process's *next*
+# exec, and anything forked in between would inherit it.
+leave_snap_label
+
 exec "$SNAP/moonswing" "$@"
