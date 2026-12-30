@@ -789,7 +789,7 @@ Shows the mode Miracle WM is in: **Default**, **Resize**, **Dragging**,
 Needs Miracle WM; on other compositors the module is left out of the bar.
 
 No settings. If the window manager cannot be reached the word dims beside a
-warning, hovering says why, and a click retries.
+warning, and a click retries.
 
 ### Calculator
 

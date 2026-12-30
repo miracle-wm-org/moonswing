@@ -12,27 +12,14 @@ import 'package:flutter/widgets.dart';
 import 'package:moonswing/bar_button.dart';
 import 'package:moonswing/binding_mode/binding_mode_store.dart';
 import 'package:moonswing/miracle_manager.dart';
-import 'package:moonswing/popup.dart';
-import 'package:moonswing/popup_coordinator.dart';
 import 'package:moonswing/scopes.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing_core/module.dart';
-import 'package:moonswing_core/theme/popup_effect.dart';
-import 'package:moonswing_core/theme/theme_provider.dart';
 import 'package:moonswing_core/theme/tokens.dart';
 
 export 'package:moonswing/binding_mode/binding_mode_store.dart'
     show bindingModeLabel;
-
-/// What the hover label says: the mode, and why it cannot be read when it
-/// cannot.
-String bindingModeTooltip({String? mode, String? error}) => [
-  mode == null
-      ? 'Window manager mode'
-      : 'Window manager mode: ${bindingModeLabel(mode)}',
-  if (error != null) ...[error, 'Click to retry'],
-].join('\n');
 
 class BindingModeButton extends StatefulWidget {
   const BindingModeButton({super.key, this.store});
@@ -45,15 +32,10 @@ class BindingModeButton extends StatefulWidget {
   State<BindingModeButton> createState() => _BindingModeButtonState();
 }
 
-class _BindingModeButtonState extends State<BindingModeButton>
-    with PopupHost<BindingModeButton> {
+class _BindingModeButtonState extends State<BindingModeButton> {
   BindingModeStore get _store => widget.store ?? BindingModeStore.instance;
 
   MiracleManager? _manager;
-
-  /// Whether the pointer is over the button. A field, not state — see the
-  /// scratchpad's.
-  bool _hovered = false;
 
   @override
   void initState() {
@@ -84,7 +66,6 @@ class _BindingModeButtonState extends State<BindingModeButton>
 
   @override
   void dispose() {
-    closePopup();
     _manager?.removeListener(_onManagerChanged);
     _store.release();
     super.dispose();
@@ -117,31 +98,6 @@ class _BindingModeButtonState extends State<BindingModeButton>
     }
   }
 
-  void _openTooltip(BuildContext context) {
-    if (isPopupOpen) return;
-    final store = _store;
-    final manager = _manager;
-    openBarPopup(
-      context,
-      child: ThemeProvider(
-        // Listening, so a mode change or a failure while the label is up shows
-        // on the label rather than on the next hover.
-        child: ListenableBuilder(
-          listenable: Listenable.merge([store, ?manager]),
-          builder: (context, _) => TooltipLabel(
-            text: bindingModeTooltip(mode: store.mode, error: _error()),
-          ),
-        ),
-      ),
-      preferredConstraints: const BoxConstraints(maxWidth: 320, maxHeight: 96),
-      // A hover label displaces nothing, and never attaches to the bar — see
-      // the dock's tooltip.
-      policy: TransientPolicy.tooltip,
-      attach: false,
-      effect: PopupEffect.none,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -156,44 +112,32 @@ class _BindingModeButtonState extends State<BindingModeButton>
 
         final theme = ThemeScope.of(context);
         final broken = error != null;
-        return MouseRegion(
-          onEnter: (_) {
-            _hovered = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted && _hovered) _openTooltip(context);
-            });
-          },
-          onExit: (_) {
-            _hovered = false;
-            closePopup();
-          },
-          child: BarButton(
-            // A click retries only when there is something to retry; the
-            // mode itself is not a control.
-            onTapDown: broken ? (_) => _retry() : null,
-            child: BarRotated(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 4,
-                children: [
-                  Text(
-                    // The last mode read stays beside the warning.
-                    mode == null ? '—' : bindingModeLabel(mode),
-                    maxLines: 1,
-                    softWrap: false,
-                    style: TextStyle(
-                      fontSize: ShellFontSizes.body,
-                      color: broken ? theme.muted : theme.foreground,
-                    ),
+        return BarButton(
+          // A click retries only when there is something to retry; the
+          // mode itself is not a control.
+          onTapDown: broken ? (_) => _retry() : null,
+          child: BarRotated(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 4,
+              children: [
+                Text(
+                  // The last mode read stays beside the warning.
+                  mode == null ? '—' : bindingModeLabel(mode),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontSize: ShellFontSizes.body,
+                    color: broken ? theme.muted : theme.foreground,
                   ),
-                  if (broken)
-                    const ShellIcon(
-                      ShellGlyph.warning,
-                      size: ShellFontSizes.caption,
-                      color: kErrorColor,
-                    ),
-                ],
-              ),
+                ),
+                if (broken)
+                  const ShellIcon(
+                    ShellGlyph.warning,
+                    size: ShellFontSizes.caption,
+                    color: kErrorColor,
+                  ),
+              ],
             ),
           ),
         );
