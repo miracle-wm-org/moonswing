@@ -1125,8 +1125,16 @@ abstract final class SettingsCatalog {
   static final mediaPlayerMaxTextWidth = _module(
     'modules.media_player.max_text_width',
     'Max text width',
-    'How wide the track title may get in the bar before it scrolls.',
+    'How wide the track title may get in the bar before it scrolls or is cut '
+        'short.',
     const ['media', 'music', 'mpris', 'marquee', 'title'],
+  );
+  static final mediaPlayerScroll = _module(
+    'modules.media_player.scroll',
+    'Scroll long titles',
+    'Scroll a track title that does not fit. Off, it is cut short; hovering '
+        'shows all of it.',
+    const ['media', 'music', 'mpris', 'marquee', 'title', 'animation'],
   );
 
   static final systemTrayIconSize = _module(
@@ -3541,6 +3549,7 @@ abstract final class SettingsCatalog {
     clockTimerSound,
     clockTimerVolume,
     mediaPlayerMaxTextWidth,
+    mediaPlayerScroll,
     systemTrayIconSize,
     systemTrayCollapsedOverlap,
     systemTrayExpandedSpacing,

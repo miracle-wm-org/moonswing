@@ -463,13 +463,18 @@ final List<ModuleSettingsPage> moduleSettingsPages = [
   ),
   ModuleSettingsPage._(
     'media_player',
-    'Track title width',
+    'Track title width and scrolling',
     ShellGlyph.music,
     [
       _ModuleSetting.number(
         SettingsCatalog.mediaPlayerMaxTextWidth,
         defaultValue: const MediaPlayerConfig().maxTextWidth,
         isInt: false,
+      ),
+      _ModuleSetting.toggle(
+        SettingsCatalog.mediaPlayerScroll,
+        defaultValue: const MediaPlayerConfig().scroll,
+        quick: true,
       ),
     ],
   ),

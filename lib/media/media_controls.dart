@@ -119,7 +119,8 @@ class _MediaTransportButtonState extends State<MediaTransportButton> {
 }
 
 /// A single line of text that scrolls when it does not fit, and sits still when
-/// it does.
+/// it does. With [scroll] off it never moves: what does not fit is cut short with
+/// an ellipsis, and no ticker runs.
 ///
 /// The measurement is what decides, not a character count: the same 30 characters
 /// fit at 11px and overflow at 16px, and the bar module's old `length > 32` rule
@@ -138,6 +139,7 @@ class TrackMarquee extends StatefulWidget {
     this.gap = 40,
     this.pixelsPerMs = 0.033,
     this.alignment = Alignment.centerLeft,
+    this.scroll = true,
   });
 
   final String text;
@@ -156,6 +158,9 @@ class TrackMarquee extends StatefulWidget {
 
   final Alignment alignment;
 
+  /// Whether text that does not fit scrolls, rather than ending in an ellipsis.
+  final bool scroll;
+
   @override
   State<TrackMarquee> createState() => _TrackMarqueeState();
 }
@@ -169,7 +174,7 @@ class _TrackMarqueeState extends State<TrackMarquee>
   double _textHeight = 0;
   bool _measured = false;
 
-  bool get _scrolling => _textWidth > widget.maxWidth;
+  bool get _scrolling => widget.scroll && _textWidth > widget.maxWidth;
 
   /// The scaler the last measurement was made with, so a `font_size` edit
   /// re-measures and an unrelated dependency change does not.
@@ -195,6 +200,7 @@ class _TrackMarqueeState extends State<TrackMarquee>
         oldWidget.style != widget.style ||
         oldWidget.maxWidth != widget.maxWidth ||
         oldWidget.gap != widget.gap ||
+        oldWidget.scroll != widget.scroll ||
         oldWidget.pixelsPerMs != widget.pixelsPerMs) {
       _measure();
     }

@@ -112,6 +112,86 @@ void main() {
     });
   });
 
+  group('scroll = false', () {
+    const long = 'A really rather long track title that will not fit at all';
+
+    testWidgets('a title that does not fit is one still, cut-short Text',
+        (tester) async {
+      Widget marquee({required bool scroll}) => TrackMarquee(
+            text: long,
+            maxWidth: 40,
+            scroll: scroll,
+            style: const TextStyle(fontSize: 12),
+          );
+      await pumpSurface(tester, marquee(scroll: false), loose: true);
+      expect(
+        tester.widget<Text>(find.text(long)).overflow,
+        TextOverflow.ellipsis,
+      );
+      expect(tester.getSize(find.byType(TrackMarquee)).width, 40);
+      expect(tester.binding.transientCallbackCount, 0);
+
+      // Live, both ways: the module's config changes under a mounted widget.
+      await pumpSurface(tester, marquee(scroll: true), loose: true);
+      expect(find.text(long), findsNWidgets(2));
+      await pumpSurface(tester, marquee(scroll: false), loose: true);
+      expect(find.text(long), findsOneWidget);
+      expect(tester.binding.transientCallbackCount, 0);
+    });
+
+    testWidgets('reaches the bar module', (tester) async {
+      final store = MprisStore.forTesting();
+      addTearDown(store.dispose);
+      store.seed([_player(title: long)]);
+      await pumpSurface(
+        tester,
+        MediaPlayer(
+          config: MediaPlayerConfig.fromMap(const {'scroll': false}),
+          store: store,
+        ),
+        loose: true,
+      );
+      expect(find.text('Marconi Union — $long'), findsOneWidget);
+    });
+
+    test('is on by default, and a wrongly-typed value costs only itself', () {
+      expect(MediaPlayerConfig.fromMap(null).scroll, isTrue);
+      expect(MediaPlayerConfig.fromMap(const {}).scroll, isTrue);
+      final config = MediaPlayerConfig.fromMap(
+        const {'scroll': 'no', 'max_text_width': 90},
+      );
+      expect(config.scroll, isTrue);
+      expect(config.maxTextWidth, 90);
+    });
+  });
+
+  group('TrackTooltip', () {
+    Future<Size> sizeOf(WidgetTester tester, String text) async {
+      await pumpSurface(
+        tester,
+        ConstrainedBox(
+          constraints: kTrackTooltipConstraints,
+          child: TrackTooltip(text: text),
+        ),
+        size: const Size(800, 600),
+        loose: true,
+      );
+      expect(tester.takeException(), isNull);
+      return tester.getSize(find.byType(TrackTooltip));
+    }
+
+    testWidgets('fits a short title, and wraps a long one', (tester) async {
+      final short = await sizeOf(tester, 'Short');
+      expect(short.width, lessThan(120));
+      expect(short.height, lessThan(32));
+
+      final long = await sizeOf(tester, 'A long title ' * 8);
+      expect(long.width, kTrackTooltipConstraints.maxWidth);
+      expect(long.height, greaterThan(short.height));
+      expect(long.height, lessThan(kTrackTooltipConstraints.maxHeight));
+    });
+  });
+
   group('bar module', () {
     testWidgets('takes no room at all when nothing is playing',
         (tester) async {
