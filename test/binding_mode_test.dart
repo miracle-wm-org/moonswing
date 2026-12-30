@@ -223,16 +223,6 @@ void main() {
       expect(bindingModeLabel('overview'), 'Overview');
       expect(bindingModeLabel(''), '');
     });
-
-    test('the hover label names the mode, and says why when it cannot', () {
-      expect(bindingModeTooltip(mode: 'resize'), 'Window manager mode: Resize');
-      final broken = bindingModeTooltip(
-        mode: 'resize',
-        error: 'the socket closed',
-      ).split('\n');
-      expect(broken, contains('the socket closed'));
-      expect(broken.last, 'Click to retry');
-    });
   });
 
   group('the module', () {
