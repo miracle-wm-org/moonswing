@@ -337,16 +337,18 @@ A row with no name or an unparseable duration is skipped and left in the file un
 
 ### Media Player
 
-Playback buttons and the current track title for the active MPRIS player. Takes no room when nothing is playing or paused. In the default bottom panel.
+Playback buttons and the current track title for the active MPRIS player. Hover it for the full title. Takes no room when nothing is playing or paused. In the default bottom panel.
 
 ```toml
 [modules.media_player]
 max_text_width = 200.0
+scroll = true
 ```
 
 | Key              | Type  | Default | Description                                                    |
 | ---------------- | ----- | ------- | -------------------------------------------------------------- |
-| `max_text_width` | float | `200.0` | Title length in pixels before it scrolls (runs down a side bar) |
+| `max_text_width` | float | `200.0` | Title length in pixels before it scrolls or is cut short (runs down a side bar) |
+| `scroll`         | bool  | `true`  | Scroll a title that does not fit; `false` cuts it short with an ellipsis |
 
 ### Workspaces
 
