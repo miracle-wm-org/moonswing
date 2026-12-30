@@ -124,6 +124,14 @@ class MprisStore extends ChangeNotifier {
   @visibleForTesting
   factory MprisStore.forTesting() => MprisStore._().._offline = true;
 
+  /// A detached store on a bus of the test's own — an in-process `DBusServer`
+  /// with players the test puts on it — where [forTesting] has none at all.
+  @visibleForTesting
+  factory MprisStore.onBus(DBusClient Function() connect) =>
+      MprisStore._().._openBus = connect;
+
+  DBusClient Function() _openBus = DBusClient.session;
+
   /// The wall clock, injectable so a test can make progress interpolation
   /// deterministic.
   @visibleForTesting
@@ -134,6 +142,7 @@ class MprisStore extends ChangeNotifier {
   final Map<String, StreamSubscription<DBusPropertiesChangedSignal>> _propSubs =
       {};
   final Map<String, MprisPlayer> _players = {};
+  final Map<String, String> _refused = {};
 
   MprisPlayer? _active;
   bool _offline = false;
@@ -146,11 +155,27 @@ class MprisStore extends ChangeNotifier {
   /// paused, else none.
   MprisPlayer? get active => _active;
 
-  /// Every known player, playing or not. Nothing renders this yet; it is what a
-  /// future "switch player" control reads.
-  List<MprisPlayer> get players => List.unmodifiable(_players.values);
+  /// Every known player, playing or not — but not one that is [refused], of
+  /// which nothing is known but its name.
+  List<MprisPlayer> get players => List.unmodifiable([
+        for (final player in _players.values)
+          if (!_refused.containsKey(player.busName)) player,
+      ]);
 
   bool get hasPlayer => _active != null;
+
+  /// The players that own a name and would not be read, each with the reason
+  /// the bus gave — which is the only place the cause is ever said.
+  ///
+  /// The one that matters is `AccessDenied`: a player in a strictly confined
+  /// snap (Firefox, Spotify) answers only a caller AppArmor labels
+  /// `unconfined`, and dbus-daemon refuses everybody else on its behalf and
+  /// delivers them none of its signals either. A shell started under a snap's
+  /// own label — its own classic snap's, before `snap/local/moonswing-wrapper`
+  /// left it, or a compositor's it was started from — is such a caller, and to
+  /// it that player is indistinguishable from one that is not running. Each is
+  /// logged once; nothing draws them, so a refusal notifies nobody.
+  Map<String, String> get refused => Map.unmodifiable(_refused);
 
   /// [MprisPlayer.position], carried forward to now while playing.
   ///
@@ -253,7 +278,7 @@ class MprisStore extends ChangeNotifier {
   Future<void> _connect() async {
     if (_offline || _dbus != null) return;
     try {
-      final dbus = DBusClient.session();
+      final dbus = _openBus();
       _dbus = dbus;
       _nameOwnerSub = dbus.nameOwnerChanged.listen(_onNameOwnerChanged);
       final names = await dbus.listNames();
@@ -280,6 +305,7 @@ class MprisStore extends ChangeNotifier {
     }
     _propSubs.clear();
     _players.clear();
+    _refused.clear();
     _active = null;
     _positionTimer?.cancel();
     _positionTimer = null;
@@ -322,6 +348,7 @@ class MprisStore extends ChangeNotifier {
       if (_players[busName] != player) return;
       _applyProperties(player, props);
       loaded = true;
+      _refused.remove(busName);
       _changed();
     }
 
@@ -348,12 +375,31 @@ class MprisStore extends ChangeNotifier {
     } on TimeoutException {
       // Owns the name and does not answer. Kept, unselected, behind its
       // subscription, so the first change it reports reads it again.
-    } catch (_) {
+    } on DBusServiceUnknownException {
       // Gone before we could ask.
       if (_players[busName] != player) return;
       _propSubs.remove(busName)?.cancel();
       _players.remove(busName);
+    } catch (error) {
+      // Dropped (name gone, or the lease) while the read was in flight.
+      if (_players[busName] != player) return;
+      // Owns the name and would not be read. Kept as the silent one above is:
+      // a player that takes its name before it exports its object answers
+      // `UnknownObject` now and is read on the first change it reports. One
+      // the bus refuses outright never reports any, and that used to be the
+      // end of it — dropped here without a word, which is how a browser in a
+      // snap went unseen through a fix to the ordering above.
+      _refuse(busName, error);
     }
+  }
+
+  void _refuse(String busName, Object error) {
+    final reason = error is DBusErrorException && error.message.isNotEmpty
+        ? '${error.errorName}: ${error.message}'
+        : '$error';
+    if (_refused[busName] == reason) return;
+    _refused[busName] = reason;
+    debugPrint('moonswing: media player $busName cannot be read: $reason');
   }
 
   void _changed() {
@@ -365,6 +411,7 @@ class MprisStore extends ChangeNotifier {
   void _removePlayer(String busName) {
     _propSubs.remove(busName)?.cancel();
     _players.remove(busName);
+    _refused.remove(busName);
     _changed();
   }
 
