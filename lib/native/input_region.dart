@@ -15,6 +15,15 @@
 /// `wl_surface.set_input_region` with the next commit. A layer-shell window is
 /// never client-side-decorated, so nothing in GTK replaces it afterwards.
 /// Flutter's view draws into a subsurface, which takes no pointer of its own.
+///
+/// **A shape does not survive the view being added to its window**, so it is
+/// put back when it is. The view has no `GdkWindow` of its own and answers with
+/// its toplevel's, and `gtk_widget_realize` writes every widget's input shape
+/// — the view's being none — onto the `GdkWindow` it answers with. `layer_shell`
+/// adds the view a microtask after the window is made, already mapped, so a
+/// shape set as a bar was created was gone before its first paint: a shell
+/// *started* on a theme with an overhang swallowed every click under it, and
+/// only a theme switch, which sets the shape again, handed the strip back.
 library;
 
 import 'dart:ffi' as ffi;
@@ -39,11 +48,25 @@ final class _CairoRectangleInt extends ffi.Struct {
 typedef _RegionCreateC = ffi.Pointer<ffi.Void> Function(
     ffi.Pointer<_CairoRectangleInt>);
 typedef _RegionDestroyC = ffi.Void Function(ffi.Pointer<ffi.Void>);
-typedef _RegionDestroyDart = void Function(ffi.Pointer<ffi.Void>);
 typedef _CombineC = ffi.Void Function(
     ffi.Pointer<ffi.Void> widget, ffi.Pointer<ffi.Void> region);
 typedef _CombineDart = void Function(
     ffi.Pointer<ffi.Void> widget, ffi.Pointer<ffi.Void> region);
+
+typedef _GetDataC = ffi.Pointer<ffi.Void> Function(
+    ffi.Pointer<ffi.Void> object, ffi.Pointer<Utf8> key);
+typedef _SetDataFullC = ffi.Void Function(
+    ffi.Pointer<ffi.Void> object,
+    ffi.Pointer<Utf8> key,
+    ffi.Pointer<ffi.Void> data,
+    ffi.Pointer<ffi.Void> destroy);
+typedef _SetDataFullDart = void Function(
+    ffi.Pointer<ffi.Void> object,
+    ffi.Pointer<Utf8> key,
+    ffi.Pointer<ffi.Void> data,
+    ffi.Pointer<ffi.Void> destroy);
+typedef _AddedC = ffi.Void Function(ffi.Pointer<ffi.Void> container,
+    ffi.Pointer<ffi.Void> child, ffi.Pointer<ffi.Void> data);
 
 // Resolved lazily, from the running process: cairo and GTK are linked in by
 // the embedder. Under flutter_tester neither is, and the first touch throws —
@@ -51,11 +74,51 @@ typedef _CombineDart = void Function(
 final _regionCreate =
     processLibrary.lookupFunction<_RegionCreateC, _RegionCreateC>(
         'cairo_region_create_rectangle');
-final _regionDestroy =
-    processLibrary.lookupFunction<_RegionDestroyC, _RegionDestroyDart>(
-        'cairo_region_destroy');
+
+/// `cairo_region_destroy`, as the address GLib is handed to free one with.
+final ffi.Pointer<ffi.Void> _regionDestroy = processLibrary
+    .lookup<ffi.NativeFunction<_RegionDestroyC>>('cairo_region_destroy')
+    .cast();
+
 final _combine = processLibrary.lookupFunction<_CombineC, _CombineDart>(
     'gtk_widget_input_shape_combine_region');
+
+final _getData = processLibrary
+    .lookupFunction<_GetDataC, _GetDataC>('g_object_get_data');
+final _setDataFull =
+    processLibrary.lookupFunction<_SetDataFullC, _SetDataFullDart>(
+        'g_object_set_data_full');
+
+// Allocated once and never freed: every window is asked by the same names.
+final _regionKey = 'moonswing-input-region'.toNativeUtf8();
+final _watchedKey = 'moonswing-input-region-watched'.toNativeUtf8();
+final _addSignal = 'add'.toNativeUtf8();
+
+/// One callback for every window, for the life of the process. GTK calls it on
+/// the thread Dart runs on.
+final _onAdded = ffi.NativeCallable<_AddedC>.isolateLocal(_reapply);
+
+/// Puts a window's region back once a child has been added to it: `add` runs
+/// GTK's own handler, which realizes the child, before this one.
+void _reapply(ffi.Pointer<ffi.Void> window, ffi.Pointer<ffi.Void> child,
+    ffi.Pointer<ffi.Void> data) {
+  final region = _getData(window, _regionKey);
+  if (region.address != 0) _combine(window, region);
+}
+
+/// Keeps [region] on [gtkWindow] for [_reapply], freed when it is replaced or
+/// the window goes; null forgets the last one.
+void _remember(ffi.Pointer<ffi.Void> gtkWindow, ffi.Pointer<ffi.Void> region) {
+  if (region.address == 0) {
+    _setDataFull(gtkWindow, _regionKey, ffi.nullptr, ffi.nullptr);
+    return;
+  }
+  _setDataFull(gtkWindow, _regionKey, region, _regionDestroy);
+  if (_getData(gtkWindow, _watchedKey).address != 0) return;
+  gSignalConnectData(gtkWindow, _addSignal, _onAdded.nativeFunction.cast(),
+      ffi.nullptr, ffi.nullptr, 0);
+  _setDataFull(gtkWindow, _watchedKey, gtkWindow, ffi.nullptr);
+}
 
 /// Limits the GTK toplevel [gtkWindow]'s input to [rect], in surface-local
 /// logical pixels — or gives it the whole surface back when [rect] is null.
@@ -68,6 +131,7 @@ bool setInputRegion(ffi.Pointer<ffi.Void> gtkWindow, Rect? rect) {
   if (gtkWindow.address == 0) return false;
   try {
     if (rect == null) {
+      _remember(gtkWindow, ffi.nullptr);
       _combine(gtkWindow, ffi.nullptr);
       return true;
     }
@@ -80,11 +144,8 @@ bool setInputRegion(ffi.Pointer<ffi.Void> gtkWindow, Rect? rect) {
         ..height = rect.height.ceil();
       final region = _regionCreate(r);
       if (region.address == 0) return false;
-      try {
-        _combine(gtkWindow, region);
-      } finally {
-        _regionDestroy(region);
-      }
+      _combine(gtkWindow, region);
+      _remember(gtkWindow, region);
       return true;
     } finally {
       calloc.free(r);
