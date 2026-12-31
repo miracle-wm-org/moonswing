@@ -55,6 +55,20 @@ enum MoonswingApp {
   /// What a person calls it.
   final String title;
 
+  /// The app's desktop entry, without `.desktop` — what a dock pins it by.
+  ///
+  /// snapd names a snap's entries `<instance>_<app>`, a parallel install's
+  /// instance joined by a `+`; from source they are `org.moonswing.<Title>`.
+  /// Only our own snap counts: a shell started from another one, a
+  /// compositor's say, inherits that snap's `SNAP_NAME`.
+  String desktopId({Map<String, String>? environment}) {
+    final env = environment ?? Platform.environment;
+    if (env['SNAP_NAME'] != 'moonswing') return 'org.moonswing.$title';
+    final instance = env['SNAP_INSTANCE_NAME'] ?? '';
+    return '${instance.isEmpty ? 'moonswing' : instance.replaceFirst('_', '+')}'
+        '_$command';
+  }
+
   static MoonswingApp? fromCommand(String command) {
     for (final app in values) {
       if (app.command == command) return app;
