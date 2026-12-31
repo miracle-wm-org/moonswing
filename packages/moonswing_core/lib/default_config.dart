@@ -5,6 +5,7 @@ library;
 import 'dart:io';
 
 import 'package:moonswing_core/theme/theme_config.dart';
+import 'package:moonswing_host/app_launcher.dart';
 
 /// Resolves [name] against the directories the shell's shipped wallpapers can
 /// live in, returning the first that exists.
@@ -72,6 +73,9 @@ String? shippedDataFile(String name) {
 String buildDefaultConfig(String homeDir) {
   final lockWallpaper = shippedDataFile('lock-wallpaper.jpg') ??
       '$homeDir/.local/share/moonswing/lock-wallpaper.jpg';
+  final dockApps = [
+    for (final app in MoonswingApp.values) '"${app.desktopId()}"',
+  ].join(', ');
   return '''
 theme = "$kDefaultThemeName"
 
@@ -98,7 +102,7 @@ center = ["dock"]
 right = ["media_player", "notifications", "launcher"]
 
 [modules.dock]
-apps = ["firefox_firefox", "org.gnome.Ptyxis", "org.gnome.Nautilus"]
+apps = [$dockApps]
 
 # Where the weather is read for is optional: with no `location`/`latitude`/
 # `longitude` the shell detects it from this machine's IP address. Settings >

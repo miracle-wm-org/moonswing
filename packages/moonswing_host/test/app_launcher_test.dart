@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moonswing_host/app_launcher.dart';
 
@@ -33,6 +35,33 @@ void main() {
       expect(MoonswingApp.fromCommand(app.command), app);
     }
     expect(MoonswingApp.fromCommand('moonpie'), isNull);
+  });
+
+  test('the desktop entry is the one each install writes', () {
+    String id(Map<String, String> environment) =>
+        MoonswingApp.moonkan.desktopId(environment: environment);
+    expect(id(const {}), 'org.moonswing.Moonkan');
+    expect(id(const {'SNAP_NAME': 'moonswing'}), 'moonswing_moonkan');
+    expect(
+      id(const {
+        'SNAP_NAME': 'moonswing',
+        'SNAP_INSTANCE_NAME': 'moonswing_beta',
+      }),
+      'moonswing+beta_moonkan',
+    );
+    // Started from another snap, whose variables are inherited.
+    expect(id(const {'SNAP_NAME': 'miracle-wm'}), 'org.moonswing.Moonkan');
+    for (final app in MoonswingApp.values) {
+      final source = app.desktopId(environment: const {});
+      expect(
+        File('../../${app.command}/linux/$source.desktop.in').existsSync(),
+        isTrue,
+      );
+      expect(
+        File('../../snap/local/${app.command}.desktop').existsSync(),
+        isTrue,
+      );
+    }
   });
 
   test('in the snap, through snap run, and marked so', () {

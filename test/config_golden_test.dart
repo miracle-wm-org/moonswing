@@ -2,9 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:toml/toml.dart';
 
 import 'package:moonswing_core/config.dart';
+import 'package:moonswing_core/modules/dock_config.dart';
 import 'package:moonswing_core/screencast/cursor_policy.dart';
 import 'package:moonswing_core/google/google_config.dart';
 import 'package:moonswing_core/theme/builtin_themes.dart';
+import 'package:moonswing_host/app_launcher.dart';
 
 /// Pins today's parse behaviour so the config refactor (the shared TomlReader,
 /// and later the file splits) cannot silently change a default, a clamp, or a
@@ -103,6 +105,15 @@ void main() {
       expect(bottom.layout.center, ['dock']);
       expect(bottom.layout.right,
           ['media_player', 'notifications', 'launcher']);
+    });
+
+    test('the dock pins every Moonswing app', () {
+      final toml = TomlDocument.parse(buildDefaultConfig('/home/golden'));
+      final modules = toml.toMap()['modules'] as Map;
+      final dock = Map<String, dynamic>.from(modules['dock'] as Map);
+      expect(DockConfig.fromMap(dock).apps, [
+        for (final app in MoonswingApp.values) app.desktopId(),
+      ]);
     });
 
     test('background', () {

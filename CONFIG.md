@@ -402,7 +402,7 @@ show_app_directory = true
 | `show_app_directory` | bool         | `true`  | Show the app-directory button at the end         |
 
 - An ID is the desktop file's name without `.desktop`: `"org.gnome.Nautilus"` is `org.gnome.Nautilus.desktop`, looked up in the XDG application directories. Unknown IDs are skipped silently.
-- A new config pins `firefox_firefox`, `org.gnome.Ptyxis` and `org.gnome.Nautilus`.
+- A new config pins every Moonswing app: Moonkan, Moonlab, Moonmonitor, Moonsettings, Mooncal, Moonfile and Mooncalc. Their IDs are `moonswing_moonkan` and so on in the snap, `org.moonswing.Moonkan` and so on from source.
 - **Double-click** an icon to launch it; a single click only selects it. Drag to reorder. Right-click for *Unpin from dock*.
 - While launching, the icon dims and a ring spins until the app's first window appears (at most 20 s; 4 s if it was already open; 3 s on a compositor whose window list the shell can't read). Double-clicking again meanwhile starts nothing.
 - The app-directory button lists every installed app with search and categories; right-click an app there for *Pin to dock*.
