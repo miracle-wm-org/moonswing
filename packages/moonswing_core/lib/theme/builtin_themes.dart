@@ -672,28 +672,24 @@ notification_badge   = "#FFCB6B"
 notification_badge_foreground = "#141821"
 scrim                = "#66101318"
 
-# Islands of glass, not one sheet: the bar itself is fully transparent and
-# each of its sections — the workspaces, the clock, the status icons — is a
-# pane of its own, drawn tightly round what it holds (panel_sections). Between
-# them is nothing but the wallpaper, which is the one thing this theme wants
-# along the screen edge. No gradient, on the bar or the panes: a gradient puts
-# the accent against the screen edge, and glass is not a coloured fade.
-panel_background     = "#00121722"
+# One sheet of glass: a fifth of smoke along the whole bar, and nothing drawn
+# round the modules on it. At this alpha the wallpaper is most of what is seen
+# and the tint only says where the bar is. No gradient: it puts the accent
+# against the screen edge, and glass is not a coloured fade.
+panel_background     = "#33121722"
 panel_gradient       = "none"
 # Read only under a "corners" gradient; spelled because a shipped theme leans
-# on no default, and spelled as the panes so that switching the shape on in a
+# on no default, and spelled as the bar so that switching the shape on in a
 # copy starts from the glass this theme already has.
-panel_gradient_top_left     = "#60121722"
-panel_gradient_top_right    = "#60121722"
-panel_gradient_bottom_right = "#60121722"
-panel_gradient_bottom_left  = "#60121722"
+panel_gradient_top_left     = "#33121722"
+panel_gradient_top_right    = "#33121722"
+panel_gradient_bottom_right = "#33121722"
+panel_gradient_bottom_left  = "#33121722"
 
 # Floating: an 8px gap on every anchored edge, cut by a real gtk-layer-shell
 # margin, so nothing tiles into the gap (the compositor folds the margin into
 # the bar's reserved space) and clicks that land in it still reach the
-# desktop. The bar draws nothing, so it needs neither a corner nor a rim of its
-# own — the panes carry both, and a radius on an invisible bar would only clip
-# them at its ends.
+# desktop. The sheet is plain: no rounding and no rim.
 panel_margin         = 8
 panel_radius         = 0.0
 panel_corners        = "auto"
@@ -703,15 +699,10 @@ panel_square_flush_corners = false
 panel_border         = "#40FFFFFF"
 panel_border_width   = 0.0
 
-# The panes: smoked glass with a 1px rim — the rim is what gives an edge to a
-# sheet this translucent, without it a pane has no boundary at all over a busy
-# wallpaper. The tint is #60 rather than the #40 the bar once had: at a quarter
-# alpha white text over a bright wallpaper was hard to read, and a little more
-# smoke keeps the wallpaper showing through while giving the type a ground. A
-# 32px bar leaves each pane 28px deep; a 9px corner rounds it without turning
-# it into a capsule, and the 10px at either end keeps a hovered module's fill
-# clear of the curve.
-panel_sections       = true
+# No islands: the sheet is the only thing behind the modules. The rest is
+# unread while panel_sections is off, and spelled as a pane of the menus' shape
+# so that turning the islands on in a copy starts from this theme.
+panel_sections       = false
 panel_section_background = "#60121722"
 panel_section_gradient = "none"
 panel_section_radius = 9.0
@@ -719,19 +710,17 @@ panel_section_padding = 10.0
 panel_section_border = "#40FFFFFF"
 panel_section_border_width = 1.0
 
-# Popups are the panes' material: the same 9px corner and the same rim, so a
-# menu reads as a pane dropped out of the pane it came from. The rim is
-# panel_section_border rather than the softer `divider` — a card floating over a busy
-# wallpaper needs an edge, not a hairline.
+# Popups are rounded, rimmed panes: a card floating over a busy wallpaper needs
+# an edge, not a hairline, so the rim is stronger than the softer `divider`.
 popup_radius         = 9.0
 popup_border         = "#40FFFFFF"
 popup_border_width   = 1.0
 
-# The one theme whose popups float. Its bar already floats — panel_margin is 8 —
+# Its popups float. The bar already floats — panel_margin is 8 —
 # so a menu glued to that bar would be the only thing on screen touching
 # anything; matching the margin keeps the two gaps equal. Attaching would also
 # expose the seam a translucent card cannot avoid: popup_background is #B0 and
-# the panes are #60, so at a zero gap the two fills composite separately
+# the bar is #33, so at a zero gap the two fills composite separately
 # against the wallpaper and the join shows a step in tone — which a flare would
 # only make wider. popup_attach_radius is therefore unread here, and spelled
 # only because every theme spells every key.
@@ -756,7 +745,7 @@ popup_animation_duration = 120
 
 overlay_radius       = 12.0
 
-# The docked panels float off the top and bottom by the gap every other pane
+# The docked panels float off the top and bottom by the gap the bar
 # keeps.
 docked_panel_padding = 8
 

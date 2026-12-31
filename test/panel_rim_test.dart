@@ -487,8 +487,8 @@ void main() {
 
     testWidgets('across every shape a shipped theme gives the bar',
         (tester) async {
-      // Forest's beam is the rounded bar: glassy's and midnight's bars draw
-      // nothing and leave the rounding to their islands.
+      // Forest's beam is the rounded bar: glassy's is square, and
+      // midnight's draws nothing and leaves the rounding to its islands.
       final forest = shipped('forest');
       final dracula = shipped('dracula');
       final carbon = shipped('carbon');
