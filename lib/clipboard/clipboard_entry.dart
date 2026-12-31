@@ -409,7 +409,7 @@ const _months = [
 /// When an entry was copied, as a wall-clock time rather than an age.
 ///
 /// Deliberately not "3 min ago": an age has to be redrawn as it goes stale,
-/// which is a timer the panel would hold open all day. A time is true for as
+/// which is a timer the overlay would hold open all day. A time is true for as
 /// long as it is on screen.
 String formatCopiedAt(DateTime at, DateTime now) {
   String two(int n) => n.toString().padLeft(2, '0');
@@ -426,7 +426,7 @@ String formatCopiedAt(DateTime at, DateTime now) {
 }
 
 /// A text entry's preview: the text with its outer blank lines dropped and
-/// cut short, since the card shows at most a few lines of it.
+/// cut short, since the preview shows at most a few lines of it.
 String clipboardTextPreview(String text, {int maxChars = 400}) {
   final trimmed = text.trim();
   if (trimmed.length <= maxChars) return trimmed;

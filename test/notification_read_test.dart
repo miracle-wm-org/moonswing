@@ -118,12 +118,15 @@ void main() {
     });
   });
 
-  group('the panel header', () {
-    Widget panel(ValueNotifier<bool> closing) => ThemeScope(
-          theme: const ThemeConfig(),
-          child: NotificationPanel(
-            closingNotifier: closing,
-            onClosed: () {},
+  group('the overlay controls', () {
+    Widget panel(ValueNotifier<bool> closing) => Directionality(
+          textDirection: TextDirection.ltr,
+          child: ThemeScope(
+            theme: const ThemeConfig(),
+            child: NotificationOverlay(
+              closingNotifier: closing,
+              onClosed: () {},
+            ),
           ),
         );
 
@@ -151,8 +154,7 @@ void main() {
       expect(find.text('Clear all'), findsNothing);
     });
 
-    testWidgets('each card has a check that marks that one read',
-        (tester) async {
+    testWidgets('one is marked read from under the list', (tester) async {
       final closing = ValueNotifier(false);
       addTearDown(closing.dispose);
       seed(summary: 'First');
@@ -161,40 +163,14 @@ void main() {
       await tester.pumpWidget(panel(closing));
       await tester.pumpAndSettle();
 
-      final checks = _glyph(ShellGlyph.check);
-      expect(checks, findsNWidgets(2));
-
-      // Newest first, so the first check is the second notification's.
-      final card = find.ancestor(
-        of: find.text('Second'),
-        matching: find.byType(RepaintBoundary),
-      );
-      await tester.tap(find.descendant(of: card.first, matching: checks));
+      // Newest first, so the selected one is the second.
+      await tester.tap(find.text('Mark read'));
       await tester.pumpAndSettle();
 
       expect(store.items.firstWhere((item) => item.id == second).read, isTrue);
       expect(store.unreadCount, 1);
-      // The check goes with the unread state it took away; the card stays.
-      expect(checks, findsOneWidget);
-      expect(find.text('Second'), findsOneWidget);
-    });
-
-    testWidgets('the way out is the close button in the header',
-        (tester) async {
-      final closing = ValueNotifier(false);
-      addTearDown(closing.dispose);
-
-      await tester.pumpWidget(panel(closing));
-      await tester.pumpAndSettle();
-
-      // The clipboard history's X, in the same place: the two docked panels
-      // close the same way.
-      final close = _glyph(ShellGlyph.close);
-      expect(close, findsOneWidget);
-
-      await tester.tap(close);
-      await tester.pump();
-      expect(closing.value, isTrue);
+      // The button goes with the unread state it took away.
+      expect(find.text('Mark read'), findsNothing);
     });
 
     testWidgets('the sound row reports what is set, and what is wrong',

@@ -5,7 +5,7 @@ import 'package:moonswing/input_trigger/input_trigger_protocol.dart';
 import 'package:moonswing/input_trigger/input_trigger_service.dart';
 import 'package:moonswing_core/input_trigger/keysym.dart';
 import 'package:moonswing/launcher/launcher_controller.dart';
-import 'package:moonswing/notification_panel_controller.dart';
+import 'package:moonswing/notification_overlay_controller.dart';
 import 'package:moonswing/power/power_menu_controller.dart';
 import 'package:wayland/wayland.dart';
 
@@ -273,10 +273,10 @@ void main() {
 
       // Super+N and Ctrl+Shift+E sit next to each other in the table and both
       // are a bare `toggle`, so a copy-paste would open the wrong surface.
-      final before = NotificationPanelController.instance.signalCount;
+      final before = NotificationOverlayController.instance.signalCount;
       final emojiBefore = EmojiPickerController.instance.signalCount;
       panel.onActivate();
-      expect(NotificationPanelController.instance.signalCount, before + 1);
+      expect(NotificationOverlayController.instance.signalCount, before + 1);
       expect(EmojiPickerController.instance.signalCount, emojiBefore);
     });
 
@@ -288,7 +288,7 @@ void main() {
           InputTriggerModifiers.meta | InputTriggerModifiers.shift);
       // Not 0x65: Mir matches the resolved character, so Shift+e is `E`.
       expect(menu.keysym, 0x45);
-      // Three shortcuts sit on the E key — this one, the notification panel
+      // Three shortcuts sit on the E key — this one, the notification list
       // and the emoji picker — and only the modifiers tell them apart, so the
       // collision guard must not have collapsed any of them together.
       final panel = named(inputShortcutsFor(const ShortcutsConfig()),
@@ -301,17 +301,17 @@ void main() {
 
     test('the power menu shortcut opens the menu, not the panel', () {
       // Every one of the three is a bare `toggle` on a SignalController, so a
-      // copy-paste that wired this to the notification panel would look right
+      // copy-paste that wired this to the notification list would look right
       // and open the wrong surface.
       final before = PowerMenuController.instance.signalCount;
-      final panelBefore = NotificationPanelController.instance.signalCount;
+      final panelBefore = NotificationOverlayController.instance.signalCount;
 
       named(inputShortcutsFor(const ShortcutsConfig()),
               'moonswing.open-power-menu')
           .onActivate();
 
       expect(PowerMenuController.instance.signalCount, before + 1);
-      expect(NotificationPanelController.instance.signalCount, panelBefore);
+      expect(NotificationOverlayController.instance.signalCount, panelBefore);
     });
 
     test('the capture shortcuts are Print and Super+Print', () {

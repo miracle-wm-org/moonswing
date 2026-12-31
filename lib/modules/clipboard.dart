@@ -1,8 +1,8 @@
-// The bar's clipboard button: opens the clipboard history panel against the
+// The bar's clipboard button: opens the clipboard history overlay against the
 // configured edge of the output it was clicked on, or closes it again.
 //
 // Like `todo.dart` it creates no window of its own — it pokes
-// [ClipboardPanelController] and the root owns the panel, which is what keeps a
+// [ClipboardOverlayController] and the root owns the overlay, which is what keeps a
 // shell with four bars from docking four panels. What it does own is a lease on
 // the history: the watcher runs while some bar carries this button, which is
 // what "the clipboard module is enabled" means, and never otherwise.
@@ -11,7 +11,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:moonswing/bar_button.dart';
 import 'package:moonswing_core/clipboard/clipboard_config.dart';
-import 'package:moonswing/clipboard/clipboard_panel_controller.dart';
+import 'package:moonswing/clipboard/clipboard_overlay_controller.dart';
 import 'package:moonswing/clipboard/clipboard_store.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/icons/shell_icon.dart';
@@ -26,7 +26,7 @@ class ClipboardButton extends StatefulWidget {
 
   /// Defaults to the singletons the root listens to; a widget test passes its
   /// own.
-  final ClipboardPanelController? controller;
+  final ClipboardOverlayController? controller;
   final ClipboardHistoryStore? store;
 
   @override
@@ -37,8 +37,8 @@ class _ClipboardButtonState extends State<ClipboardButton> {
   late final ClipboardHistoryStore _store =
       widget.store ?? ClipboardHistoryStore.instance;
 
-  ClipboardPanelController get _controller =>
-      widget.controller ?? ClipboardPanelController.instance;
+  ClipboardOverlayController get _controller =>
+      widget.controller ?? ClipboardOverlayController.instance;
 
   @override
   void initState() {
@@ -58,7 +58,7 @@ class _ClipboardButtonState extends State<ClipboardButton> {
     return ValueListenableBuilder<bool>(
       valueListenable: _controller.isOpen,
       builder: (context, open, child) => BarButton(
-        // Pressed while the panel is up, on every bar: it is one panel.
+        // Pressed while the overlay is up, on every bar: it is one overlay.
         active: open,
         // Tap-*down*, for the reason `KeybindsButton` gives.
         onTapDown: (_) => _controller.toggle(
@@ -70,7 +70,7 @@ class _ClipboardButtonState extends State<ClipboardButton> {
         child: child!,
       ),
       // The icon dims while the history is not being recorded, the button's
-      // half of saying so; the panel says why.
+      // half of saying so; the overlay says why.
       child: StoreSelector<bool>(
         listenable: _store,
         selector: () => _store.error == null,
@@ -88,8 +88,7 @@ final Module clipboardModule = Module.simple<ClipboardConfig>(
   configKey: 'clipboard',
   fromMap: (map) {
     final config = ClipboardConfig.fromMap(map);
-    // The store, not the widget, owns the config: the root reads the side and
-    // width when it creates the panel, which no bar button is an ancestor of.
+    // The store, not the widget, owns the config: it is what records.
     ClipboardHistoryStore.instance.configure(config);
     return config;
   },

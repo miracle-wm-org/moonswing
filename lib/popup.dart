@@ -299,9 +299,6 @@ LayerShellEdge panelStretchEdge(String anchor) =>
 /// the pointer would swallow every click on the windows under the leaves. A
 /// [reach] of 0 gives the surface back its whole input region and its old size.
 ///
-/// A docked panel's window goes through here too, for its shadow: a column
-/// against the left or right edge is a vertical bar to this arithmetic.
-///
 /// **This only asks; GTK's next frame sends it.** Nothing here commits: the
 /// size request and resize are queued for GTK's layout, where gtk-layer-shell
 /// sends the `set_size`, and the paint that follows commits it together with

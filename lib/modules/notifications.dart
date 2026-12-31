@@ -1,7 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:moonswing/bar_button.dart';
 import 'package:moonswing_core/config.dart';
-import 'package:moonswing/docked_panel.dart';
+import 'package:moonswing/clipboard/clipboard_entry.dart' show formatCopiedAt;
+import 'package:moonswing/history_overlay.dart';
 import 'package:moonswing_core/hover_region.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/icons/shell_icon.dart';
@@ -11,7 +13,7 @@ import 'package:moonswing/popup_coordinator.dart';
 import 'package:moonswing_core/quick_settings.dart';
 import 'package:moonswing_core/module.dart';
 import 'package:moonswing/notification_badge.dart';
-import 'package:moonswing/notification_panel_controller.dart';
+import 'package:moonswing/notification_overlay_controller.dart';
 import 'package:moonswing/notification_service.dart';
 import 'package:moonswing/notification_sound.dart';
 import 'package:moonsettings/settings/controls.dart';
@@ -23,11 +25,11 @@ export 'package:moonswing_core/modules/notifications_config.dart';
 
 
 /// Bell icon widget that lives in the bar. Lights up and shakes when
-/// notifications arrive, and asks for the notification panel on click.
+/// notifications arrive, and asks for the notification list on click.
 ///
 /// It no longer *owns* that panel: the floating badge asks for the same one from
 /// a root-owned surface of its own, and two hosts cannot share a
-/// `LayerShellHost` window — so both go through [NotificationPanelController].
+/// `LayerShellHost` window — so both go through [NotificationOverlayController].
 ///
 /// It is also what holds the chime's lease. The sound is leased rather than
 /// started with the shell for the reason every other shared worker here is: one
@@ -123,10 +125,10 @@ class _NotificationsState extends State<Notifications>
   static String? _statusMessage(NotificationStore store) {
     if (store.daemonUnavailable) {
       return 'Notifications are not working — the shell could not claim the '
-          'notification service. Click to open the panel and retry.';
+          'notification service. Click to see why and retry.';
     }
     if (store.silenced) {
-      return 'Notifications are silenced. They still collect in the panel — '
+      return 'Notifications are silenced. They still collect in the list — '
           'right-click to let them interrupt again.';
     }
     return null;
@@ -135,7 +137,7 @@ class _NotificationsState extends State<Notifications>
   /// The hover label that explains the glyph the bell is currently wearing.
   ///
   /// The crossed-out bell and the exclamation dot each say *something* is up;
-  /// this is where it says what, without making the user open the panel to find
+  /// this is where it says what, without making the user open the overlay to find
   /// out — and, for the silenced bell, where the right-click that undoes it is
   /// named, since nothing about a glyph advertises a gesture.
   void _openStatusTooltip(BuildContext context, String message) {
@@ -152,7 +154,7 @@ class _NotificationsState extends State<Notifications>
       // A hover label must not take down whatever the pointer is travelling
       // towards, and must be dismissed by anything else opening.
       policy: TransientPolicy.tooltip,
-      // Its own reopen-guard slot. The panel is registered with the
+      // Its own reopen-guard slot. The overlay is registered with the
       // coordinator by the root rather than under this `State`, but the bell
       // still opens two different surfaces from one element, so the tooltip
       // keeps a slot of its own.
@@ -167,7 +169,7 @@ class _NotificationsState extends State<Notifications>
     final theme = ThemeScope.of(context);
     final store = NotificationStore.instance;
     // Unread, not the list's length: the bell is one of the three surfaces
-    // that *ask* for the user's attention, and the panel's check-all button
+    // that *ask* for the user's attention, and the overlay's check-all button
     // exists to stop all three asking without emptying the list.
     final count = store.unreadCount;
     final hasUnread = count > 0;
@@ -244,17 +246,17 @@ class _NotificationsState extends State<Notifications>
       ),
     );
 
-    // The pressed state follows the root's window, not a field here: the panel
+    // The pressed state follows the root's window, not a field here: the overlay
     // this opens may equally have been opened (or closed) from the floating
     // badge on another monitor.
     final bell = ValueListenableBuilder<bool>(
-      valueListenable: NotificationPanelController.instance.isOpen,
+      valueListenable: NotificationOverlayController.instance.isOpen,
       builder: (context, isOpen, child) => BarButton(
         active: isOpen,
         // Tap-down, like every other popup toggle in the shell: the ancestor
         // `PopupDismissArea` Listener fires before any descendant recognizer.
-        onTapDown: (_) => NotificationPanelController.instance.toggle(
-          // The connector, so the panel docks against the screen whose bar
+        onTapDown: (_) => NotificationOverlayController.instance.toggle(
+          // The connector, so the overlay opens on the screen whose bar
           // was clicked; null while outputs are still being enumerated, and
           // the compositor then picks the focused output — where the click
           // just happened.
@@ -331,149 +333,39 @@ class _BrokenDot extends StatelessWidget {
   }
 }
 
-/// The notification panel: a column docked against one edge of the output,
-/// listing what has arrived. Shaped like the clipboard history and drawn by the
-/// same frame (`lib/docked_panel.dart`) — it flies out of its edge, takes no
-/// keyboard, floats over the windows rather than moving them, and stays until
-/// its close button, the bell or the shortcut takes it down.
+/// How much of a notification's body is laid out under the list. It scrolls,
+/// but nothing bounds what an application may send.
+const int _previewChars = 4000;
+
+/// The notification list: everything that has arrived, newest first, in the
+/// launcher's shape. Choosing one does what it is about — the sender's default
+/// action, or opening the application it came from — and closes the overlay.
 ///
 /// Owned by `_MoonswingRootState` rather than the bell module — both things
 /// that ask for it (the bell and the floating badge) ask the root, which is what
 /// makes there be exactly one.
-///
-/// Public, unlike the rest of the panel's parts, because in its one real home it
-/// is a layer-shell window no widget test can pump.
-class NotificationPanel extends StatefulWidget {
-  const NotificationPanel({
+class NotificationOverlay extends StatelessWidget {
+  const NotificationOverlay({
     super.key,
-    this.side = kDefaultNotificationPanelSide,
-    this.animation = const DockedPanelAnimation(),
-    this.shadowReach = 0,
     required this.closingNotifier,
     required this.onClosed,
+    this.now,
   });
 
-  /// The edge the window is docked against, which the panel arrives from.
-  final DockSide side;
-
-  /// How it arrives and leaves, `[modules.notifications] animation*`.
-  final DockedPanelAnimation animation;
-
-  /// The window's strip for the panel's shadow — [DockedPanel.shadowReach].
-  final int shadowReach;
-
-  /// Flipped by whoever wants the panel gone — the bell, the header's close
-  /// button, the shortcut, or a notification opening what it is about.
-  /// Flipping it starts the exit; [onClosed] is what tears the window down
-  /// once that is over.
+  /// Flipped by whoever wants the overlay gone without choosing anything —
+  /// Escape, the scrim, the shortcut. [onClosed] tears the window down once
+  /// the exit has played.
   final ValueNotifier<bool> closingNotifier;
   final VoidCallback onClosed;
 
-  @override
-  State<NotificationPanel> createState() => _NotificationPanelState();
-}
+  /// The clock the arrival times are written against. For tests.
+  final DateTime Function()? now;
 
-class _NotificationPanelState extends State<NotificationPanel> {
-  @override
-  void initState() {
-    super.initState();
-    NotificationStore.instance.addListener(_onStoreChanged);
-  }
-
-  @override
-  void dispose() {
-    NotificationStore.instance.removeListener(_onStoreChanged);
-    super.dispose();
-  }
-
-  void _onStoreChanged() {
-    if (mounted) setState(() {});
-  }
-
-  void _close() => widget.closingNotifier.value = true;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = ThemeScope.of(context);
-    final store = NotificationStore.instance;
-    final items = store.items;
-
-    return DockedPanel(
-      side: widget.side,
-      animation: widget.animation,
-      shadowReach: widget.shadowReach,
-      closingNotifier: widget.closingNotifier,
-      onClosed: widget.onClosed,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildHeader(theme, items.length),
-          Container(height: 1, color: theme.divider),
-          // Above the list, not inside it: with the daemon down the list is
-          // empty, and an empty state reading "all caught up" is a lie the
-          // user would act on.
-          if (store.daemonUnavailable) ...[
-            NotificationDaemonBanner(theme: theme),
-            Container(height: 1, color: theme.divider),
-          ],
-          Expanded(
-            child: items.isEmpty
-                ? const DockedPanelEmpty(
-                    // A plain bell, not a crossed-out one: on this surface the
-                    // crossed bell is the silence switch's glyph, and an empty
-                    // inbox is not the same claim as a silenced one.
-                    icon: ShellGlyph.bell,
-                    title: 'You are all caught up',
-                    message: 'Notifications from your applications appear '
-                        'here. Click one to open what it is about.',
-                  )
-                : _buildList(items),
-          ),
-          // At the foot, out of the way of the list: they are settings
-          // checked now and then, not something read on every opening the way
-          // the notifications are.
-          Container(height: 1, color: theme.divider),
-          NotificationSilenceRow(theme: theme),
-          Container(height: 1, color: theme.divider),
-          NotificationSoundRow(theme: theme),
-        ],
-      ),
-    );
-  }
-
-  /// The header: what this panel is, how much is in it, and the one act on all
-  /// of it — marking everything read. Nothing on the panel empties the list in
-  /// one press; a card goes by its own ✕.
-  Widget _buildHeader(ThemeConfig theme, int count) {
-    final store = NotificationStore.instance;
-    final unread = store.unreadCount;
-    return DockedPanelHeader(
-      title: 'Notifications',
-      summary: _countLabel(count, unread),
-      onClose: _close,
-      actions: [
-        // Only when there is something to mark. A permanently-present button
-        // that does nothing on most presses is how a user learns not to trust
-        // it.
-        if (unread > 0)
-          SettingsIconButton(
-            icon: ShellGlyph.checkDouble,
-            box: ShellSizes.iconButton + 6,
-            size: ShellFontSizes.label,
-            color: theme.notificationBadge,
-            onTap: store.markAllRead,
-          ),
-      ],
-    );
-  }
-
-  /// The line under the title: how much is on the list, and how much of it is
-  /// still asking.
+  /// How much is on the list, and how much of it is still asking.
   ///
-  /// Both numbers, because they answer different questions and the check-all
-  /// button makes them come apart: "4 notifications" over a panel the user has
-  /// just silenced the count on would read as the button not having worked.
-  /// None at all over an empty list, which the empty state already says.
+  /// Both numbers, because they answer different questions and "Mark all read"
+  /// makes them come apart. None at all over an empty list, which the empty
+  /// state already says.
   static String? _countLabel(int count, int unread) {
     if (count == 0) return null;
     final total = count == 1 ? '1 notification' : '$count notifications';
@@ -482,32 +374,196 @@ class _NotificationPanelState extends State<NotificationPanel> {
     return '$total, $unread unread';
   }
 
-  /// The list. Cards are separated by a gap rather than by a hairline, the
-  /// clipboard history's spacing: a stack of separate messages, not a table.
-  Widget _buildList(List<NotificationItem> items) {
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-      itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
-      itemBuilder: (context, i) => _NotificationCard(
-        key: ValueKey(items[i].id),
-        item: items[i],
-        // Out of the way of whatever the notification just opened.
-        onActivated: _close,
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: NotificationStore.instance,
+    builder: (context, _) => _build(context),
+  );
+
+  Widget _build(BuildContext context) {
+    final theme = ThemeScope.of(context);
+    final store = NotificationStore.instance;
+    final items = store.items;
+    final unread = store.unreadCount;
+    final now = (this.now ?? DateTime.now)();
+    return HistoryOverlay<NotificationItem>(
+      closingNotifier: closingNotifier,
+      onClosed: onClosed,
+      hint: 'Search notifications…',
+      items: items,
+      idOf: (item) => item.id,
+      searchText: (item) => '${item.appName}\n${item.summary}\n${item.body}',
+      summary: _countLabel(items.length, unread),
+      viewControls: [
+        // Only while there is something to mark. Nothing here empties the list
+        // in one press.
+        if (unread > 0)
+          HistoryControl(
+            label: 'Mark all read',
+            icon: ShellGlyph.checkDouble,
+            onTap: store.markAllRead,
+          ),
+      ],
+      notice: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Above the list, not inside it: with the daemon down the list is
+          // empty, and "all caught up" alone is a lie the user would act on.
+          if (store.daemonUnavailable) ...[
+            NotificationDaemonBanner(theme: theme),
+            const SizedBox(height: 8),
+          ],
+          Row(
+            children: [
+              Expanded(child: NotificationSilenceRow(theme: theme)),
+              const SizedBox(width: 8),
+              Expanded(child: NotificationSoundRow(theme: theme)),
+            ],
+          ),
+        ],
+      ),
+      empty: const HistoryEmpty(
+        // A plain bell, not a crossed-out one: here the crossed bell is the
+        // silence switch's glyph, and an empty list is not a silenced one.
+        icon: ShellGlyph.bell,
+        title: 'You are all caught up',
+        message:
+            'Notifications from your applications appear here. Choose one to '
+            'open what it is about.',
+      ),
+      rowBuilder: (context, item) => _NotificationRow(item: item, now: now),
+      previewBuilder: (context, item) => _NotificationPreview(item: item),
+      itemControls: (item, finish) => [
+        HistoryControl(
+          label: 'Open',
+          icon: ShellGlyph.externalLink,
+          shortcut: 'Enter',
+          onTap: () => finish(() => store.activate(item.id)),
+        ),
+        HistoryControl(
+          label: 'Dismiss',
+          icon: ShellGlyph.close,
+          shortcut: 'Del',
+          onTap: () => store.dismiss(item.id),
+        ),
+        if (!item.read)
+          HistoryControl(
+            label: 'Mark read',
+            icon: ShellGlyph.check,
+            shortcut: 'Ctrl+R',
+            onTap: () => store.markRead(item.id),
+          ),
+        // The sender's own last: there may be any number of them, and the
+        // shell's stay where they are from one notification to the next.
+        for (var i = 0; i + 1 < item.actions.length; i += 2)
+          if (item.actions[i] != 'default')
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 200),
+              child: HistoryControl(
+                label: item.actions[i + 1],
+                onTap: () => finish(
+                  () => store.invokeAction(item.id, item.actions[i]),
+                ),
+              ),
+            ),
+      ],
+      onSelect: (item) => store.activate(item.id),
+      onDelete: (item) => store.dismiss(item.id),
+      shortcuts: {LogicalKeyboardKey.keyR: (item) => store.markRead(item.id)},
+    );
+  }
+}
+
+class _NotificationRow extends StatelessWidget {
+  const _NotificationRow({required this.item, required this.now});
+
+  final NotificationItem item;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ThemeScope.of(context);
+    return Row(
+      children: [
+        // The same dot the rest of the shell means by unread. Its room is kept
+        // once it has gone, so marking one read moves no words.
+        Container(
+          width: 7,
+          height: 7,
+          decoration: item.read
+              ? null
+              : BoxDecoration(
+                  color: theme.notificationBadge,
+                  shape: BoxShape.circle,
+                ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: HistoryRowText(
+            title: historyOneLine(item.summary),
+            detail: historyOneLine(item.body),
+            trailing: [
+              if (item.appName.isNotEmpty) item.appName,
+              formatCopiedAt(item.arrivedAt, now),
+            ].join(' · '),
+            emphasised: !item.read,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The selected notification in full: a row has room for one line of it.
+class _NotificationPreview extends StatelessWidget {
+  const _NotificationPreview({required this.item});
+
+  final NotificationItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ThemeScope.of(context);
+    final body = item.body.length > _previewChars
+        ? '${item.body.substring(0, _previewChars)}…'
+        : item.body;
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            item.summary,
+            style: TextStyle(
+              fontSize: ShellFontSizes.label,
+              height: 1.3,
+              fontWeight: FontWeight.w600,
+              color: theme.popupForeground,
+            ),
+          ),
+          if (body.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              body,
+              style: TextStyle(
+                fontSize: ShellFontSizes.body,
+                height: 1.3,
+                color: theme.popupForeground.withValues(alpha: 0.85),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
 }
 
-/// The panel's "do not disturb" switch — the discoverable half of the pair the
+/// The overlay's "do not disturb" switch — the discoverable half of the pair the
 /// bell's right-click is the quick half of.
 ///
-/// It sits at the foot of the panel, above the sound it silences, rather than
-/// over the list: a setting checked now and then, not read on every opening.
+/// It sits beside the sound it silences, between the search and the list.
 ///
-/// Rebuilt by `_NotificationPanelState`'s store listener, like
+/// Rebuilt by [NotificationOverlay]'s store listener, like
 /// [NotificationDaemonBanner] and for the same reason — the flag it renders and
-/// the flag it writes are the same store the panel already listens to.
+/// the flag it writes are the same store the overlay already listens to.
 ///
 /// Public because in its one real home it is inside a layer-shell window no
 /// widget test can pump.
@@ -566,7 +622,7 @@ class NotificationSilenceRow extends StatelessWidget {
 /// What the shell plays when a notification arrives, and the one control that
 /// proves it.
 ///
-/// The panel is where a user looks when they want to know why they were not
+/// The overlay is where a user looks when they want to know why they were not
 /// told about something, so this is where the chime reports itself. It renders
 /// three states and they are not variations on one another:
 ///
@@ -579,10 +635,10 @@ class NotificationSilenceRow extends StatelessWidget {
 /// - **Nothing is listening.** No `notifications` module in any panel means
 ///   nothing holds the chime's lease, so a configured sound will never play.
 ///   That is a real answer to "why did it not chime", and the only surface that
-///   can give it is this one — the panel is reachable from the floating card,
+///   can give it is this one — the overlay is reachable from the floating card,
 ///   which is exactly the shell a user with no bell module has.
 ///
-/// Public, like the rest of the panel's parts, because in its one real home it
+/// Public, like the rest of the overlay's parts, because in its one real home it
 /// is inside a layer-shell window no widget test can pump.
 class NotificationSoundRow extends StatelessWidget {
   const NotificationSoundRow({super.key, required this.theme});
@@ -592,7 +648,7 @@ class NotificationSoundRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Its own subscription, unlike the silence row: the flag that row renders
-    // lives on the store the panel already listens to, and this one does not.
+    // lives on the store the overlay already listens to, and this one does not.
     return RepaintBoundary(
       child: ListenableBuilder(
         listenable: NotificationSoundStore.instance,
@@ -687,17 +743,17 @@ class NotificationSoundRow extends StatelessWidget {
   }
 }
 
-/// Why the panel is empty, and the one control that can change it.
+/// Why the overlay is empty, and the one control that can change it.
 ///
 /// Shown whenever the shell does not own `org.freedesktop.Notifications` —
 /// another daemon claimed it first, or the request errored. Both are recoverable
 /// without restarting the shell, which is what Retry is for; the shell cannot
 /// detect either happening, so the user has to say when.
 ///
-/// Rebuilt by `_NotificationPanelState`'s store listener, so both the reason text
+/// Rebuilt by [NotificationOverlay]'s store listener, so both the reason text
 /// and the button's in-flight state follow the store with no listener of its own.
 ///
-/// Public, like [NotificationPanel] itself, because in its one real home it is
+/// Public, like [NotificationOverlay] itself, because in its one real home it is
 /// inside a layer-shell window no widget test can pump.
 class NotificationDaemonBanner extends StatelessWidget {
   const NotificationDaemonBanner({super.key, required this.theme});
@@ -799,224 +855,11 @@ class _RetryButton extends StatelessWidget {
   }
 }
 
-/// One notification, as a card — the clipboard history's card: the control
-/// surface, a hover tint, a hairline border, and its own repaint boundary.
-///
-/// An unread card is ringed in the badge colour rather than tinted, where the
-/// clipboard rings the entry on the clipboard now in the accent: the body text
-/// is the thing the user came to read, and a wash under prose is the one place
-/// this palette's loudest colour must not go.
-///
-/// Clicking the card itself is clicking the notification: it takes the
-/// sender's default action, or opens the application it came from — see
-/// [NotificationStore.activate]. The X and the action buttons are nested
-/// detectors inside it, and the innermost recognizer wins a tap, so pressing
-/// either does only what it says.
-class _NotificationCard extends StatelessWidget {
-  const _NotificationCard({
-    super.key,
-    required this.item,
-    required this.onActivated,
-  });
-
-  final NotificationItem item;
-
-  /// Called when a click on the card opened something, so the panel can get
-  /// out of its way.
-  final VoidCallback onActivated;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = ThemeScope.of(context);
-    // Built outside the hover builder, so a pointer crossing the card moves a
-    // decoration rather than re-shaping the summary and body.
-    final content = _cardContent(theme);
-    // Its own boundary: a hover tints one card, and without this the whole
-    // panel would be re-recorded for it.
-    return RepaintBoundary(
-      child: HoverRegion(
-        onTap: () {
-          if (NotificationStore.instance.activate(item.id)) onActivated();
-        },
-        builder: (context, hovered) => Container(
-          padding: const EdgeInsets.fromLTRB(12, 6, 4, 10),
-          decoration: dockedPanelCardDecoration(
-            context,
-            hovered: hovered,
-            ring: item.read
-                ? null
-                : theme.notificationBadge.withValues(alpha: 0.75),
-          ),
-          child: content,
-        ),
-      ),
-    );
-  }
-
-  Widget _cardContent(ThemeConfig theme) {
-    final muted = theme.popupForeground.withValues(alpha: 0.6);
-    final actions = <Widget>[
-      for (var i = 0; i + 1 < item.actions.length; i += 2)
-        if (item.actions[i] != 'default')
-          _ActionChip(
-            label: item.actions[i + 1],
-            onTap: () => NotificationStore.instance.invokeAction(
-              item.id,
-              item.actions[i],
-            ),
-          ),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // The meta row, the clipboard card's: who sent it, and the buttons
-        // that act on the card rather than through it.
-        SizedBox(
-          height: ShellSizes.iconButton,
-          child: Row(
-            children: [
-              if (!item.read) ...[
-                // The same dot the rest of the shell means by unread, and the
-                // same colour the bell and the floating card wear. It is what
-                // survives the card being read over a photograph, where a
-                // border alone can vanish.
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: theme.notificationBadge,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 7),
-              ],
-              Expanded(
-                child: Text(
-                  item.appName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: ShellFontSizes.caption,
-                    color: muted,
-                  ),
-                ),
-              ),
-              // Marks this one read, the card's half of the header's ✓✓. Only
-              // while there is something to mark, in the badge's colour like the
-              // dot it takes away.
-              if (!item.read)
-                SettingsIconButton(
-                  icon: ShellGlyph.check,
-                  size: ShellFontSizes.caption,
-                  color: theme.notificationBadge,
-                  onTap: () => NotificationStore.instance.markRead(item.id),
-                ),
-              SettingsIconButton(
-                icon: ShellGlyph.close,
-                size: ShellFontSizes.caption,
-                color: muted,
-                onTap: () => NotificationStore.instance.dismiss(item.id),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 4),
-        Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                item.summary,
-                style: TextStyle(
-                  fontSize: ShellFontSizes.label,
-                  height: 1.3,
-                  fontWeight: FontWeight.w600,
-                  color: theme.popupForeground,
-                ),
-              ),
-              if (item.body.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  item.body,
-                  maxLines: 6,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: ShellFontSizes.body,
-                    height: 1.3,
-                    color: theme.popupForeground.withValues(alpha: 0.85),
-                  ),
-                ),
-              ],
-              if (actions.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Wrap(spacing: 6, runSpacing: 6, children: actions),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// One of a notification's own actions, as a real button.
-///
-/// The accent's own tint at two strengths, like every other accent-lettered
-/// chip in the shell. The resting fill used to be
-/// `surface_hover`, which in the shipped palette is exactly the accent this
-/// label is drawn in — the action read as a blank slab until the pointer
-/// reached it.
-class _ActionChip extends StatelessWidget {
-  const _ActionChip({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = ThemeScope.of(context);
-    return HoverRegion(
-      onTap: onTap,
-      builder: (context, hovered) => Container(
-        height: ShellSizes.iconButton + 4,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: theme.accent.withValues(alpha: hovered ? 0.22 : 0.1),
-          border: Border.all(
-            color: theme.accent.withValues(alpha: hovered ? 0.9 : 0.4),
-          ),
-          borderRadius: BorderRadius.circular(ShellRadii.control),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: ShellFontSizes.body,
-            color: theme.accentText,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 final Module notificationsModule = Module.simple<NotificationsConfig>(
   configKey: 'notifications',
-  fromMap: (map) {
-    final config = NotificationsConfig.fromMap(map);
-    // The controller, not the bell, owns where the panel docks: the root reads
-    // it when it creates the panel, and the floating badge opens that panel on
-    // a shell with no bell in any bar.
-    NotificationPanelController.instance.configure(
-      side: config.side,
-      width: config.width,
-      animation: config.animation,
-    );
-    return config;
-  },
+  fromMap: NotificationsConfig.fromMap,
   builder: (_, config) => Notifications(config: config),
-  // First in the bell's right-click menu: the one switch the panel also
+  // First in the bell's right-click menu: the one switch the overlay also
   // carries, so silencing is a right-click and a click away from any bar.
   quickSettings: () => [
     QuickAction(

@@ -42,7 +42,7 @@ enum ShellShortcut {
     defaultSpec: kDefaultOpenEmoji,
   ),
   openNotifications(
-    label: 'Open the notification panel',
+    label: 'Open the notification list',
     configKey: 'open_notifications',
     defaultSpec: kDefaultOpenNotifications,
   ),

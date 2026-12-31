@@ -234,7 +234,7 @@ void main() {
       await pump(tester);
       // Every compositor row in the fixture carries Super, the header names it
       // as the Action Key, and seven of the shell's own defaults are on it too
-      // — the launcher, settings, the notification panel, the power menu,
+      // — the launcher, settings, the notification list, the power menu,
       // the recorder and both halves of the scratchpad.
       expect(find.text('Super'), findsNWidgets(11));
       expect(find.text('Q'), findsOneWidget);
@@ -435,7 +435,7 @@ void main() {
       expect(find.text('Open the application launcher'), findsOneWidget);
       expect(find.text('Open settings'), findsOneWidget);
       expect(find.text('Open the emoji picker'), findsOneWidget);
-      expect(find.text('Open the notification panel'), findsOneWidget);
+      expect(find.text('Open the notification list'), findsOneWidget);
       expect(find.text('Screenshot an area'), findsOneWidget);
       expect(find.text('Record the current screen'), findsOneWidget);
       expect(find.text('The power button'), findsOneWidget);

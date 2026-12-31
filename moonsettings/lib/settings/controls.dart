@@ -3065,7 +3065,7 @@ final List<TextInputFormatter> hexColorInputFormatters = [
 ///
 /// [color]/[hoverColor] default to the settings pages' dim/accent pair; the
 /// clones this replaced (the audio mute toggles, the file picker's hidden-files
-/// eye, the notification panel's dismiss x) each carried their own.
+/// eye, the notification list's dismiss x) each carried their own.
 class SettingsIconButton extends StatelessWidget {
   const SettingsIconButton({
     super.key,

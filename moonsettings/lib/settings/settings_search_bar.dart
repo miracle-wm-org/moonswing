@@ -338,8 +338,7 @@ const double kSettingsSearchResultHeight = 58;
 /// The floating list of matches.
 ///
 /// Public because it is the half worth pinning in a widget test: its one real
-/// home is inside a layer-shell window no test can pump, which is the reason
-/// `NotificationPanel` is public too.
+/// home is inside a layer-shell window no test can pump.
 class SettingsSearchResults extends StatelessWidget {
   const SettingsSearchResults({
     super.key,
