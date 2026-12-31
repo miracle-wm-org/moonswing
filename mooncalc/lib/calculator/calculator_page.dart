@@ -64,11 +64,12 @@ class CalculatorPage extends StatefulWidget {
 }
 
 class _CalculatorPageState extends State<CalculatorPage> {
-  final TextEditingController _field = TextEditingController();
+  TextEditingController get _field => widget.session.field;
   final FocusNode _focus = FocusNode(debugLabel: 'mooncalc-field');
   final ScrollController _tapeScroll = ScrollController();
 
-  CalcAnswer? _preview;
+  /// The session's field may already hold something, typed into an earlier page.
+  late CalcAnswer? _preview = widget.session.preview(_field.text);
 
   @override
   void initState() {
@@ -87,7 +88,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
   @override
   void dispose() {
-    _field.dispose();
     _focus.dispose();
     _tapeScroll.dispose();
     super.dispose();

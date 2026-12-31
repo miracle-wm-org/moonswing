@@ -104,6 +104,28 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
+  testWidgets('a calculation half typed outlives the popup', (tester) async {
+    await _pump(tester, session);
+    await tester.pump();
+    for (final key in ['1', '2', '×', '3']) {
+      await tapKey(tester, key);
+    }
+    session.field.selection = const TextSelection.collapsed(offset: 2);
+    await tester.pump();
+
+    await tester.pumpWidget(const SizedBox());
+    await _pump(tester, session);
+    // On the first frame, the answer with it.
+    expect(_field(tester), '12×3');
+    expect(find.text('= 36'), findsOneWidget);
+    await tester.pump();
+    // The next key lands where the caret was left.
+    await tapKey(tester, '0');
+    expect(_field(tester), '120×3');
+    expect(find.text('= 360'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
   testWidgets('Escape clears what is typed, then closes', (tester) async {
     var closed = 0;
     await _pump(tester, session, onClose: () => closed++);

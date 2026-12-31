@@ -24,7 +24,7 @@ abstract final class ShellDurations {
   /// The *default* rather than the timing, as [popupIn] is for popups: a theme
   /// moves it, and `ThemeConfig.overlayInDuration` is what actually plays.
   /// Still the flat timing for the handful of fades that are not an overlay
-  /// entrance — the notification panel's own exit reads it directly.
+  /// entrance — the notification list's own exit reads it directly.
   static const Duration overlayFade = Duration(milliseconds: 130);
 
   /// Larger reveals: tray spread, flyouts, page slides.

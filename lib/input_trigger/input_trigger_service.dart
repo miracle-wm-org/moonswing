@@ -11,7 +11,7 @@ import 'package:moonswing_core/input_trigger/keysym.dart';
 import 'package:moonswing/launcher/launcher_controller.dart';
 import 'package:moonswing/lock/lock_controller.dart';
 import 'package:moonsettings/settings/settings_route.dart';
-import 'package:moonswing/notification_panel_controller.dart';
+import 'package:moonswing/notification_overlay_controller.dart';
 import 'package:moonswing/power/power_controller.dart';
 import 'package:moonswing/power/power_menu_controller.dart';
 import 'package:moonswing/power/power_service.dart';
@@ -71,7 +71,7 @@ VoidCallback shellActionCallback(ShellAction action) => switch (action) {
       ShellAction.openLauncher => LauncherController.instance.toggle,
       ShellAction.openEmoji => EmojiPickerController.instance.toggle,
       ShellAction.openNotifications =>
-        NotificationPanelController.instance.toggle,
+        NotificationOverlayController.instance.toggle,
       ShellAction.openPowerMenu => PowerMenuController.instance.toggle,
       ShellAction.screenshotArea => () => unawaited(
             runCaptureFlow(CaptureKind.screenshot, SelectionMode.area),

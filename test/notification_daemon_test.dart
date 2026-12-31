@@ -23,7 +23,7 @@ Widget _bell() {
 }
 
 /// The banner as the panel hosts it. The [ListenableBuilder] stands in for
-/// `_NotificationPanelState`'s store listener, which rebuilds the whole surface
+/// `_NotificationOverlayState`'s store listener, which rebuilds the whole surface
 /// on every notify — the banner itself holds no listener because in its one
 /// real home it never needs one.
 Widget _banner() {

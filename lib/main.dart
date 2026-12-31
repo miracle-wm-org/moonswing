@@ -16,8 +16,9 @@ import 'package:moonswing_core/app_scope.dart';
 import 'package:mooncal/calendar/calendar_services.dart';
 import 'package:moonswing/qml/qml_host.dart';
 import 'package:moonswing/qml/qml_module.dart';
-import 'package:moonswing/clipboard/clipboard_panel.dart';
-import 'package:moonswing/clipboard/clipboard_panel_controller.dart';
+import 'package:moonswing/clipboard/clipboard_entry.dart';
+import 'package:moonswing/clipboard/clipboard_overlay.dart';
+import 'package:moonswing/clipboard/clipboard_overlay_controller.dart';
 import 'package:moonswing/clipboard/clipboard_store.dart';
 import 'package:moonswing/capture/capture_store.dart';
 import 'package:moonswing/capture/selection_controller.dart';
@@ -26,7 +27,6 @@ import 'package:moonswing/capture/window_targets.dart';
 import 'package:moonswing/desktop/desktop_surface.dart';
 import 'package:moonswing/desktop_cursor.dart';
 import 'package:moonswing/display_provider.dart';
-import 'package:moonswing/docked_panel.dart';
 import 'package:moonfile/picker.dart';
 import 'package:moonswing/file_chooser/file_chooser_service.dart';
 import 'package:moonswing/file_picker_controller.dart';
@@ -86,7 +86,7 @@ import 'package:moonswing/lock/lock_screen.dart';
 import 'package:moonswing_core/live_config_provider.dart';
 import 'package:moonswing/lock/session_lock_host.dart';
 import 'package:moonswing/notification_badge.dart';
-import 'package:moonswing/notification_panel_controller.dart';
+import 'package:moonswing/notification_overlay_controller.dart';
 import 'package:moonswing/notification_service.dart';
 import 'package:moonswing/osd/osd.dart';
 import 'package:moonswing/osd/osd_service.dart';
@@ -629,13 +629,6 @@ class _MonitorSurfaces {
   ];
 }
 
-/// Where a docked panel was asked to dock, for `_placeDocks`.
-typedef _Dock = ({
-  ffi.Pointer<ffi.NativeType>? monitor,
-  DockSide side,
-  int width,
-});
-
 /// One native window the root owns, and the content that goes in it.
 ///
 /// A record rather than the [WindowEntry] itself: an entry lives as long as its
@@ -686,9 +679,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
   /// clicks. One per monitor; tapping any opens the one panel, on that monitor.
   final Map<String, LayershellWindowController> _badges = {};
 
-  /// Nine of the eleven root-owned overlays — the full-screen ones; the
-  /// notification panel and the clipboard history, the two docked panels, are
-  /// the exceptions. Each [_OverlayWindow] carries the controller, its
+  /// The root-owned overlays. Each [_OverlayWindow] carries the controller, its
   /// [PopupCoordinator] registration and the closing notifier.
   ///
   /// The two pickers are modal: dismissing a consent prompt is a denial, and
@@ -701,29 +692,9 @@ class _MoonswingRootState extends State<MoonswingRoot> {
   /// screen may displace it.
   final _OverlayWindow _emojiPicker = _OverlayWindow();
 
-  /// The clipboard history, opened by the bar's clipboard icon and docked
-  /// against one edge of the output that icon is on. Not an overlay in the
-  /// full-screen sense: a column that floats over the windows, takes no
-  /// keyboard, and stays until its own close button or the icon takes it down —
-  /// so it refuses the coordinator's dismissals. Its policy is
-  /// [TransientPolicy.modal]'s two booleans for a different reason: nothing is
-  /// owed an answer, the user simply asked for it to stay.
-  late final _OverlayWindow _clipboard = _OverlayWindow(
-    policy: TransientPolicy.modal,
-    create: _createClipboardWindow,
-  );
-
-  /// The edge the open clipboard panel was docked against, captured at window
-  /// creation: the content slides in from the edge the window is on, and a
-  /// settings edit while it is open must not tell it otherwise.
-  DockSide _clipboardSide = DockSide.left;
-
-  /// Its flyout, captured alongside [_clipboardSide] and for its reason.
-  DockedPanelAnimation _clipboardAnimation = const DockedPanelAnimation();
-
-  /// How much wider than the panel its window was made, for the shadow —
-  /// [_createDockedWindow]'s answer, captured with [_clipboardSide].
-  int _clipboardShadowReach = 0;
+  /// The clipboard history, opened by the bar's clipboard icon. A menu policy
+  /// for the emoji picker's reason.
+  final _OverlayWindow _clipboard = _OverlayWindow();
   final _OverlayWindow _screencastPicker = _OverlayWindow(
     policy: TransientPolicy.modal,
   );
@@ -761,37 +732,9 @@ class _MoonswingRootState extends State<MoonswingRoot> {
   /// request would otherwise render into the window the old one is leaving.
   PolkitAuthSession? _polkitSession;
 
-  /// The notification panel — one of the root-owned overlays, and one of the
-  /// two that are not full-screen (the clipboard history is the other). The
-  /// bell and the badge share no widget ancestry, so both ask the root instead.
-  /// `late final` because it brings its own window, a column docked against
-  /// one output edge — the clipboard history's shape, and its non-dismissable
-  /// policy for the same reason: it is read beside the window the user is
-  /// working in, and a click into that window must not take it down.
-  late final _OverlayWindow _notifications = _OverlayWindow(
-    policy: TransientPolicy.modal,
-    create: _createNotificationWindow,
-  );
-
-  /// The edge the open notification panel was docked against, captured at
-  /// window creation for [_clipboardSide]'s reason.
-  DockSide _notificationSide = kDefaultNotificationPanelSide;
-
-  /// Its flyout, captured alongside [_notificationSide].
-  DockedPanelAnimation _notificationAnimation = const DockedPanelAnimation();
-
-  /// Its shadow's strip, captured alongside [_notificationSide].
-  int _notificationShadowReach = 0;
-
-  /// The docked panels open now, in the order they opened, and where each was
-  /// asked to dock — what [_placeDocks] puts two against one edge side by
-  /// side from.
-  final Map<LayershellWindowController, _Dock> _docks = {};
-
-  /// The margins [_placeDocks] last committed to each docked window — its
-  /// docked edge's, then `docked_panel_padding` above and below — so a theme
-  /// notification that moves neither commits nothing.
-  final Map<LayershellWindowController, (int, int)> _dockMargins = {};
+  /// The notification list. The bell and the badge share no widget ancestry, so
+  /// both ask the root for it. A menu policy, as the launcher's.
+  final _OverlayWindow _notifications = _OverlayWindow();
 
   /// Monitor keys whose background surface currently takes keyboard focus for
   /// an in-place desktop rename. Empty is the normal state.
@@ -951,7 +894,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
       (OsdStore.instance, _onOsdChanged),
       (LauncherController.instance, _onLauncherTriggered),
       (EmojiPickerController.instance, _onEmojiPickerTriggered),
-      (ClipboardPanelController.instance, _onClipboardTriggered),
+      (ClipboardOverlayController.instance, _onClipboardTriggered),
       (PowerController.instance, _onPowerKeyPressed),
       (PowerMenuController.instance, _onPowerMenuToggled),
       (ScreencastPickerController.instance, _onScreencastPickChanged),
@@ -960,7 +903,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
       (CaptureSelectionController.instance, _onCaptureSelectionChanged),
       (WindowSwitcherController.instance, _onSwitcherChanged),
       (LockController.instance, _onLockRequested),
-      (NotificationPanelController.instance, _onNotificationPanelToggled),
+      (NotificationOverlayController.instance, _onNotificationsToggled),
       // The badges are created and destroyed off the store's own emptiness,
       // which makes them appear the moment something arrives without anything
       // having to notice that it did.
@@ -1209,32 +1152,15 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     _destroyWindows(removed);
   }
 
-  /// The notification panel's window, `[modules.notifications]`'s side and
-  /// width — the clipboard history's shape (see [_createDockedWindow]).
-  LayershellWindowController _createNotificationWindow(
-    ffi.Pointer<ffi.NativeType>? monitor,
-  ) {
-    final controller = NotificationPanelController.instance;
-    _notificationSide = controller.side;
-    _notificationAnimation = controller.animation;
-    final docked = _createDockedWindow(
-      monitor,
-      side: controller.side,
-      width: controller.width,
-    );
-    _notificationShadowReach = docked.shadowReach;
-    return docked.controller;
-  }
-
   /// The bell module or the shortcut asked for the panel. The bell names the
-  /// output it is on, so the panel docks against the screen whose bar was
+  /// output it is on, so the list opens on the screen whose bar was
   /// clicked; the shortcut names none, and the compositor puts it on the
   /// focused output.
-  void _onNotificationPanelToggled() {
+  void _onNotificationsToggled() {
     if (!mounted) return;
-    _toggleNotificationPanel(
+    _toggleNotifications(
       monitor: _monitorForConnector(
-        NotificationPanelController.instance.output,
+        NotificationOverlayController.instance.output,
       ),
     );
   }
@@ -1242,34 +1168,31 @@ class _MoonswingRootState extends State<MoonswingRoot> {
   /// Toggles the panel, opening it on [monitor] when one is named. The badge
   /// names its own, so the panel arrives on the display just clicked rather than
   /// wherever the pointer last crossed a boundary.
-  void _toggleNotificationPanel({ffi.Pointer<ffi.NativeType>? monitor}) {
+  void _toggleNotifications({ffi.Pointer<ffi.NativeType>? monitor}) {
     if (_notifications.isOpen) {
-      // NotificationPanel plays its exit animation, then calls back into
-      // [_onNotificationPanelClosed].
+      // NotificationOverlay plays its exit animation, then calls back into
+      // [_onNotificationsClosed].
       _notifications.closing.value = true;
       return;
     }
     _notifications.open(monitor: monitor);
-    NotificationPanelController.instance.setOpen(true);
+    NotificationOverlayController.instance.setOpen(true);
     // The panel is what the badge was asking the user to open, so once it has
     // been the badge has done its job: it stays down after the panel closes,
     // messages still unread, until something new arrives. `hideBadge`'s
-    // notification lands on the listener below and takes the badges down —
-    // they would sit under the panel's own edge anyway.
+    // notification lands on the listener below and takes the badges down.
     NotificationStore.instance.hideBadge();
     _syncNotificationBadges();
     _refreshWindows();
   }
 
-  /// Called by [NotificationPanel] once its exit animation has finished — from
-  /// the bell, the badge, the shortcut, its own close button, or a
-  /// notification opening what it is about.
-  void _onNotificationPanelClosed() {
+  /// Called by [NotificationOverlay] once it is finished with its window —
+  /// after the fade-out, or immediately when a notification was chosen.
+  void _onNotificationsClosed() {
     if (!mounted) return;
     final removed = _notifications.take();
     if (removed == null) return;
-    NotificationPanelController.instance.setOpen(false);
-    _undock(removed);
+    NotificationOverlayController.instance.setOpen(false);
     _refreshWindows();
     _destroyWindows([removed]);
     // Deliberately no badge back for what is still unread: the user has seen
@@ -1854,25 +1777,50 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     unawaited(
       copyTextToClipboard(text).then((result) {
         if (result == ClipboardResult.copied) return;
-        final store = NotificationStore.instance;
-        store.addOrReplace(
-          NotificationItem(
-            id: store.allocateId(),
-            appName: 'Moonswing',
-            summary: 'Could not copy $text',
-            body: result == ClipboardResult.unavailable
-                ? '$source copies through $kClipboardCommand, which '
-                      'is not installed. Install $kClipboardPackage to use it.'
-                : '$kClipboardCommand could not take the clipboard.',
-            actions: const [],
-            // Stays until dismissed: it is the only place the reason is written
-            // down, and the user is by now looking at a field that did not
-            // receive a paste.
-            expireTimeout: 0,
-            arrivedAt: DateTime.now(),
-          ),
+        _reportCopyFailure(
+          'Could not copy $text',
+          result == ClipboardResult.unavailable
+              ? '$source copies through $kClipboardCommand, which '
+                    'is not installed. Install $kClipboardPackage to use it.'
+              : '$kClipboardCommand could not take the clipboard.',
         );
       }),
+    );
+  }
+
+  /// An entry of the clipboard history was chosen. The store puts it back,
+  /// since only it has a picture's bytes; a failure is said as
+  /// [_copyFromOverlay] says it.
+  void _onClipboardEntryChosen(ClipboardEntry entry) {
+    final history = ClipboardHistoryStore.instance;
+    unawaited(
+      history.copy(entry).then((result) {
+        if (result == ClipboardResult.copied) return;
+        final reason = history.copyError;
+        history.dismissCopyError();
+        _reportCopyFailure(
+          'Could not copy that entry',
+          reason ?? '$kClipboardCommand could not take the clipboard.',
+        );
+      }),
+    );
+  }
+
+  void _reportCopyFailure(String summary, String body) {
+    final store = NotificationStore.instance;
+    store.addOrReplace(
+      NotificationItem(
+        id: store.allocateId(),
+        appName: 'Moonswing',
+        summary: summary,
+        body: body,
+        actions: const [],
+        // Stays until dismissed: it is the only place the reason is written
+        // down, and the user is by now looking at a field that did not receive
+        // a paste.
+        expireTimeout: 0,
+        arrivedAt: DateTime.now(),
+      ),
     );
   }
 
@@ -1890,131 +1838,8 @@ class _MoonswingRootState extends State<MoonswingRoot> {
         ?.gdkMonitor;
   }
 
-  /// The window for a docked panel — the clipboard history or the
-  /// notification panel: full-height against [side] of the output, [width]
-  /// wide plus the strip its shadow falls in, which is answered alongside.
-  ///
-  /// Four choices make it what it is:
-  ///
-  /// - **Keyboard `none`.** Both panels are used beside the window the user is
-  ///   working in; a surface that took focus on every click would take it off
-  ///   that window.
-  /// - **An exclusive zone of 0**: it reserves nothing, so opening a panel
-  ///   moves no window — it lies over them, a flyout rather than a dock. Zero
-  ///   rather than -1 (no [spanFullOutput]) because 0 still asks to be kept
-  ///   clear of the zones others reserved, so it runs between the bars, never
-  ///   under them.
-  /// - **A shadow strip handed back to the windows.** The theme's shadow falls
-  ///   across the inner edge onto whatever is beneath, so the surface is grown
-  ///   by its reach — but only once that strip is out of the input region,
-  ///   [setPanelReach]'s rule, or a click on the shadow would be swallowed.
-  /// - **The top layer**, a dock's: above windows, below the overlays.
-  ///
-  /// With no zone of its own, nothing in the compositor stops a second panel
-  /// docked against the same edge landing on the first; [_placeDocks] does.
-  ({LayershellWindowController controller, int shadowReach})
-  _createDockedWindow(
-    ffi.Pointer<ffi.NativeType>? monitor, {
-    required DockSide side,
-    required int width,
-  }) {
-    final controller = LayershellWindowController(
-      layer: LayerShellLayer.top,
-      anchorEdges: [
-        side == DockSide.left ? LayerShellEdge.left : LayerShellEdge.right,
-        LayerShellEdge.top,
-        LayerShellEdge.bottom,
-      ],
-      width: width,
-      // height omitted: top+bottom anchoring makes this full-height.
-      exclusiveZone: 0,
-      keyboardMode: LayerShellKeyboardMode.none,
-      monitor: monitor,
-    );
-    // A docked column is a vertical bar as far as the arithmetic goes: depth
-    // against its edge, overhang into the screen. The theme as it is now; a
-    // switch while the panel is up restyles it inside the strip it was given.
-    final reach = dockedPanelShadowReach(ThemeStore.instance.theme);
-    final shadowReach = reach > 0
-        ? setPanelReach(
-            controller,
-            anchor: side.configName,
-            thickness: width,
-            reach: reach,
-          )
-        : 0;
-    _docks[controller] = (monitor: monitor, side: side, width: width);
-    _placeDocks();
-    return (controller: controller, shadowReach: shadowReach);
-  }
-
-  /// Puts each open docked panel beside the ones that opened before it against
-  /// the same edge of the same output, by a margin on that edge: what a
-  /// reserved zone used to do for them. Beside the earlier panel itself, not
-  /// its shadow, which the later one covers.
-  ///
-  /// An output nobody named (the shortcut's — the compositor's choice) is
-  /// taken to be the same as any: two panels side by side on different screens
-  /// leave a gap, while two on one screen taken for different ones would hide
-  /// one under the other.
-  ///
-  /// The theme's `docked_panel_padding` is the top and bottom margin of every
-  /// one of them, re-applied from [_onThemeChanged] so an open panel follows
-  /// an edit or a switch in place. A margin, never a padding inside the
-  /// surface: the gap is the desktop's, and a click in it reaches the desktop.
-  void _placeDocks() {
-    final padding = ThemeStore.instance.theme.dockedPanelPadding;
-    final placed = <_Dock>[];
-    for (final MapEntry(key: controller, value: dock) in _docks.entries) {
-      var margin = 0;
-      for (final earlier in placed) {
-        if (earlier.side != dock.side) continue;
-        final a = earlier.monitor, b = dock.monitor;
-        if (a != null && b != null && a != b) continue;
-        margin += earlier.width;
-      }
-      placed.add(dock);
-      if (controller.isDestroyed) continue;
-      if (_dockMargins[controller] == (margin, padding)) continue;
-      _dockMargins[controller] = (margin, padding);
-      controller.setMargin(
-        dock.side == DockSide.left ? LayerShellEdge.left : LayerShellEdge.right,
-        margin,
-      );
-      controller.setMargin(LayerShellEdge.top, padding);
-      controller.setMargin(LayerShellEdge.bottom, padding);
-      // A margin change on a mapped surface only queues a resize; see
-      // [setPanelMargin].
-      commitSurface(controller);
-    }
-  }
-
-  /// A docked panel's window is going: the ones still open close up against
-  /// the edge again.
-  void _undock(LayershellWindowController controller) {
-    _dockMargins.remove(controller);
-    if (_docks.remove(controller) == null) return;
-    _placeDocks();
-  }
-
-  /// The clipboard history's window, `[modules.clipboard]`'s side and width.
-  LayershellWindowController _createClipboardWindow(
-    ffi.Pointer<ffi.NativeType>? monitor,
-  ) {
-    final config = ClipboardHistoryStore.instance.config;
-    _clipboardSide = config.side;
-    _clipboardAnimation = config.animation;
-    final docked = _createDockedWindow(
-      monitor,
-      side: config.side,
-      width: config.width,
-    );
-    _clipboardShadowReach = docked.shadowReach;
-    return docked.controller;
-  }
-
-  /// The bar's clipboard button was pressed. Toggles: a press while the panel
-  /// is up closes it, wherever it is docked.
+  /// The bar's clipboard button was pressed. Toggles: a press while the overlay
+  /// is up closes it, whichever output it is on.
   void _onClipboardTriggered() {
     if (!mounted) return;
     if (_clipboard.isOpen) {
@@ -2022,19 +1847,19 @@ class _MoonswingRootState extends State<MoonswingRoot> {
       return;
     }
     _clipboard.open(
-      monitor: _monitorForConnector(ClipboardPanelController.instance.output),
+      monitor: _monitorForConnector(ClipboardOverlayController.instance.output),
     );
-    ClipboardPanelController.instance.setOpen(true);
+    ClipboardOverlayController.instance.setOpen(true);
     _refreshWindows();
   }
 
-  /// Called by [ClipboardPanel] once its exit has finished.
+  /// Called by [ClipboardOverlay] once it is finished with its window — after
+  /// the fade-out, or immediately when an entry was chosen.
   void _onClipboardClosed() {
     if (!mounted) return;
     final removed = _clipboard.take();
     if (removed == null) return;
-    ClipboardPanelController.instance.setOpen(false);
-    _undock(removed);
+    ClipboardOverlayController.instance.setOpen(false);
     _refreshWindows();
     _destroyWindows([removed]);
   }
@@ -2466,9 +2291,6 @@ class _MoonswingRootState extends State<MoonswingRoot> {
     if (!mounted) return;
     _panelTheme.update();
     _applyPanelMargins();
-    // `docked_panel_padding`: an open notification panel or clipboard history
-    // moves with it. Committed only where it changed.
-    _placeDocks();
   }
 
   /// The order panel windows are made in: the top and bottom bars before the
@@ -2893,7 +2715,7 @@ class _MoonswingRootState extends State<MoonswingRoot> {
                 child: NotificationBadge(
                   // This monitor, not the focused one: the user has just
                   // pointed at this display.
-                  onTap: () => _toggleNotificationPanel(
+                  onTap: () => _toggleNotifications(
                     monitor: surfaces.monitor.gdkMonitor,
                   ),
                 ),
@@ -2959,21 +2781,16 @@ class _MoonswingRootState extends State<MoonswingRoot> {
             ),
           ),
       ],
-      // The notification panel. A single window like the overlays below it — one
-      // panel for the machine, however many bells and badges ask for it — so it
+      // The notification list. A single window like the overlays below it — one
+      // for the machine, however many bells and badges ask for it — so it
       // lives outside the per-monitor loop too.
       if (_notifications.controller case final notifications?)
         (
           controller: notifications,
           builder: (_) => _windowChrome(
-            DesktopCursor(
-              child: NotificationPanel(
-                side: _notificationSide,
-                animation: _notificationAnimation,
-                shadowReach: _notificationShadowReach,
-                closingNotifier: _notifications.closing,
-                onClosed: _onNotificationPanelClosed,
-              ),
+            NotificationOverlay(
+              closingNotifier: _notifications.closing,
+              onClosed: _onNotificationsClosed,
             ),
           ),
         ),
@@ -3071,14 +2888,10 @@ class _MoonswingRootState extends State<MoonswingRoot> {
         (
           controller: clipboard,
           builder: (_) => _windowChrome(
-            DesktopCursor(
-              child: ClipboardPanel(
-                side: _clipboardSide,
-                animation: _clipboardAnimation,
-                shadowReach: _clipboardShadowReach,
-                closingNotifier: _clipboard.closing,
-                onClosed: _onClipboardClosed,
-              ),
+            ClipboardOverlay(
+              closingNotifier: _clipboard.closing,
+              onClosed: _onClipboardClosed,
+              onCopy: _onClipboardEntryChosen,
             ),
           ),
         ),
@@ -3218,20 +3031,9 @@ class _OverlayWindow {
   _OverlayWindow({
     this.policy = TransientPolicy.menu,
     this.acquiresAppIndex = false,
-    this.create,
   });
 
   final TransientPolicy policy;
-
-  /// Builds the native window for the monitor [open] was asked for.
-  ///
-  /// Null is the full-screen backdrop all but two of these want; the docked
-  /// panels supply their own. What [_OverlayWindow] owns is the bookkeeping, which
-  /// does not care what shape the surface is.
-  final LayershellWindowController Function(
-    ffi.Pointer<ffi.NativeType>? monitor,
-  )?
-  create;
 
   /// Whether the window's content holds `GAppInfo` pointers from [AppIndex] —
   /// the index defers refreshes while it is open (`_openLauncher`'s rule).
@@ -3255,7 +3057,7 @@ class _OverlayWindow {
 
   /// Creates the native window and registers with the coordinator.
   ///
-  /// Without a [create] the window is overlay-layer, all-edges, keyboard
+  /// The window is overlay-layer, all-edges, keyboard
   /// `onDemand` and [spanFullOutput]ed, or the backdrop stops short of the bars.
   /// [onDismiss] asks for a graceful close; the default flips [closing] and lets
   /// the content animate out.
@@ -3263,8 +3065,7 @@ class _OverlayWindow {
     if (isOpen) return;
     closing.value = false;
     if (acquiresAppIndex) AppIndex.instance.acquire();
-    final created = create?.call(monitor) ?? _fullScreenOverlay(monitor);
-    controller = created;
+    controller = _fullScreenOverlay(monitor);
     // The coordinator asks for the fade-out, never the teardown: the content
     // destroys the window once its animation is done.
     _handle = PopupCoordinator.instance.open(
@@ -3321,7 +3122,7 @@ class _RegistryBinderState extends State<_RegistryBinder> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// The default shape: a backdrop over the whole of one output.
+/// A backdrop over the whole of one output.
 LayershellWindowController _fullScreenOverlay(
   ffi.Pointer<ffi.NativeType>? monitor,
 ) {

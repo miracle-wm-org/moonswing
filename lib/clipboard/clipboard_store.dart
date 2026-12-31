@@ -3,7 +3,7 @@
 //
 // The singleton-`ChangeNotifier`-with-leases shape. The leases are what make the
 // history cost nothing on a shell that does not use it: every clipboard button
-// on every bar takes one for as long as it is on screen, and the panel takes
+// on every bar takes one for as long as it is on screen, and the overlay takes
 // one while it is open, so the watcher runs exactly while some surface could
 // show what it records — and a shell with no `"clipboard"` in any layout never
 // forks `wl-paste` at all.
@@ -34,9 +34,6 @@ import 'package:moonswing_core/native/libc.dart';
 /// The most text one entry keeps, whatever `max_item_mb` says: text lives in
 /// the index, which is rewritten on every change and read whole at start-up.
 const int kMaxClipboardTextBytes = 2 * 1024 * 1024;
-
-/// How long the "Copied" mark stays on the entry just put back.
-const Duration kClipboardCopiedFlash = Duration(milliseconds: 1600);
 
 class ClipboardHistoryStore extends ChangeNotifier {
   ClipboardHistoryStore._({
@@ -84,8 +81,7 @@ class ClipboardHistoryStore extends ChangeNotifier {
 
   ClipboardConfig _config = const ClipboardConfig();
 
-  /// `[modules.clipboard]`, pushed in by the module's `fromMap`. The root reads
-  /// the side and width from here when it creates the panel.
+  /// `[modules.clipboard]`, pushed in by the module's `fromMap`.
   ClipboardConfig get config => _config;
 
   /// Takes a new `[modules.clipboard]`.
@@ -119,7 +115,7 @@ class ClipboardHistoryStore extends ChangeNotifier {
 
   bool _loaded = false;
 
-  /// Whether the saved history has been read. The panel shows a loader until
+  /// Whether the saved history has been read. The overlay shows a loader until
   /// then rather than an empty list it would have to take back.
   bool get loaded => _loaded;
 
@@ -128,7 +124,7 @@ class ClipboardHistoryStore extends ChangeNotifier {
   /// Why the history is not being kept, or null while it is.
   String? get error => _failure?.message;
 
-  /// Whether [error] is the missing `wl-paste`, which the panel names the
+  /// Whether [error] is the missing `wl-paste`, which the overlay names the
   /// package for.
   bool get toolMissing => _failure?.missing ?? false;
 
@@ -139,14 +135,6 @@ class ClipboardHistoryStore extends ChangeNotifier {
 
   /// Why the last click on an entry did not put it back, or null.
   String? get copyError => _copyError;
-
-  final ValueNotifier<String?> _justCopied = ValueNotifier(null);
-
-  /// The id of the entry put back on the clipboard a moment ago, for its
-  /// "Copied" mark; null otherwise. Its own listenable, so the mark appearing
-  /// and going rebuilds the one card that shows it.
-  ValueListenable<String?> get justCopied => _justCopied;
-  Timer? _justCopiedTimer;
 
   /// The file a picture or media entry's payload is kept in.
   String? payloadPath(ClipboardEntry entry) =>
@@ -182,7 +170,7 @@ class ClipboardHistoryStore extends ChangeNotifier {
     if (_leases == 0) _stop();
   }
 
-  /// Starts the watcher again after a failure. What the panel's Retry calls.
+  /// Starts the watcher again after a failure. What the overlay's Retry calls.
   void retry() {
     _failure = null;
     _stop();
@@ -326,12 +314,12 @@ class ClipboardHistoryStore extends ChangeNotifier {
   }) async {
     final now = _clock();
     // Already in the history — a copy of the same thing again, or an entry
-    // the user just put back from this panel — so it moves to the top rather
+    // the user just put back from the overlay — so it moves to the top rather
     // than appearing twice.
     final existing = _entries.indexWhere((e) => e.hash == hash);
     // Already on top: the watcher reporting what is already the newest entry
     // — the selection as it stood when the watcher started, or the shell's own
-    // copy from this panel coming back. Nothing moved, so nothing is written.
+    // copy from the overlay coming back. Nothing moved, so nothing is written.
     if (existing == 0) return;
     if (existing > 0) {
       final moved = _entries.removeAt(existing).copyWith(copiedAt: now);
@@ -377,7 +365,7 @@ class ClipboardHistoryStore extends ChangeNotifier {
     return removed;
   }
 
-  // --- what the panel does -------------------------------------------------
+  // --- what the overlay does -------------------------------------------------
 
   /// Puts [entry] back on the clipboard, and moves it to the top.
   Future<ClipboardResult> copy(ClipboardEntry entry) async {
@@ -416,7 +404,6 @@ class ClipboardHistoryStore extends ChangeNotifier {
           _entries.insert(0, moved);
           _scheduleSave();
         }
-        _flashCopied(entry.id);
       case ClipboardResult.unavailable:
         _copyError =
             'Copying needs $kClipboardCommand, from the $kClipboardPackage '
@@ -426,14 +413,6 @@ class ClipboardHistoryStore extends ChangeNotifier {
     }
     _notify();
     return result;
-  }
-
-  void _flashCopied(String id) {
-    _justCopied.value = id;
-    _justCopiedTimer?.cancel();
-    _justCopiedTimer = Timer(kClipboardCopiedFlash, () {
-      if (!_disposed) _justCopied.value = null;
-    });
   }
 
   /// Forgets [entry].
@@ -466,7 +445,7 @@ class ClipboardHistoryStore extends ChangeNotifier {
     _notify();
   }
 
-  /// Clears [copyError] — the panel's dismiss on that banner.
+  /// Clears [copyError], once it has been told to the user.
   void dismissCopyError() {
     if (_copyError == null) return;
     _copyError = null;
@@ -630,8 +609,6 @@ class ClipboardHistoryStore extends ChangeNotifier {
     _disposed = true;
     _stop();
     _saveTimer?.cancel();
-    _justCopiedTimer?.cancel();
-    _justCopied.dispose();
     super.dispose();
   }
 }

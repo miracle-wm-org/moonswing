@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:moonswing/notification_panel_controller.dart';
+import 'package:moonswing/notification_overlay_controller.dart';
 
 void main() {
-  group('NotificationPanelController', () {
+  group('NotificationOverlayController', () {
     test('toggle notifies the root', () {
-      final controller = NotificationPanelController.forTesting();
+      final controller = NotificationOverlayController.forTesting();
       addTearDown(controller.dispose);
       var signals = 0;
       controller.addListener(() => signals++);
@@ -22,7 +22,7 @@ void main() {
     // the root's own write on opening would come straight back in as a second
     // toggle and close the panel it had just opened.
     test('the open flag is not a toggle', () {
-      final controller = NotificationPanelController.forTesting();
+      final controller = NotificationOverlayController.forTesting();
       addTearDown(controller.dispose);
       var signals = 0;
       controller.addListener(() => signals++);
@@ -34,7 +34,7 @@ void main() {
     });
 
     test('the open flag is what the triggers draw themselves from', () {
-      final controller = NotificationPanelController.forTesting();
+      final controller = NotificationOverlayController.forTesting();
       addTearDown(controller.dispose);
       var flags = <bool>[];
       controller.isOpen.addListener(() => flags.add(controller.isOpen.value));
@@ -50,7 +50,7 @@ void main() {
     });
 
     test('a toggle does not move the open flag', () {
-      final controller = NotificationPanelController.forTesting();
+      final controller = NotificationOverlayController.forTesting();
       addTearDown(controller.dispose);
 
       controller.toggle();

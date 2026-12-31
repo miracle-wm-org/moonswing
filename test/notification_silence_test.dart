@@ -33,7 +33,7 @@ Widget _bell() {
 }
 
 /// The panel's silence row on its own, under the store listener the real panel
-/// rebuilds it from — `_NotificationPanelState` holds the only one, so the row
+/// rebuilds it from — `_NotificationOverlayState` holds the only one, so the row
 /// itself has none.
 Widget _row() {
   return Directionality(

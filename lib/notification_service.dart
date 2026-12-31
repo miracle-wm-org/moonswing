@@ -43,7 +43,7 @@ class NotificationItem {
 
   /// Whether the user has acknowledged this one.
   ///
-  /// Read is not the same claim as dismissed, and the panel needs both: a
+  /// Read is not the same claim as dismissed, and the overlay needs both: a
   /// dismissal takes the notification off the list, while marking it read
   /// leaves it there to be read again and only stops the shell *asking* — the
   /// bell's bubble, the floating card and the chime all hang off
@@ -119,7 +119,7 @@ class NotificationStore extends ChangeNotifier {
   ///
   /// The number every attention-seeking surface renders, and the one the chime
   /// fires on: the bell's bubble, the floating card, and whether that card's
-  /// window exists at all. The panel's own header still counts the list, because
+  /// window exists at all. The overlay's own header still counts the list, because
   /// a panel that said "nothing waiting" over four cards would be lying.
   int get unreadCount {
     var count = 0;
@@ -132,9 +132,9 @@ class NotificationStore extends ChangeNotifier {
   /// Whether anything is still asking for attention.
   bool get hasUnread => _items.any((item) => !item.read);
 
-  /// Marks everything on the list acknowledged — the panel's check-all button.
+  /// Marks everything on the list acknowledged — the overlay's check-all button.
   ///
-  /// Deliberately *not* what opening the panel does. Reading a notification is
+  /// Deliberately *not* what opening the overlay does. Reading a notification is
   /// something the user does, not something a window being mapped does for
   /// them, and a panel that silently cleared the count as it slid in would
   /// leave a user who opened it by accident with no way of knowing what had
@@ -155,10 +155,10 @@ class NotificationStore extends ChangeNotifier {
   /// Whether the floating card has been sent away without anything being read.
   ///
   /// Two things set it: the pointer crossing the card and leaving without a
-  /// tap, and the notification panel being opened (by the card or the bell).
+  /// tap, and the notification list being opened (by the card or the bell).
   /// Deliberately not [markAllRead]: either is "seen, not now", not "I have
   /// dealt with these". Every notification stays on the list
-  /// *unread* — the bell keeps its count, and opening the panel finds them all
+  /// *unread* — the bell keeps its count, and opening the overlay finds them all
   /// still waiting — and only the card in the corner of the screen goes away.
   /// The next arrival clears it, because a card closed over the old messages
   /// said nothing about a new one.
@@ -232,7 +232,7 @@ class NotificationStore extends ChangeNotifier {
   /// Whether the shell is silencing notifications — "do not disturb".
   ///
   /// Silencing is about *interruption*, never about delivery. The daemon keeps
-  /// accepting `Notify` calls and the panel keeps filling up, so nothing is
+  /// accepting `Notify` calls and the overlay keeps filling up, so nothing is
   /// lost and the user reads it when they choose; what stops is the shell
   /// calling them away from what they are doing — the bell's shake and the
   /// floating badge that puts itself in the corner of every output.
@@ -252,7 +252,7 @@ class NotificationStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// What the bell's right-click and the panel's switch both do.
+  /// What the bell's right-click and the overlay's switch both do.
   void toggleSilenced() => setSilenced(!silenced);
 
   /// Puts the silenced flag back to what a fresh process has, optionally bound
@@ -309,7 +309,7 @@ class NotificationStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Re-runs the name request behind the panel's Retry button.
+  /// Re-runs the name request behind the overlay's Retry button.
   ///
   /// Failures are swallowed rather than rethrown: [daemonStarter] has already
   /// recorded the reason by the time it throws, and the rethrow exists for
@@ -404,7 +404,7 @@ class NotificationStore extends ChangeNotifier {
     dismiss(id);
   }
 
-  /// What clicking a notification in the panel does: the thing the
+  /// What clicking a notification in the overlay does: the thing the
   /// notification is *about*.
   ///
   /// The sender's `default` action when it offered one — the spec's name for
@@ -416,7 +416,7 @@ class NotificationStore extends ChangeNotifier {
   /// button's does.
   ///
   /// With neither there is nothing to open, so it is only marked read and
-  /// false is returned, which the panel reads as "stay open".
+  /// false is returned, which the overlay reads as "stay open".
   bool activate(int id) {
     final index = _items.indexWhere((item) => item.id == id);
     if (index == -1) return false;
