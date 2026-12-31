@@ -67,7 +67,14 @@ An existing config is kept and the entry added to it (the original is saved
 alongside as `config.yaml.<timestamp>.bak`); with no config, one is created holding
 just this. If Moonswing is already a startup app there, the file is left untouched.
 
-Re-run the same command to update, and to remove:
+Re-run the same command to update. snapd will not replace the snap while Moonswing or one
+of its apps is running; `--force` kills whatever is in the way first, and lists what it killed:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/miracle-wm-org/moonswing/main/install.sh | sh -s -- --force
+```
+
+To remove:
 
 ```sh
 sudo snap remove moonswing

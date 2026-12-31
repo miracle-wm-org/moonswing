@@ -13,6 +13,9 @@
 #   --miracle-autostart   also add moonswing to miracle-wm's `startup_apps`,
 #                         restarted on death and run in a systemd scope.
 #                         Same as MOONSWING_MIRACLE_AUTOSTART=1.
+#   --force               kill whatever is running from the installed snap,
+#                         which snapd otherwise refuses to replace, and say
+#                         what was killed.
 #
 # POSIX sh on purpose — this is piped into whatever /bin/sh the machine has.
 
@@ -33,12 +36,15 @@ warn() {
 
 usage() {
     cat <<'EOF'
-Usage: install.sh [--miracle-autostart]
+Usage: install.sh [--miracle-autostart] [--force]
 
   --miracle-autostart  Start moonswing with miracle-wm: add it to the
                        startup_apps of ~/.config/miracle-wm/config.yaml,
                        creating the file if there is none. Left untouched
                        if moonswing is already listed there.
+  --force              Kill any process that stops the snap from being
+                       replaced (a running moonswing or one of its apps)
+                       before installing, and list what was killed.
 
 Piped from curl, pass options after `sh -s --`:
 
@@ -48,9 +54,11 @@ EOF
 
 MIRACLE_AUTOSTART=${MOONSWING_MIRACLE_AUTOSTART:-0}
 AUTOSTART_ADDED=0
+FORCE=0
 for arg in "$@"; do
     case $arg in
         --miracle-autostart) MIRACLE_AUTOSTART=1 ;;
+        --force) FORCE=1 ;;
         -h|--help) usage; exit 0 ;;
         *) usage >&2; die "unknown option '$arg'." ;;
     esac
@@ -178,6 +186,98 @@ EOF
     autostart_entry "  " >&2
 }
 
+# The pids snapd refuses to replace the snap under ("has running apps"), one
+# per line. snapd goes by cgroup, not by name, and so does this: every process
+# whose own cgroup is a snap.moonswing.<app>-<uuid>.scope outside a container.
+# That takes in the apps and any helper they forked, and leaves alone a build
+# from source, which blocks nothing. A zombie is no longer in the way.
+blocking_pids() {
+    grep -HsE ':/(.*/)?snap\.moonswing\.[^/]*\.scope$' /proc/[0-9]*/cgroup |
+        grep -vE ':/(lxc\.payload|machine\.slice|docker)' |
+        sed 's|^/proc/\([0-9]*\)/.*|\1|' | sort -nu |
+        while read -r pid; do
+            grep -qs '^State:[[:space:]]*Z' "/proc/$pid/status" || echo "$pid"
+        done
+}
+
+# The process group of pid $1. The name in stat may hold spaces and brackets,
+# so count from the last bracket.
+process_group() {
+    sed -n 's/^.*) [^ ]* [^ ]* \([0-9]*\) .*/\1/p' "/proc/$1/stat" 2>/dev/null || true
+}
+
+# This script and everything it runs under, one pid per line.
+own_ancestry() {
+    pid=$$
+    while [ "${pid:-0}" -gt 0 ]; do
+        echo "$pid"
+        pid=$(sed -n 's/^PPid:[[:space:]]*//p' "/proc/$pid/status" 2>/dev/null) || pid=0
+    done
+}
+
+# Which of the pids in $1 still block the install.
+still_blocking() {
+    now=$(blocking_pids)
+    for pid in $1; do
+        if printf '%s\n' "$now" | grep -qx "$pid"; then echo "$pid"; fi
+    done
+}
+
+# Wait up to $2 seconds for the pids in $1 to go; what is left is in $left.
+wait_for_exit() {
+    tries=$2
+    left=$(still_blocking "$1")
+    while [ -n "$left" ] && [ "$tries" -gt 0 ]; do
+        sleep 1
+        tries=$((tries - 1))
+        left=$(still_blocking "$1")
+    done
+}
+
+# --force: end every blocking process, politely and then not, and name each.
+kill_blocking() {
+    ours=$(own_ancestry)
+    our_group=$(process_group $$)
+    targets=
+    report=
+    for pid in $(blocking_pids); do
+        name=$(tr -cd '[:print:]' 2>/dev/null < "/proc/$pid/comm") || continue
+        # A terminal the shell started can still be in the shell's cgroup.
+        # Killing it — or the other end of a pipe this script writes to, which
+        # shares its process group — would take the script down before it
+        # installed anything.
+        if [ "$(process_group "$pid")" = "$our_group" ] ||
+            printf '%s\n' "$ours" | grep -qx "$pid"; then
+            warn "leaving $name (pid $pid) running: this script is running inside it."
+            continue
+        fi
+        targets="$targets $pid"
+        report="$report$pid $name
+"
+    done
+    [ -n "$targets" ] || return 0
+
+    echo "==> Stopping processes that block the install"
+    # Unquoted: one argument per pid. A pid that has gone already is no error.
+    # shellcheck disable=SC2086
+    $SUDO kill -TERM $targets 2>/dev/null || true
+    wait_for_exit "$targets" 5
+    if [ -n "$left" ]; then
+        # shellcheck disable=SC2086
+        $SUDO kill -KILL $left 2>/dev/null || true
+        wait_for_exit "$left" 2
+    fi
+
+    echo "==> Killed:"
+    printf '%s' "$report" | while read -r pid name; do
+        if printf '%s\n' "$left" | grep -qx "$pid"; then
+            warn "could not kill $name (pid $pid)."
+        else
+            echo "    $name (pid $pid)"
+        fi
+    done
+}
+
 # The snap is built for amd64 only.
 arch=$(uname -m)
 [ "$arch" = "x86_64" ] || die "no nightly snap for $arch (amd64 only); build from source instead."
@@ -245,8 +345,25 @@ curl -fL --progress-bar "$@" -o "$tmp/$snapname" "$url" || die "download failed.
 
 # --classic: the shell needs unconfined access to the Wayland compositor.
 # --dangerous: the file is downloaded, not store-signed.
+#
+# --ignore-running, with --force only: a compositor told to restart the shell
+# when it dies (restart_on_death, which --miracle-autostart writes) can have it
+# back before snapd looks, and killing it again would only repeat the race.
+set -- --classic --dangerous
+if [ "$FORCE" = 1 ]; then
+    kill_blocking
+    set -- "$@" --ignore-running
+fi
 echo "==> Installing $snapname"
-$SUDO snap install "$tmp/$snapname" --classic --dangerous || die "snap install failed."
+if ! $SUDO snap install "$tmp/$snapname" "$@"; then
+    if [ "$FORCE" = 0 ] && [ -n "$(blocking_pids)" ]; then
+        die "snap install failed. Moonswing is running; close it, or pass --force to have it killed."
+    fi
+    die "snap install failed."
+fi
+if [ "$FORCE" = 1 ] && [ -n "$(blocking_pids)" ]; then
+    warn "moonswing was running during the install; restart it to be sure of the new version."
+fi
 
 # Moonkan, the todo board as an app of its own, is `moonswing.moonkan` in the
 # snap; `moonkan` is what a source install calls it. A manual alias, since a
