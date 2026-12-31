@@ -124,30 +124,23 @@ void main() {
     }
   });
 
-  test('glassy floats, and its sections are rounded, rimmed panes', () {
-    // Alpha alone made the bar see-through, but it still read as a strip of
-    // tint rather than glass. Now the strip is gone altogether: the bar draws
-    // nothing, and each section is a pane of its own.
+  test('glassy is one faint sheet, with nothing round its modules', () {
     final glassy = _shipped('glassy');
     expect(glassy.panelMargin.isZero, isFalse);
-    expect(glassy.panelSections, isTrue);
-    expect(glassy.panelSectionRadius, greaterThan(0));
-    expect(glassy.panelSectionBorderWidth, greaterThan(0));
-    expect(glassy.panelSectionBorder.a, greaterThan(0),
-        reason: 'a rim with a transparent colour draws nothing');
-    expect(glassy.panelSectionBackground.a, greaterThan(0));
+    expect(glassy.panelBackground.a, closeTo(0.2, 0.001));
+    expect(glassy.panelGradient, PanelGradient.none);
+    expect(glassy.panelSections, isFalse);
+    expect(glassy.panelBorderWidth, 0.0);
+    expect(panelCornerRadius(theme: glassy), BorderRadius.zero);
   });
 
-  test('glassy popups are made of the same material as its panes', () {
-    // The reported bug: glassy's bar was rounded and rimmed while its popups
-    // were flat rectangles. A menu should read as a pane dropped out of the
-    // pane it came from, so the two shapes are pinned to each other.
+  test('glassy popups are rounded, rimmed and float by the bar\'s margin', () {
     final glassy = _shipped('glassy');
-    expect(glassy.popupRadius, glassy.panelSectionRadius);
-    expect(glassy.popupBorder, glassy.panelSectionBorder);
-    expect(glassy.popupBorderWidth, glassy.panelSectionBorderWidth);
+    expect(glassy.popupRadius, greaterThan(0));
+    expect(glassy.popupBorderWidth, greaterThan(0));
     expect(glassy.popupBorder.a, greaterThan(0),
         reason: 'a rim with a transparent colour draws nothing');
+    expect(glassy.popupGap, glassy.panelMargin.top.toDouble());
   });
 
   test('a shipped theme with islands draws no bar beneath them', () {
@@ -157,7 +150,7 @@ void main() {
       for (final slug in kBuiltInThemes.keys)
         if (_shipped(slug).panelSections) slug,
     ];
-    expect(islands, containsAll(['glassy', 'midnight']));
+    expect(islands, contains('midnight'));
     for (final slug in islands) {
       final theme = _shipped(slug);
       expect(theme.panelBackground.a, 0.0, reason: 'in $slug');

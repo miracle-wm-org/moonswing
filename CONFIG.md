@@ -1042,7 +1042,7 @@ Eight themes ship with the shell:
 
 | Name        | Looks like                                                                 |
 | ----------- | -------------------------------------------------------------------------- |
-| `glassy`    | Cool translucent islands floating over the wallpaper. The default.          |
+| `glassy`    | A sheet of clear glass floating over the wallpaper. The default.            |
 | `forest`    | A band of green leaves and ferns on mossy capstones, overgrown with ivy; menus grow out of it like bark-rimmed trunks. |
 | `autumn`    | Forest in October: a bar of fallen leaves, turning leaves in the top corners, pumpkins along a bottom bar. |
 | `winter`    | A bar you can see through with snow lying on it, and Christmas icons. |
@@ -1234,7 +1234,7 @@ panel_corners = ["top_right", "bottom_right"]   # round only the far end
 
 ### Sections as islands
 
-`panel_sections = true` draws each section of a bar — the `left`, `center` and `right` lists of `[panels.<name>.layout]` — on its own island, sized to what it holds. `glassy` and `midnight` do this.
+`panel_sections = true` draws each section of a bar — the `left`, `center` and `right` lists of `[panels.<name>.layout]` — on its own island, sized to what it holds. `midnight` does this.
 
 ```toml
 panel_background     = "#00000000"   # the bar itself draws nothing
