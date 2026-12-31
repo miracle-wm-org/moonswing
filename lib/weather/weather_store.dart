@@ -65,7 +65,7 @@ class WeatherStore extends ChangeNotifier {
       _resolved = null;
       _loading = true;
       notifyListeners();
-      unawaited(refresh());
+      unawaited(_fetch());
     }
   }
 
@@ -94,6 +94,12 @@ class WeatherStore extends ChangeNotifier {
   /// when the reading lands.
   bool _loading = true;
   bool get loading => _loading;
+
+  /// True from a [refresh] somebody asked for until the fetch that answers it
+  /// lands. Never set by the poll: a refresh button turns to a loader on this,
+  /// and nothing on screen should move because a timer fired.
+  bool _refreshing = false;
+  bool get refreshing => _refreshing;
 
   /// Why there is no reading, or empty when there is one.
   ///
@@ -148,7 +154,7 @@ class WeatherStore extends ChangeNotifier {
     _leases++;
     if (_timer == null) {
       _startTimer();
-      unawaited(refresh());
+      unawaited(_fetch());
     }
   }
 
@@ -166,7 +172,7 @@ class WeatherStore extends ChangeNotifier {
   void _startTimer() {
     _timer = Timer.periodic(
       Duration(minutes: _config.refreshMinutes),
-      (_) => unawaited(refresh()),
+      (_) => unawaited(_fetch()),
     );
   }
 
@@ -217,10 +223,22 @@ class WeatherStore extends ChangeNotifier {
     );
   }
 
-  /// Fetch now. Public because both surfaces offer a retry: every failure here
-  /// is recoverable without restarting the shell (the network comes back, the
-  /// API stops rate-limiting) and the shell cannot detect either happening.
+  /// Fetch now, because the user asked. Public because both surfaces offer a
+  /// refresh and a retry: every failure here is recoverable without restarting
+  /// the shell (the network comes back, the API stops rate-limiting) and the
+  /// shell cannot detect either happening.
+  ///
+  /// Asked for while a poll is in flight, that poll is the answer. Notifies
+  /// synchronously, so [acquire] — which runs in an `initState` — must not come
+  /// through here.
   Future<void> refresh() async {
+    if (_refreshing) return;
+    _refreshing = true;
+    notifyListeners();
+    await _fetch();
+  }
+
+  Future<void> _fetch() async {
     if (_fetchInFlight) return;
     _fetchInFlight = true;
     try {
@@ -246,6 +264,7 @@ class WeatherStore extends ChangeNotifier {
       debugPrint('weather: $e');
     } finally {
       _loading = false;
+      _refreshing = false;
       _fetchInFlight = false;
       notifyListeners();
     }

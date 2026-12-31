@@ -6,8 +6,9 @@
 //
 // Five things about it:
 //
-// - **Nothing on this card moves** — see `weather_sky.dart`'s header. A tree
-//   containing this may be `pumpAndSettle`ed.
+// - **Nothing on this card moves at rest** — see `weather_sky.dart`'s header. A
+//   tree containing this may be `pumpAndSettle`ed; the one thing that turns is the
+//   refresh button's loader, while a refresh the user asked for is in flight.
 // - **The card is the sky, so the frame gives it no padding.** Its
 //   `DesktopWidgetSpec` asks for `EdgeInsets.zero` and the content carries its
 //   own insets; `PopupCard` clips to the theme's radius.
@@ -38,6 +39,7 @@ import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonsettings/settings/settings_route.dart';
+import 'package:moonswing/sky_icon_button.dart';
 import 'package:moonswing_core/theme/tokens.dart';
 import 'package:moonswing_core/weather/weather_api.dart';
 import 'package:moonswing_core/weather/weather_condition.dart';
@@ -64,6 +66,15 @@ const Size _referenceCard = Size(312, 204);
 
 /// The card's inner inset, at [_referenceCard].
 const double _basePadding = 13;
+
+/// The refresh button's inset from the card's corner, at [_referenceCard].
+/// Tighter than [_basePadding]: its disc is faint, and it is the glyph inside it
+/// that lines up with the text's edge.
+const double _buttonInset = 7;
+
+/// What a line running along the top of the card gives up to the button, on top
+/// of the card's own inset.
+const double _buttonRoom = _buttonInset + kSkyIconButtonBox - _basePadding + 6;
 
 /// How far the type is allowed to grow. `maxSpan` is 6x4, which on the default
 /// grid asks for about 1.51 — so nothing the registry permits is clamped by
@@ -295,6 +306,19 @@ class _WeatherWidgetState extends State<WeatherWidget> {
                     height: height,
                   ),
                 ),
+                // Only over a reading: with none the card is a loader or a
+                // Retry of its own, and a second button would say it twice.
+                if (reading != null)
+                  Positioned(
+                    top: scale(_buttonInset),
+                    right: scale(_buttonInset),
+                    child: SkyIconButton(
+                      icon: ShellGlyph.autorenew,
+                      size: scale(kSkyIconButtonBox),
+                      busy: store.refreshing,
+                      onTap: store.refresh,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -507,6 +531,7 @@ class _CompactLayout extends StatelessWidget {
             ],
           ),
         ),
+        SizedBox(width: scale(_buttonRoom)),
       ],
     );
   }
@@ -517,7 +542,8 @@ class _CompactLayout extends StatelessWidget {
 ///
 /// The composition is the sky's. `kCelestialCentre` puts the sun or moon at 0.78
 /// of the width and 0.27 of the height, so the top-right is the one part that is
-/// never text; the place name runs along the top-left and everything else is
+/// never text, and the refresh button has its corner; the place name runs along
+/// the top-left and everything else is
 /// anchored to the bottom, where `SkyScrim` is darkest.
 class _ExpandedLayout extends StatelessWidget {
   const _ExpandedLayout({
@@ -589,6 +615,7 @@ class _ExpandedLayout extends StatelessWidget {
                     tracking: 0.6,
                   ),
                 ),
+                SizedBox(width: scale(_buttonRoom)),
               ],
             ),
             SizedBox(height: scale(_placeGap)),

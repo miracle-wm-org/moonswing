@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:moonswing_core/config.dart';
 import 'package:moonswing/desktop/widgets/desktop_widget.dart';
 import 'package:moonswing/desktop/widgets/weather_widget.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing/modules/weather.dart';
 import 'package:moonswing/scopes.dart';
@@ -11,6 +12,7 @@ import 'package:moonswing_core/weather/weather_api.dart';
 import 'package:moonswing/weather/weather_sky.dart';
 import 'package:moonswing/weather/weather_store.dart';
 
+import 'glyph_finder.dart';
 import 'weather_fakes.dart';
 
 /// A store with a reading already in it.
@@ -250,6 +252,41 @@ void main() {
       expect(find.byType(LoadingIndicator), findsOneWidget);
       store.dispose();
     });
+
+    for (final (span, size) in [
+      ((columns: 2, rows: 1), const Size(200, 70)),
+      ((columns: 3, rows: 2), const Size(312, 204)),
+      ((columns: 6, rows: 4), const Size(636, 420)),
+    ]) {
+      testWidgets('refreshes from its top right corner at '
+          '${span.columns}x${span.rows}', (tester) async {
+        final client = FakeWeatherClient();
+        final store = WeatherStore.forTesting(client: client);
+        await pumpSurface(
+          tester,
+          WeatherWidget(span: span, store: store),
+          size: size,
+        );
+        await tester.pump();
+        expect(client.fetchCalls, 1);
+
+        final glyph = findGlyph(ShellGlyph.autorenew);
+        final centre = tester.getCenter(glyph);
+        expect(size.width - centre.dx, lessThan(40));
+        expect(centre.dy, lessThan(40));
+
+        client.pending = true;
+        await tester.tap(glyph);
+        await tester.pump();
+        expect(client.fetchCalls, 2);
+        expect(store.refreshing, isTrue);
+        expect(find.byType(LoadingIndicator), findsOneWidget);
+        // The reading stays while the next one is fetched.
+        expect(find.text('72°F'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        store.dispose();
+      });
+    }
 
     testWidgets('a failure says so and offers a retry', (tester) async {
       final client = FakeWeatherClient(
