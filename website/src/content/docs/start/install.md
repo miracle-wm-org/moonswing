@@ -24,6 +24,13 @@ The script downloads the newest snap from the
 [`nightly` release](https://github.com/miracle-wm-org/moonswing/releases/tag/nightly) and runs
 `snap install --classic --dangerous` (it is not store-signed). Re-run it to update.
 
+An update is refused while Moonswing or one of its apps is running. `--force` kills whatever is
+in the way first, and lists what it killed. Save your work in them before using it:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/miracle-wm-org/moonswing/main/install.sh | sh -s -- --force
+```
+
 ### Start it with miracle-wm
 
 ```sh
