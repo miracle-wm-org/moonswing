@@ -799,8 +799,9 @@ The calculator icon opens [Mooncalc](https://miracle-wm-org.github.io/moonswing/
 calculator under the bar: the field, the keypad and the tape. Type a
 calculation, a conversion (`5 km to mi`) or a number base (`255 in hex`).
 
-- Enter keeps the answer on the tape; `ans` is the last one. Both last until
-  the shell restarts, and are not shared with the Mooncalc window.
+- Enter keeps the answer on the tape; `ans` is the last one.
+- Closing the calculator loses nothing: the tape, `ans` and what is typed last
+  until the shell restarts. They are not shared with the Mooncalc window.
 - Escape clears the field, then closes the calculator.
 
 No settings, and not in the default layout: add `"calculator"` to a panel. The

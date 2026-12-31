@@ -1,10 +1,12 @@
-// The calculator's tape: every query answered with Enter, newest last, and
-// the answer `ans` stands for.
+// What a calculator holds: the tape — every query answered with Enter, newest
+// last — the answer `ans` stands for, and what is typed but not yet answered.
 //
-// For the window's life only. A calculator's tape is scratch paper; what is
+// All of it here and none in the page, because the shell's popup makes a new
+// page each time it opens and must find the last one's work as it was left.
+// For the window's life only — the shell's, in the popup. A calculator's tape is scratch paper; what is
 // worth keeping is copied out of it.
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import 'package:mooncalc/calc/answer.dart';
 import 'package:mooncalc/calc/expression.dart';
@@ -22,6 +24,9 @@ class TapeEntry {
 }
 
 class CalculatorSession extends ChangeNotifier {
+  /// What is typed in the field, and where the caret is in it.
+  final TextEditingController field = TextEditingController();
+
   final List<TapeEntry> _tape = [];
 
   /// Oldest first.
@@ -59,11 +64,17 @@ class CalculatorSession extends ChangeNotifier {
     return answer;
   }
 
-  /// Empties the tape and forgets `ans`.
+  /// Empties the tape and forgets `ans`. What is typed stays.
   void clear() {
     if (_tape.isEmpty && _ans == null) return;
     _tape.clear();
     _ans = null;
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    field.dispose();
+    super.dispose();
   }
 }

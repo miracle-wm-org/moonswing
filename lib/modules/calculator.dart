@@ -26,9 +26,9 @@ import 'package:moonswing/scopes.dart';
 const double kCalculatorPopupWidth = 380;
 const double kCalculatorPopupHeight = 500;
 
-/// The tape and `ans`, for the shell's life and shared by every bar: a popup
-/// closes as focus moves to another window, and what was kept in it should
-/// still be there when it is opened again.
+/// The tape, `ans` and what is typed, for the shell's life and shared by every
+/// bar: a popup closes as focus moves to another window, and what was in it
+/// should still be there when it is opened again.
 final CalculatorSession _sharedSession = CalculatorSession();
 
 /// The bar's calculator icon.
