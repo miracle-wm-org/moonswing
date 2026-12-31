@@ -11,9 +11,11 @@
 
 import 'package:flutter/widgets.dart';
 
+import 'package:moonsettings/settings/controls.dart' show SettingsIconButton;
 import 'package:moonswing/bar_button.dart';
 import 'package:moonswing_core/config.dart';
 import 'package:moonswing_core/hover_region.dart';
+import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing_core/module.dart';
 import 'package:moonswing/popup.dart';
@@ -222,50 +224,95 @@ class WeatherForecastPopup extends StatelessWidget {
           ),
           child: PopupCard(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              // `start`, never `stretch`: the popup surface is sized to its
-              // content and a stretched column reports the full width of the
-              // constraints, which is the dead space
-              // `popup_content_size_test.dart` exists to keep out of this
-              // card.
-              crossAxisAlignment: CrossAxisAlignment.start,
+            // The button is laid over the column rather than put in the header's
+            // row: that row shrink-wraps, and the table under it may be wider,
+            // so the row's end is not the card's corner.
+            child: Stack(
               children: [
-                if (reading != null) _CurrentConditions(store: store),
-                if (store.error.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    // The last reading stays on screen through a failed
-                    // refresh, so this says which one is being looked at
-                    // rather than replacing it.
-                    store.error,
-                    style: TextStyle(
-                      fontSize: ShellFontSizes.caption,
-                      color: kErrorColor,
-                    ),
-                  ),
-                ],
-                if (forecast.length > 1) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    'Forecast',
-                    style: TextStyle(
-                      color: theme.popupForeground,
-                      fontSize: ShellFontSizes.caption,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  _ForecastTable(
-                    days: forecast.skip(1).toList(),
-                    theme: theme,
-                  ),
-                ],
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  // `start`, never `stretch`: the popup surface is sized to its
+                  // content and a stretched column reports the full width of the
+                  // constraints, which is the dead space
+                  // `popup_content_size_test.dart` exists to keep out of this
+                  // card.
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (reading != null)
+                      // Its own room is kept beside the header, so the button in
+                      // the corner never sits on the day's high and low.
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          right: ShellSizes.iconButton + 8,
+                        ),
+                        child: _CurrentConditions(store: store),
+                      ),
+                    if (store.error.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        // The last reading stays on screen through a failed
+                        // refresh, so this says which one is being looked at
+                        // rather than replacing it.
+                        store.error,
+                        style: TextStyle(
+                          fontSize: ShellFontSizes.caption,
+                          color: kErrorColor,
+                        ),
+                      ),
+                    ],
+                    if (forecast.length > 1) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        'Forecast',
+                        style: TextStyle(
+                          color: theme.popupForeground,
+                          fontSize: ShellFontSizes.caption,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      _ForecastTable(
+                        days: forecast.skip(1).toList(),
+                        theme: theme,
+                      ),
+                    ],
+                  ],
+                ),
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: _RefreshButton(store: store),
+                ),
               ],
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// Asks for the weather now. A loader in the same box while it is fetched, so
+/// the card — placed once, at the size it opened with — never moves for it.
+class _RefreshButton extends StatelessWidget {
+  const _RefreshButton({required this.store});
+
+  final WeatherStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    if (store.refreshing) {
+      return const SizedBox.square(
+        dimension: ShellSizes.iconButton,
+        child: RepaintBoundary(
+          child: Center(child: LoadingIndicator(size: 12)),
+        ),
+      );
+    }
+    return SettingsIconButton(
+      icon: ShellGlyph.rotate,
+      tooltip: 'Refresh',
+      onTap: store.refresh,
     );
   }
 }

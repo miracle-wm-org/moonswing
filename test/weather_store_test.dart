@@ -211,6 +211,32 @@ void main() {
       store.dispose();
     });
 
+    test('only a refresh somebody asked for says it is refreshing', () async {
+      final client = FakeWeatherClient();
+      final store = WeatherStore.forTesting(client: client);
+      final seen = <bool>[];
+      store.addListener(() => seen.add(store.refreshing));
+
+      // The lease's own fetch, and nothing heard before it lands: this runs in
+      // the acquirer's `initState`.
+      store.acquire();
+      expect(seen, isEmpty);
+      expect(store.refreshing, isFalse);
+
+      // Asked for while that one is in flight: it is the answer.
+      await store.refresh();
+      expect(seen, [true]);
+      await pumpEventQueue();
+      expect(seen, [true, false]);
+      expect(client.fetchCalls, 1);
+
+      client.failWith = const WeatherException('offline');
+      await store.refresh();
+      expect(seen, [true, false, true, false]);
+      store.release();
+      store.dispose();
+    });
+
     test('a recovered refresh clears the error', () async {
       final client =
           FakeWeatherClient(failWith: const WeatherException('offline'));

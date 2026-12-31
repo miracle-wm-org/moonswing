@@ -21,6 +21,7 @@ import 'package:flutter/widgets.dart';
 import 'package:moonswing_core/hover_region.dart';
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/icons/shell_icon.dart';
+import 'package:moonswing_core/loading_indicator.dart';
 import 'package:moonswing_core/theme/tokens.dart';
 import 'package:moonswing/weather/weather_sky.dart'
     show kSkyForeground, kSkyMutedForeground, kSkyTextShadows;
@@ -34,6 +35,7 @@ class SkyIconButton extends StatelessWidget {
     required this.onTap,
     required this.icon,
     this.size = kSkyIconButtonBox,
+    this.busy = false,
   });
 
   final VoidCallback onTap;
@@ -47,9 +49,14 @@ class SkyIconButton extends StatelessWidget {
   /// drawn at a little over half of it.
   final double size;
 
+  /// Whether what the button asked for is still under way: a loader stands in
+  /// for the glyph, in the same box, and a press does nothing.
+  final bool busy;
+
   @override
   Widget build(BuildContext context) {
     return HoverRegion(
+      enabled: !busy,
       onTap: onTap,
       builder: (context, hovered) => AnimatedContainer(
         duration: ShellDurations.fast,
@@ -60,14 +67,23 @@ class SkyIconButton extends StatelessWidget {
           shape: BoxShape.circle,
         ),
         child: Center(
-          child: ShellIcon(
-            icon,
-            size: size * 0.6,
-            color: hovered ? kSkyForeground : kSkyMutedForeground,
-            weight: 500,
-            opticalSize: 20,
-            shadows: kSkyTextShadows,
-          ),
+          child: busy
+              // A boundary, or every frame of the arc re-records the picture
+              // the card is drawn over.
+              ? RepaintBoundary(
+                  child: LoadingIndicator(
+                    color: kSkyForeground,
+                    size: size * 0.5,
+                  ),
+                )
+              : ShellIcon(
+                  icon,
+                  size: size * 0.6,
+                  color: hovered ? kSkyForeground : kSkyMutedForeground,
+                  weight: 500,
+                  opticalSize: 20,
+                  shadows: kSkyTextShadows,
+                ),
         ),
       ),
     );

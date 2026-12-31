@@ -6,6 +6,7 @@
 // reach the network; and the parsing is where a shape change at Open-Meteo turns
 // into a crash, so it is a pure function over a decoded map.
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -189,6 +190,9 @@ class WeatherException implements Exception {
   String toString() => message;
 }
 
+/// How long one request is waited for.
+const Duration kWeatherRequestTimeout = Duration(seconds: 20);
+
 /// Open-Meteo (forecast + geocoding) and ipapi.co (the IP fallback). No key,
 /// no account, and — deliberately — no request until a widget holds a lease.
 class OpenMeteoClient implements WeatherClient {
@@ -198,9 +202,13 @@ class OpenMeteoClient implements WeatherClient {
 
   Future<String> _get(Uri url) async {
     final client = _client;
-    final response = client == null
-        ? await http.get(url)
-        : await client.get(url);
+    final request = client == null ? http.get(url) : client.get(url);
+    // Bounded: a connection that died with the network (a suspend, a changed
+    // Wi-Fi) may never answer, and the store starts no fetch over one in flight.
+    final response = await request.timeout(
+      kWeatherRequestTimeout,
+      onTimeout: () => throw WeatherException('${url.host} did not answer'),
+    );
     if (response.statusCode != 200) {
       throw WeatherException('${url.host} answered ${response.statusCode}');
     }
