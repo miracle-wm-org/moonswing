@@ -4,7 +4,7 @@
 // The shell cannot hold the selection itself — `emoji/emoji_clipboard.dart`
 // says why — and it cannot *watch* it from its own surfaces either: a client
 // only hears about the selection while one of its surfaces has keyboard focus,
-// and the history panel exists precisely to never take it. What can watch is a
+// and the history overlay exists precisely to never take it. What can watch is a
 // data-control client, which `wl-paste --watch` is (wlr- or ext-data-control,
 // whichever the compositor offers). So:
 //
@@ -53,7 +53,7 @@ enum ClipboardChange {
   sensitive,
 }
 
-/// Why the watcher is not running — a state the panel renders, with a retry.
+/// Why the watcher is not running — a state the overlay renders, with a retry.
 class ClipboardWatchFailure implements Exception {
   const ClipboardWatchFailure(
     this.message, {

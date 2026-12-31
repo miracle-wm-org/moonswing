@@ -20,10 +20,10 @@
 /// - **Silence is about interruption, so the chime is the first thing it takes.**
 ///   [NotificationStore.silenced] stops the chime exactly as it stops the bell's
 ///   shake and the floating card, and for the same reason — nothing is lost, the
-///   notification is still collected and the panel still lists it.
+///   notification is still collected and the overlay still lists it.
 /// - **A failure is a visible state.** A sound file that has been moved, or an
 ///   mpv that will not open it, leaves [NotificationSoundStore.error] set and
-///   the panel's sound row renders it. A chime that silently stopped working is
+///   the overlay's sound row renders it. A chime that silently stopped working is
 ///   indistinguishable from a quiet day.
 ///
 /// Flutter-free apart from [ChangeNotifier] and, through [ShellSoundPlayer],
@@ -63,7 +63,7 @@ class NotificationSoundStore extends ChangeNotifier {
 
   /// Why the last attempt to play made no sound, or null.
   ///
-  /// Rendered by the panel's sound row: a chime that has quietly stopped working
+  /// Rendered by the overlay's sound row: a chime that has quietly stopped working
   /// looks exactly like a machine nobody is sending notifications to.
   String? get error => _error;
 
@@ -134,7 +134,7 @@ class NotificationSoundStore extends ChangeNotifier {
   /// False means no `notifications` module is in any panel, so nothing is
   /// listening for an arrival and no configured sound will play. A real state
   /// rather than an implementation detail: it is the difference between a
-  /// chime that is switched off and one that is broken, and the panel's sound
+  /// chime that is switched off and one that is broken, and the overlay's sound
   /// row says which.
   bool get armed => _listening;
 
@@ -188,7 +188,7 @@ class NotificationSoundStore extends ChangeNotifier {
 
   /// Plays the configured sound, subject to [kNotificationSoundInterval].
   ///
-  /// Public because the panel's sound row previews with it, which is also the
+  /// Public because the overlay's sound row previews with it, which is also the
   /// one way a user can tell a misconfigured path from a quiet machine.
   void playNow({bool force = false}) {
     final at = now();
@@ -247,7 +247,7 @@ class NotificationSoundStore extends ChangeNotifier {
   ///
   /// Every writer here can be reached from inside a build: [configure] is
   /// called from the notifications module's `initState` and `didUpdateWidget`,
-  /// which both run during one, and the panel's sound row listens to this store
+  /// which both run during one, and the overlay's sound row listens to this store
   /// from a *different* FlutterView — so a synchronous `notifyListeners` would
   /// be a `markNeedsBuild` on an element already being built, which is an
   /// assertion rather than a stale frame. The same rule the leases state as

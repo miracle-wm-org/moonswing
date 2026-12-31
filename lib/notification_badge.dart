@@ -14,13 +14,13 @@ import 'package:moonswing_core/theme/tokens.dart';
 /// what arrived. A circle with a number in it tells the user only that
 /// *something* did, which on a machine they have walked back to is the question
 /// rather than the answer; the width below is what holds an application's name
-/// over a one-line summary at the panel's own reading size.
+/// over a one-line summary at the overlay's own reading size.
 const double kNotificationBadgeWidth = 328;
 const double kNotificationBadgeHeight = 76;
 
 /// The corner radius. The card's, not the theme's `popup_radius`: this floats
 /// over the wallpaper as its own surface rather than out of a bar, so it takes
-/// the shell's card rounding like the notification cards inside the panel.
+/// the shell's card rounding like the notification cards inside the overlay.
 const double kNotificationBadgeRadius = ShellRadii.card;
 
 /// The square the bell and its count sit in, at the card's leading edge.
@@ -106,7 +106,7 @@ String notificationBadgeLabel(int count) => count > 99 ? '99+' : '$count';
 ///   `notifications` module in any panel would otherwise have a shell that
 ///   silently swallows every notification. It is not a second inbox, and what it
 ///   shows of the message is a *trailer* — one line of the newest one — not the
-///   message, which is what the panel this opens is for.
+///   message, which is what the overlay this opens is for.
 /// - **It arrives by sliding in, and bounces when something lands in it.** The
 ///   entrance is a slide out of the edge it is anchored to with a bounce on the
 ///   end of it, and every further arrival replays that bounce, so a card the
@@ -130,9 +130,9 @@ String notificationBadgeLabel(int count) => count > 99 ? '99+' : '$count';
 class NotificationBadge extends StatefulWidget {
   const NotificationBadge({super.key, required this.onTap});
 
-  /// Asks for the notification panel. The root supplies this rather than the
-  /// badge poking [NotificationPanelController] itself, because the root knows
-  /// which monitor this badge is on and can open the panel on that one.
+  /// Asks for the notification list. The root supplies this rather than the
+  /// badge poking [NotificationOverlayController] itself, because the root knows
+  /// which monitor this badge is on and can open the overlay on that one.
   final VoidCallback onTap;
 
   @override
@@ -288,7 +288,7 @@ class _NotificationBadgeState extends State<NotificationBadge>
   void _onTapDown() {
     _tapped = true;
     // A tap during the departure takes the card back: the user has changed
-    // their mind about it, and the panel it opens takes it down anyway.
+    // their mind about it, and the overlay it opens takes it down anyway.
     if (_exitController.value > 0) _exitController.value = 0;
     widget.onTap();
   }
@@ -488,7 +488,7 @@ class _BadgeContent extends StatelessWidget {
                   // The body when there is one, and how much else is waiting
                   // when there is more. Never both: this is one line, and the
                   // count is the thing a user cannot get anywhere else without
-                  // opening the panel.
+                  // opening the overlay.
                   extra > 0
                       ? (extra == 1
                           ? '1 more notification'
@@ -516,7 +516,7 @@ class _BadgeContent extends StatelessWidget {
   /// only, which for a message that opens with a blank one is nothing at all.
   static String _trailer(NotificationItem? item) {
     final body = item?.body ?? '';
-    if (body.isEmpty) return 'Click to open the notification panel';
+    if (body.isEmpty) return 'Click to open the notification list';
     return body.replaceAll(_whitespace, ' ').trim();
   }
 }

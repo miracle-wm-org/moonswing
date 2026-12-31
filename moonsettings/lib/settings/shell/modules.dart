@@ -14,8 +14,6 @@ import 'package:moonswing_core/clipboard/clipboard_config.dart'
     show ClipboardConfig;
 import 'package:moonswing_core/config_store.dart';
 import 'package:moonswing_core/desktop/app_chooser.dart' show showAppChooser;
-import 'package:moonswing_core/docked_panel_config.dart'
-    show DockedPanelAnimation, DockedPanelEffect;
 import 'package:moonswing_core/icons/shell_glyph.dart';
 import 'package:moonswing_core/icons/shell_icon.dart';
 import 'package:moonswing_core/launcher/app_index.dart';
@@ -25,12 +23,9 @@ import 'package:moonswing_core/modules/dock_config.dart' show DockConfig;
 import 'package:moonlab/github/github_config.dart' show GithubConfig;
 import 'package:moonswing_core/modules/media_player_config.dart' show MediaPlayerConfig;
 import 'package:moonswing_core/network/network_status.dart' show NetworkConfig;
-import 'package:moonswing_core/modules/notifications_config.dart' show NotificationsConfig;
 import 'package:moonswing_core/modules/system_tray_config.dart' show SystemTrayConfig;
 import 'package:moonswing_core/weather/weather_config.dart' show WeatherConfig;
 import 'package:moonswing_core/modules/workspace_apps.dart' show WorkspacesConfig;
-import 'package:moonswing_core/modules/notifications_config.dart'
-    show kDefaultNotificationPanelSide, kDefaultNotificationPanelWidth;
 import 'package:moonswing_core/notification_voice.dart'
     show kDefaultNotificationSoundVolume, kNotificationSoundHint;
 import 'package:moonsettings/settings/controls.dart';
@@ -43,7 +38,6 @@ import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing_core/stocks/stock_config.dart' show StockConfig;
 import 'package:moonmonitor/system/system_monitor_config.dart'
     show SystemMonitorConfig;
-import 'package:moonswing_core/theme/overlay_effect.dart' show OverlayCurve;
 import 'package:moonswing_core/timers/timer_sound.dart'
     show kDefaultTimerVolume, kTimerSoundHint;
 
@@ -78,8 +72,7 @@ class _ModuleSetting {
       options = null,
       addHint = null,
       addLabel = null,
-      labelOf = null,
-      descriptionOf = null;
+      labelOf = null;
 
   const _ModuleSetting.number(
     this.field, {
@@ -90,15 +83,13 @@ class _ModuleSetting {
        options = null,
        addHint = null,
        addLabel = null,
-      labelOf = null,
-      descriptionOf = null;
+      labelOf = null;
 
   const _ModuleSetting.choice(
     this.field, {
     required List<String> this.options,
     required String this.defaultValue,
     this.labelOf,
-    this.descriptionOf,
     this.quick = false,
   }) : kind = _Kind.choice,
        isInt = false,
@@ -118,8 +109,7 @@ class _ModuleSetting {
       isInt = false,
       options = null,
       addLabel = null,
-      labelOf = null,
-      descriptionOf = null;
+      labelOf = null;
 
   const _ModuleSetting.stringList(this.field, {this.addHint, this.addLabel})
     : kind = _Kind.stringList,
@@ -127,8 +117,7 @@ class _ModuleSetting {
       defaultValue = null,
       isInt = false,
       options = null,
-      labelOf = null,
-      descriptionOf = null;
+      labelOf = null;
 
   /// A list of installed applications by desktop id — the dock's pins — shown
   /// by name and icon and added from the application chooser, rather than
@@ -141,8 +130,7 @@ class _ModuleSetting {
       options = null,
       addHint = null,
       addLabel = null,
-      labelOf = null,
-      descriptionOf = null;
+      labelOf = null;
 
   /// The weather location picker.
   ///
@@ -157,8 +145,7 @@ class _ModuleSetting {
       options = null,
       addHint = null,
       addLabel = null,
-      labelOf = null,
-      descriptionOf = null;
+      labelOf = null;
 
   /// The catalogue entry: the row's label, and the config path it edits.
   final SettingsField field;
@@ -185,11 +172,10 @@ class _ModuleSetting {
   /// The choices for a [_Kind.choice] row.
   final List<String>? options;
 
-  /// A [_Kind.choice] row's name and one-line description for an option,
-  /// where the config spelling is not something to show — `ease_in_out`.
-  /// Null names an option by its capitalised spelling and describes none.
+  /// A [_Kind.choice] row's name for an option, where the config spelling is
+  /// not something to show.
+  /// Null names an option by its capitalised spelling.
   final String Function(String option)? labelOf;
-  final String? Function(String option)? descriptionOf;
 
   /// Placeholder text: a [_Kind.stringList] row's free-form adder, or the
   /// compiled-in default a [_Kind.text] row falls back to when it is empty.
@@ -224,59 +210,10 @@ class _ModuleSetting {
   }
 }
 
-/// A docked panel's six `animation*` rows, which the notification panel and
-/// the clipboard history carry alike. The defaults are read off the module's
-/// own config, as every row's are.
 String _clockHourFormatLabel(String slug) => switch (slug) {
   '12' => '12-hour (2:05 PM)',
   _ => '24-hour (14:05)',
 };
-
-List<_ModuleSetting> _flyoutRows({
-  required SettingsField animation,
-  required SettingsField curve,
-  required SettingsField duration,
-  required SettingsField exitRatio,
-  required SettingsField travel,
-  required SettingsField fade,
-  required DockedPanelAnimation defaults,
-}) => [
-  _ModuleSetting.choice(
-    animation,
-    options: [for (final effect in DockedPanelEffect.values) effect.slug],
-    defaultValue: defaults.effect.slug,
-    labelOf: _flyoutEffectLabel,
-    descriptionOf: _flyoutEffectDescription,
-  ),
-  _ModuleSetting.choice(
-    curve,
-    options: [for (final curve in OverlayCurve.values) curve.slug],
-    defaultValue: defaults.curve.slug,
-    labelOf: _flyoutCurveLabel,
-    descriptionOf: _flyoutCurveDescription,
-  ),
-  _ModuleSetting.number(
-    duration,
-    defaultValue: defaults.durationMs,
-    isInt: true,
-  ),
-  _ModuleSetting.number(
-    exitRatio,
-    defaultValue: defaults.exitRatio,
-    isInt: false,
-  ),
-  _ModuleSetting.number(travel, defaultValue: defaults.travel, isInt: false),
-  _ModuleSetting.toggle(fade, defaultValue: defaults.fade),
-];
-
-String _flyoutEffectLabel(String slug) =>
-    DockedPanelEffect.fromSlug(slug)?.label ?? slug;
-String? _flyoutEffectDescription(String slug) =>
-    DockedPanelEffect.fromSlug(slug)?.description;
-String _flyoutCurveLabel(String slug) =>
-    OverlayCurve.fromSlug(slug)?.label ?? slug;
-String? _flyoutCurveDescription(String slug) =>
-    OverlayCurve.fromSlug(slug)?.description;
 
 /// One module's page in Shell › Modules: the card on the module list
 /// that pushes it, and the rows it renders.
@@ -577,31 +514,9 @@ final List<ModuleSettingsPage> moduleSettingsPages = [
   ),
   ModuleSettingsPage._(
     'notifications',
-    'Panel side, width, animation and sound',
+    'What plays when one arrives',
     ShellGlyph.bell,
     [
-      // Read when the panel opens, the clipboard history's rule: an edit here
-      // moves the next one, not the one already docked.
-      _ModuleSetting.choice(
-        SettingsCatalog.notificationsSide,
-        options: const ['left', 'right'],
-        defaultValue: kDefaultNotificationPanelSide.configName,
-        quick: true,
-      ),
-      _ModuleSetting.number(
-        SettingsCatalog.notificationsWidth,
-        defaultValue: kDefaultNotificationPanelWidth,
-        isInt: true,
-      ),
-      ..._flyoutRows(
-        animation: SettingsCatalog.notificationsAnimation,
-        curve: SettingsCatalog.notificationsAnimationCurve,
-        duration: SettingsCatalog.notificationsAnimationDuration,
-        exitRatio: SettingsCatalog.notificationsAnimationExitRatio,
-        travel: SettingsCatalog.notificationsAnimationTravel,
-        fade: SettingsCatalog.notificationsAnimationFade,
-        defaults: const NotificationsConfig().animation,
-      ),
       // A free-typed string rather than a dropdown: the shipped sounds
       // are only five of the answers, and the other two — a name out of the
       // machine's sound theme, and a path to a file of the user's own — are
@@ -689,31 +604,9 @@ final List<ModuleSettingsPage> moduleSettingsPages = [
   ),
   ModuleSettingsPage._(
     'clipboard',
-    'Side, width, animation and what is kept',
+    'What is kept, and for how long',
     ShellGlyph.clipboard,
     [
-      // Read when the panel opens: an edit here moves the next one, not the
-      // one already docked.
-      _ModuleSetting.choice(
-        SettingsCatalog.clipboardSide,
-        options: const ['left', 'right'],
-        defaultValue: const ClipboardConfig().side.configName,
-        quick: true,
-      ),
-      _ModuleSetting.number(
-        SettingsCatalog.clipboardWidth,
-        defaultValue: const ClipboardConfig().width,
-        isInt: true,
-      ),
-      ..._flyoutRows(
-        animation: SettingsCatalog.clipboardAnimation,
-        curve: SettingsCatalog.clipboardAnimationCurve,
-        duration: SettingsCatalog.clipboardAnimationDuration,
-        exitRatio: SettingsCatalog.clipboardAnimationExitRatio,
-        travel: SettingsCatalog.clipboardAnimationTravel,
-        fade: SettingsCatalog.clipboardAnimationFade,
-        defaults: const ClipboardConfig().animation,
-      ),
       _ModuleSetting.number(
         SettingsCatalog.clipboardMaxEntries,
         defaultValue: const ClipboardConfig().maxEntries,
@@ -877,7 +770,6 @@ class ModuleSettingsSection extends StatelessWidget {
           builder: (context, value) => SettingsChoice<String>(
             options: setting.options!,
             labelOf: setting.labelOf,
-            descriptionOf: setting.descriptionOf,
             value: value!,
             onChanged: (v) => store.set(path, v),
           ),

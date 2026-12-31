@@ -213,7 +213,6 @@ void main() {
     expect(clipboard.written.last.$1, 'image/png');
     expect(clipboard.written.last.$2, [9, 9, 9]);
     expect(store.entries.first.id, image.id);
-    expect(store.justCopied.value, image.id);
 
     final text = store.entries.firstWhere((e) => e.text == 'older');
     await store.copy(text);

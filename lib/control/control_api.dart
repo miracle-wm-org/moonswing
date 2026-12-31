@@ -59,7 +59,7 @@ enum ShellAction {
   openLauncher('open_launcher', 'Toggle the application launcher'),
   openSettings('open_settings', 'Open Moonsettings, the settings app'),
   openEmoji('open_emoji', 'Toggle the emoji picker'),
-  openNotifications('open_notifications', 'Toggle the notification panel'),
+  openNotifications('open_notifications', 'Toggle the notification list'),
   openPowerMenu(
     'open_power_menu',
     'Toggle the power menu (shut down, restart, suspend, lock, log out)',

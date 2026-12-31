@@ -19,9 +19,9 @@ import 'package:flutter/widgets.dart';
 /// beneath it. Hover callbacks are untouched — every `MouseRegion` below still
 /// hears its own enter and exit — only the cursor stops moving.
 ///
-/// Wraps the bars, their popups and the docked panels (the notification panel
-/// and the clipboard history). The full-screen overlays keep their I-beams: a
-/// search field there is somewhere to type, not a panel.
+/// Wraps the bars, their popups and the notification badge. The full-screen
+/// overlays keep their I-beams: a search field there is somewhere to type, not
+/// a panel.
 class DesktopCursor extends SingleChildRenderObjectWidget {
   const DesktopCursor({super.key, required Widget super.child});
 

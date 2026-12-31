@@ -582,7 +582,7 @@ const ShortcutSpec kDefaultOpenLauncher =
 const ShortcutSpec kDefaultOpenEmoji =
     ShortcutSpec(modifiers: 0x108, keysym: 0x45);
 
-/// Super+N, the notification panel.
+/// Super+N, the notification list.
 const ShortcutSpec kDefaultOpenNotifications =
     ShortcutSpec(modifiers: 0x800, keysym: 0x6e);
 
@@ -665,7 +665,7 @@ class ShortcutsConfig {
   /// The emoji picker (Ctrl+Shift+E by default).
   final ShortcutSpec? openEmoji;
 
-  /// The notification panel (Super+N by default). A toggle, exactly as the
+  /// The notification list (Super+N by default). A toggle, exactly as the
   /// bell module's own click is: the root owns the one panel and decides.
   final ShortcutSpec? openNotifications;
 

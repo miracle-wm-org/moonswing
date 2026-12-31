@@ -100,11 +100,11 @@ Module names:
 | `keyboard_layout` | Current input source; click to switch |
 | `keybinds`        | Opens Settings › Shortcuts |
 | `github`          | GitHub notifications |
-| `notifications`   | Notification bell and panel |
+| `notifications`   | Notification bell and list |
 | `scratchpad`      | Shows or hides the scratchpad (Miracle WM only) |
 | `mode`            | The window manager's current mode (Miracle WM only) |
 | `stocks`          | Stock quotes |
-| `clipboard`       | Clipboard history panel |
+| `clipboard`       | Clipboard history |
 | `calculator`      | Opens a calculator |
 
 - A module in no panel is off. A module may appear in several panels.
@@ -516,29 +516,18 @@ width = 320
 
 The shell is the desktop's notification daemon. The bell shows a count and
 shakes when something arrives; clicking it (or `open_notifications`, Super+N)
-opens the **notification panel**, docked against the right edge of the screen
-whose bar you clicked.
+opens the **notification list**, a searchable overlay like the launcher.
 
 ```toml
 [modules.notifications]
 sound = "chime"
 sound_volume = 0.7
-side = "right"
-width = 400
-animation = "slide"
 ```
 
 | Key            | Type   | Default   | Description                                                      |
 | -------------- | ------ | --------- | ---------------------------------------------------------------- |
 | `sound`        | string | `"chime"` | What plays when a notification arrives — see below               |
 | `sound_volume` | float  | `0.7`     | Volume, 0–1                                                      |
-| `side`         | string | `"right"` | Edge the panel docks against: `"left"` or `"right"`              |
-| `width`        | int    | `400`     | Panel width in pixels (240–1200)                                 |
-| `animation*`   |        |           | How the panel opens and closes — see [below](#the-panels-animation) |
-
-`side`, `width` and the animation keys apply the next time the panel opens.
-They take effect even with no bell in any bar, since the floating notification
-card opens the same panel.
 
 **`sound`** accepts:
 
@@ -550,25 +539,25 @@ card opens the same panel.
   (`~/.local/share/sounds`, `/usr/share/sounds`, `$XDG_DATA_DIRS`), e.g.
   `"message"` finds `/usr/share/sounds/freedesktop/stereo/message.oga`.
 
-A name that matches nothing is reported on the panel's **Notification sound**
+A name that matches nothing is reported on the list's **Notification sound**
 row; click the row to preview. The chime needs mpv, plays only while a
 `notifications` module is in some panel, never plays while notifications are
 silenced, and plays once for a burst.
 
-**The panel:**
+**The list:**
 
-- Each card has its actions, a **✓** to mark it read and a **✕** to remove
-  it; the header's **✓✓** marks everything read. The foot holds the silence
-  switch (also in the bell's right-click menu; stored as `[notifications]
-  silenced`) and the sound row.
+- Type to search the application, title and text. **↑**/**↓** move, **Esc** or
+  a click outside closes.
+- **Enter** or a click opens what the notification is about — its default
+  action, or the application that sent it — and closes the list. One with
+  nothing to open is marked read.
+- Under the list is the selected notification in full, with **Dismiss**
+  (Delete), **Mark read** (Ctrl+R) and its own actions. Rest the pointer on a
+  row to select it.
+- Above the list are **Mark all read**, the silence switch (also in the bell's
+  right-click menu; stored as `[notifications] silenced`) and the sound row.
 - Marking read removes nothing. It clears the bell's count and the floating
-  card. Opening the panel marks nothing read.
-- It never takes keyboard focus and stays open until you click its ×, the
-  bell, or press the shortcut. Clicking a notification that opens something
-  closes it.
-- It sits above your windows without moving them, between the top and bottom
-  bars. Clicks on its shadow reach the window beneath. Docked against the same
-  edge as the [clipboard history](#clipboard), the two sit side by side.
+  card. Opening the list marks nothing read.
 
 The bell is in the default bottom panel. An existing config is never rewritten,
 so to add it yourself:
@@ -577,39 +566,6 @@ so to add it yourself:
 [panels.bottom.layout]
 right = ["media_player", "notifications", "launcher"]
 ```
-
-#### The panel's animation
-
-Both the notification panel and the [clipboard history](#clipboard) take these
-keys, each in its own table.
-
-```toml
-[modules.notifications]
-animation = "slide"
-animation_curve = "ease_out"
-animation_duration = 150
-animation_exit_ratio = 0.75
-animation_travel = 1.0
-animation_fade = false
-```
-
-| Key                    | Type   | Default      | Description                                                                                       |
-| ---------------------- | ------ | ------------ | ------------------------------------------------------------------------------------------------- |
-| `animation`            | string | `"slide"`    | `slide`, `fade`, `reveal`, `stretch` or `none`                                                    |
-| `animation_curve`      | string | `"ease_out"` | `linear`, `ease_in`, `ease_out`, `ease_in_out`, `emphasized`, `overshoot`, `bounce` or `elastic` |
-| `animation_duration`   | int    | `150`        | Opening time in ms (0–2000); `0` turns the animation off                                          |
-| `animation_exit_ratio` | float  | `0.75`       | Closing time as a fraction of opening time (0–2)                                                  |
-| `animation_travel`     | float  | `1.0`        | Fraction of the panel's width the movement covers (0.05–1)                                        |
-| `animation_fade`       | bool   | `false`      | Also fade while moving                                                                            |
-
-- `slide` comes out of the screen edge; `fade` fades in place; `reveal`
-  uncovers the panel from the edge inwards; `stretch` grows it out of the
-  edge; `none` shows it at once.
-- Closing plays the curve in reverse. The panel never leaves the screen edge,
-  so an overshoot holds at the edge instead.
-- `animation_travel` below 1 starts the panel part-way in; pair it with
-  `animation_fade = true` to avoid a jump. Travel and fade do nothing for
-  `fade` and `none`.
 
 ### Sound Control
 
@@ -808,39 +764,31 @@ scientific keys, the converter and the programmer page are in the Mooncalc app.
 
 ### Clipboard
 
-The clipboard icon opens your **clipboard history**, docked against the left
-edge of the screen whose bar you clicked. It keeps text, pictures and files
-copied in a file manager, newest first.
+The clipboard icon opens your **clipboard history**, a searchable overlay like
+the launcher. It keeps text, pictures and files copied in a file manager,
+newest first.
 
-- Click a card to copy it again. The outlined top card is what is on the
-  clipboard now.
-- The pin keeps an entry through trimming and **Clear**; the bin deletes one.
-- The panel never takes keyboard focus, so your window keeps its cursor. It
-  stays open until you click its × or the icon again.
-- It sits above your windows without moving them, like the
-  [notification panel](#notifications); docked on the same edge, the two sit
-  side by side.
+- Type to search the text, file paths and kinds (`png`, `video`). Only the
+  first 20,000 characters of an entry are searched.
+- **Enter** or a click copies the entry and closes the overlay, ready to paste.
+  **↑**/**↓** move, **Esc** or a click outside closes.
+- Under the list is the selected entry, with **Pin** (Ctrl+P) and **Delete**
+  (Delete). Rest the pointer on a row to select it.
+- Pinned entries survive trimming and **Clear**, above the list.
 
 ```toml
 [modules.clipboard]
-side = "left"
-width = 360
 max_entries = 100
 persist = true
 max_item_mb = 32
-animation = "slide"
 ```
 
 | Key           | Type   | Default  | Description                                                              |
 | ------------- | ------ | -------- | ------------------------------------------------------------------------ |
-| `side`        | string | `"left"` | Edge the panel docks against: `"left"` or `"right"`                      |
-| `width`       | int    | `360`    | Panel width in pixels (240–1200)                                         |
 | `max_entries` | int    | `100`    | Entries kept before the oldest go (1–1000); pinned ones don't count      |
 | `persist`     | bool   | `true`   | Keep history across restarts. `false` deletes the saved history          |
 | `max_item_mb` | int    | `32`     | Skip anything larger than this, in MB (1–1024). Text is capped at 2 MB   |
-| `animation*`  |        |          | How the panel opens and closes — see [the panel's animation](#the-panels-animation) |
 
-- `side`, `width` and the animation keys apply the next time the panel opens.
 - Copied files are kept as paths, so `max_item_mb` limits pictures and media
   copied directly.
 - History is recorded only while some bar has the clipboard icon. It is
@@ -848,7 +796,7 @@ animation = "slide"
   `$XDG_STATE_HOME`). Entries a password manager marks as secret (KeePassXC
   does) are never recorded.
 - **Requires `wl-clipboard`** (`wl-paste`, `wl-copy`) and a compositor with the
-  wlr- or ext-data-control protocol. Without them the icon dims and the panel
+  wlr- or ext-data-control protocol. Without them the icon dims and the overlay
   says what is missing, with a retry.
 
 The icon is in the default bottom panel. To add it to an existing config, use
@@ -884,7 +832,7 @@ power_button = "poweroff"
 | `open_settings`       | `"super+s"`       | Open Moonsettings |
 | `open_launcher`       | `"super+d"`       | Toggle the application launcher |
 | `open_emoji`          | `"ctrl+shift+e"`  | Toggle the [emoji picker](#emoji-picker) |
-| `open_notifications`  | `"super+n"`       | Toggle the [notification panel](#notifications) |
+| `open_notifications`  | `"super+n"`       | Toggle the [notification list](#notifications) |
 | `open_power_menu`     | `"shift+super+e"` | Toggle the power menu |
 | `switch_windows`      | `"alt+tab"`       | [Window switcher](#the-window-switcher), forwards (Miracle WM only) |
 | `switch_windows_back` | `"alt+shift+tab"` | Window switcher, backwards (Miracle WM only) |
@@ -1134,7 +1082,7 @@ Colours are `#RRGGBB` or `#AARRGGBB` (`AA` is alpha: `"#33FFFFFF"` is white at ~
 | `surface_hover`        | colour | `#853953`      | Button background on hover |
 | `surface_pressed`      | colour | `#612D53`      | Button background when pressed; middle of the `accent` gradient |
 | `workspace_background` | colour | `#2C2C2C`      | The workspaces pod |
-| `popup_background`     | colour | `#2C2C2C`      | Popups, menus, the OSD, the notification panel and the clipboard history |
+| `popup_background`     | colour | `#2C2C2C`      | Popups, menus, the OSD, the launcher, the notification list and the clipboard history |
 | `popup_foreground`     | colour | `#F3F4F4`      | Text and icons in popups |
 | `control_surface`      | colour | `#39393D`      | Cards, inputs and tiles in popups and Settings |
 | `slider_track`         | colour | `#612D53`      | Unfilled part of sliders and usage bars |
@@ -1300,14 +1248,12 @@ These keys style everything that floats over the bar: popups, menus, flyouts, tr
 | `popup_shadow_offset_y` | float  | `6.0`       | Vertical offset, −64–64; positive is down |
 | `popup_animation`       | enum   | `slide`     | Entrance effect, played in reverse to close |
 | `popup_animation_duration` | int | `120`       | Entrance length in ms, 0–2000; the exit takes 3/4 of it |
-| `docked_panel_padding`  | int    | `0`         | Gap above and below the notification panel and the clipboard history, 0–256 |
 
 - A bar popup opens at the bar's inner edge, centred on its button.
 - **`popup_gap = 0` is attached mode:** the card sits flush, squares its corners on the bar side and drops its rim and shadow there. `carbon` pairs it with `popup_attach_radius = 12`. Keep a gap with a translucent `popup_background` (as `glassy` does with `8`): attached, the two translucent fills show a step in tone.
 - A rimmed bar leaves its rim out where an attached menu is open, so the outline runs round the card.
 - The shadow enlarges the popup's window, and clicks in that margin hit the popup. On the bar side it never reaches past the gap.
 - An off-palette shadow colour with zero offsets and some spread is a glow (`midnight`).
-- The [notification panel](#notifications) and the clipboard history are drawn like a popup: `popup_background` with its transparency, and `popup_texture` or `popup_image` where set. They cast the same shadow on their inner edge, using only colour, blur and spread, and stand `docked_panel_padding` off the top and bottom of the screen (measured from the bars).
 - Tooltips never attach. Menus opened at the pointer (desktop menu, category flyouts) ignore the gap. Popup sizes are not themable.
 
 **`popup_animation`** values:
@@ -1366,7 +1312,7 @@ The full-screen overlays are the launcher, the emoji picker, the power menu, the
 
 | Key                    | Type  | Default    | Description |
 | ---------------------- | ----- | ---------- | ----------- |
-| `overlay_radius`       | float | `12.0`     | Corner rounding of the launcher, emoji picker and screen-share picker cards, 0–64 |
+| `overlay_radius`       | float | `12.0`     | Corner rounding of the launcher, notification list, clipboard history, emoji picker and screen-share picker cards, 0–64 |
 | `overlay_animation`    | enum  | `scale`    | Entrance effect, played in reverse to close |
 | `overlay_animation_duration` | int | `130` | Entrance length in ms, 0–4000 |
 | `overlay_animation_exit_ratio` | float | `0.8` | Exit length as a fraction of the entrance, 0–2 |
@@ -1374,7 +1320,6 @@ The full-screen overlays are the launcher, the emoji picker, the power menu, the
 
 - The power menu, the window switcher and the prompts use `popup_radius` for their cards.
 - `none` is the real off switch. The scrim only fades.
-- The notification panel and clipboard history have their own animation keys and ignore these.
 
 **`overlay_animation`**: `none`, `fade`, `scale` (grows slightly from centre; default), `zoom` (settles back from slightly larger), `rise` (from below), `drop` (from above), `unfold` (vertically from its middle), `flip` (hinged on its horizontal middle), `swing` (hinged on its vertical middle, like a door), `spin` (turns slightly as it scales). Every effect but `none` also fades.
 
@@ -1932,7 +1877,7 @@ The GitHub sign-in asks only for `notifications` by default, which leaves out pr
 
 ## Notifications
 
-`[notifications]` stores the notification bell's **silence** switch. The shell writes it when you use *Silence notifications* in the bell's right-click menu or the switch in the notification panel. It survives a restart.
+`[notifications]` stores the notification bell's **silence** switch. The shell writes it when you use *Silence notifications* in the bell's right-click menu or the switch in the notification list. It survives a restart.
 
 ```toml
 [notifications]
@@ -1943,7 +1888,7 @@ silenced = false
 |-----|------|---------|-------------|
 | `silenced` | bool | `false` | Silence notifications |
 
-While silenced, notifications still arrive and collect in the panel, but the bell doesn't shake, the chime doesn't play and the floating card doesn't appear. The bell shows a crossed-out icon. The chime itself is set under `[modules.notifications]`.
+While silenced, notifications still arrive and collect in the list, but the bell doesn't shake, the chime doesn't play and the floating card doesn't appear. The bell shows a crossed-out icon. The chime itself is set under `[modules.notifications]`.
 
 ## On-Screen Indicator
 

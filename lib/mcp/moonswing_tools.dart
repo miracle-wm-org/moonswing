@@ -737,7 +737,7 @@ List<McpTool> _shellTools(ShellBusClient shell) {
     McpTool(
       name: 'shell_list_notifications',
       title: 'List notifications',
-      description: 'The notifications in the shell\'s notification panel, '
+      description: 'The notifications in the shell\'s notification list, '
           'newest first: id, app, summary, body, when it arrived and whether '
           'it has been read.',
       readOnly: true,
@@ -785,7 +785,7 @@ List<McpTool> _shellTools(ShellBusClient shell) {
     McpTool(
       name: 'shell_dismiss_notification',
       title: 'Dismiss notifications',
-      description: 'Removes one notification from the panel by id, or all of '
+      description: 'Removes one notification from the list by id, or all of '
           'them. Cannot be undone.',
       properties: {
         'id': Schema.integer('From shell_list_notifications.', min: 1),
@@ -806,7 +806,7 @@ List<McpTool> _shellTools(ShellBusClient shell) {
       name: 'shell_set_do_not_disturb',
       title: 'Do not disturb',
       description: 'Silences notification pop-ups and sounds, or lets them '
-          'through again. Notifications still collect in the panel.',
+          'through again. Notifications still collect in the list.',
       properties: {'enabled': Schema.boolean('True to silence.')},
       required: ['enabled'],
       idempotent: true,

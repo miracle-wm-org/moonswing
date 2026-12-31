@@ -173,7 +173,7 @@ class _KeyboardLayoutState extends State<KeyboardLayout>
 /// The card the bar module opens.
 ///
 /// Public because in its one real home it is inside a layer-shell window no
-/// widget test can pump — `NotificationPanel`'s reason.
+/// widget test can pump — `NotificationOverlay`'s reason.
 class KeyboardLayoutPopup extends StatelessWidget {
   const KeyboardLayoutPopup({super.key, required this.store, this.onClose});
 
