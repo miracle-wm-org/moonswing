@@ -14,4 +14,5 @@ export 'src/glyph.dart';
 export 'src/host.dart';
 export 'src/hover_region.dart';
 export 'src/navigation.dart';
+export 'src/search_scopes.dart';
 export 'src/style.dart';
