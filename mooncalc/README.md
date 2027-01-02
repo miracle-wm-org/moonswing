@@ -10,7 +10,9 @@ answers the same queries with.
 - `lib/calculator/` — the Calculator page: the tape, `ans` and what is typed (`CalculatorSession`), the field,
   the keypad.
 - `lib/converter/`, `lib/programmer/` — the Converter and Programmer pages.
-- `lib/app/` + `lib/main.dart` — the standalone app: the three pages in the shared app layout,
+- `lib/time/` — the Time page: the formats a time is written in and the arithmetic between them
+  (`time_formats.dart`, pure), the time zones (`zones.dart`, over `package:timezone`).
+- `lib/app/` + `lib/main.dart` — the standalone app: the five pages in the shared app layout,
   in a `MoonswingStandaloneApp`. `mooncalc converter` opens on that page.
 
 Everything the app needs from around it — theme, icons, controls, the clipboard — comes from

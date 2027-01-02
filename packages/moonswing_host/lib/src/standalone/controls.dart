@@ -47,10 +47,14 @@ class _Float extends StatefulWidget {
     required this.card,
     required this.child,
     this.onClosed,
+    this.above = false,
   });
 
   final OverlayPortalController controller;
   final LayerLink anchor;
+
+  /// Whether the card sits over its trigger rather than under it.
+  final bool above;
   final WidgetBuilder card;
   final Widget child;
   final VoidCallback? onClosed;
@@ -75,10 +79,13 @@ class _FloatState extends State<_Float> {
         CompositedTransformFollower(
           link: widget.anchor,
           showWhenUnlinked: false,
-          targetAnchor: Alignment.bottomLeft,
-          offset: const Offset(0, 4),
+          targetAnchor: widget.above ? Alignment.topLeft : Alignment.bottomLeft,
+          followerAnchor: widget.above
+              ? Alignment.bottomLeft
+              : Alignment.topLeft,
+          offset: Offset(0, widget.above ? -_kFloatGap : _kFloatGap),
           child: Align(
-            alignment: Alignment.topLeft,
+            alignment: widget.above ? Alignment.bottomLeft : Alignment.topLeft,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () {},
@@ -255,6 +262,16 @@ class StandaloneBanner extends StatelessWidget {
   }
 }
 
+/// The gap between a float and what opened it.
+const double _kFloatGap = 4;
+
+/// The tallest a dropdown's list stands, where the window has the room.
+const double _kDropdownMaxHeight = 320;
+
+/// How many choices a dropdown has before it opens with a field to filter
+/// them by — the shell's own threshold (`SettingsDropdown.searchFrom`).
+const int kStandaloneDropdownSearchFrom = 8;
+
 class StandaloneDropdown<T> extends StatefulWidget {
   const StandaloneDropdown(this.spec, {super.key});
 
@@ -267,11 +284,39 @@ class StandaloneDropdown<T> extends StatefulWidget {
 class _StandaloneDropdownState<T> extends State<StandaloneDropdown<T>> {
   final OverlayPortalController _portal = OverlayPortalController();
   final LayerLink _anchor = LayerLink();
+  final TextEditingController _filter = TextEditingController();
+  final FocusNode _filterFocus = FocusNode();
+
+  /// Where the list goes and how tall it may be, decided as it opens: under
+  /// the trigger, or over it where there is too little room below and more
+  /// above.
+  bool _above = false;
+  double _maxHeight = _kDropdownMaxHeight;
+
+  bool get _searches =>
+      widget.spec.items.length >= kStandaloneDropdownSearchFrom;
 
   void _open() {
     if (_portal.isShowing) return;
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final trigger = context.findRenderObject()! as RenderBox;
+    final top = trigger.localToGlobal(Offset.zero, ancestor: overlay).dy;
+    final below =
+        overlay.size.height - top - trigger.size.height - 2 * _kFloatGap;
+    final over = top - 2 * _kFloatGap;
+    _filter.clear();
+    setState(() {
+      _above = below < _kDropdownMaxHeight && over > below;
+      _maxHeight = (_above ? over : below).clamp(0.0, _kDropdownMaxHeight);
+    });
     _portal.show();
     StandaloneFloats.add(_close);
+    if (_searches) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _portal.isShowing) _filterFocus.requestFocus();
+      });
+    }
   }
 
   void _close() {
@@ -279,9 +324,73 @@ class _StandaloneDropdownState<T> extends State<StandaloneDropdown<T>> {
     if (_portal.isShowing) _portal.hide();
   }
 
+  void _choose(T value) {
+    _close();
+    widget.spec.onSelected(value);
+  }
+
+  /// The choices holding every word of what is typed, in their own order.
+  List<MoonswingDropdownItem<T>> get _matches {
+    final words = _filter.text.toLowerCase().split(RegExp(r'\s+'));
+    return [
+      for (final item in widget.spec.items)
+        if (words.every(item.label.toLowerCase().contains)) item,
+    ];
+  }
+
+  Widget _row(MoonswingDropdownItem<T> item) => _MenuRow(
+    label: item.label,
+    selected: item.value == widget.spec.selected,
+    onTap: () => _choose(item.value),
+  );
+
+  /// A long list: the filter over the choices it leaves, built as they scroll
+  /// into view. Enter takes the first.
+  Widget _searchList() => ListenableBuilder(
+    listenable: _filter,
+    builder: (context, _) {
+      final matches = _matches;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 2, 6, 6),
+            child: StandaloneTextField(
+              MoonswingTextField(
+                controller: _filter,
+                focusNode: _filterFocus,
+                hint: 'Search',
+                onChanged: (_) {},
+                onSubmitted: (_) {
+                  // Read afresh: a key and Enter can come in one frame.
+                  final found = _matches;
+                  if (found.isNotEmpty) _choose(found.first.value);
+                },
+              ),
+            ),
+          ),
+          Flexible(
+            child: matches.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.all(10),
+                    child: MoonswingHint('No matches.'),
+                  )
+                : ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: matches.length,
+                    itemBuilder: (context, index) => _row(matches[index]),
+                  ),
+          ),
+        ],
+      );
+    },
+  );
+
   @override
   void dispose() {
     StandaloneFloats.remove(_close);
+    _filter.dispose();
+    _filterFocus.dispose();
     super.dispose();
   }
 
@@ -289,6 +398,7 @@ class _StandaloneDropdownState<T> extends State<StandaloneDropdown<T>> {
   Widget build(BuildContext context) {
     final theme = MoonswingStyle.of(context);
     final spec = widget.spec;
+    final searches = _searches;
     String? label;
     for (final item in spec.items) {
       if (item.value == spec.selected) label = item.label;
@@ -297,6 +407,7 @@ class _StandaloneDropdownState<T> extends State<StandaloneDropdown<T>> {
       builder: (context, constraints) => _Float(
         controller: _portal,
         anchor: _anchor,
+        above: _above,
         onClosed: () => StandaloneFloats.remove(_close),
         card: (context) => ConstrainedBox(
           constraints: BoxConstraints(
@@ -305,27 +416,24 @@ class _StandaloneDropdownState<T> extends State<StandaloneDropdown<T>> {
               240,
               constraints.maxWidth.isFinite ? constraints.maxWidth : 0,
             ),
-            maxHeight: 320,
+            maxHeight: _maxHeight,
           ),
           child: StandaloneCard(
             padding: const EdgeInsets.symmetric(vertical: 4),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final item in spec.items)
-                    _MenuRow(
-                      label: item.label,
-                      selected: item.value == spec.selected,
-                      onTap: () {
-                        _close();
-                        spec.onSelected(item.value);
-                      },
+            child: searches
+                ? CallbackShortcuts(
+                    bindings: {
+                      const SingleActivator(LogicalKeyboardKey.escape): _close,
+                    },
+                    child: _searchList(),
+                  )
+                : SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [for (final item in spec.items) _row(item)],
                     ),
-                ],
-              ),
-            ),
+                  ),
           ),
         ),
         child: MoonswingHoverRegion(
@@ -609,9 +717,8 @@ class _StandaloneEditableTextState extends State<StandaloneEditableText>
   @override
   Widget build(BuildContext context) {
     final theme = MoonswingStyle.of(context);
-    final style = DefaultTextStyle.of(
-      context,
-    ).style.copyWith(color: theme.popupForeground, fontSize: widget.fontSize);
+    final style = DefaultTextStyle.of(context).style
+        .copyWith(color: theme.popupForeground, fontSize: widget.fontSize);
     final multiline = widget.maxLines > 1 && !widget.obscureText;
     final field = EditableText(
       key: editableTextKey,
