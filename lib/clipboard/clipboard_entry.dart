@@ -425,10 +425,29 @@ String formatCopiedAt(DateTime at, DateTime now) {
   return at.year == now.year ? date : '$date ${at.year}';
 }
 
-/// A text entry's preview: the text with its outer blank lines dropped and
-/// cut short, since the preview shows at most a few lines of it.
-String clipboardTextPreview(String text, {int maxChars = 400}) {
-  final trimmed = text.trim();
-  if (trimmed.length <= maxChars) return trimmed;
-  return '${trimmed.substring(0, maxChars)}…';
+/// The whole of [text] in pieces of whole lines, each at most about [maxChars]
+/// long, to be laid out one under the other as they come into view. Only a line
+/// longer than that is broken, at a space where it has one. Blank lines around
+/// the text are dropped.
+List<String> clipboardTextPieces(String text, {int maxChars = 2000}) {
+  final body = text.trimRight().replaceFirst(RegExp(r'^\s*\n'), '');
+  final pieces = <String>[];
+  var start = 0;
+  while (body.length - start > maxChars) {
+    final limit = start + maxChars;
+    var end = body.lastIndexOf('\n', limit);
+    if (end <= start) end = body.lastIndexOf(' ', limit);
+    if (end > start) {
+      pieces.add(body.substring(start, end));
+      // The break itself is the gap between two pieces.
+      start = end + 1;
+      continue;
+    }
+    // Never between the halves of a surrogate pair.
+    end = (body.codeUnitAt(limit) & 0xFC00) == 0xDC00 ? limit - 1 : limit;
+    pieces.add(body.substring(start, end));
+    start = end;
+  }
+  pieces.add(body.substring(start));
+  return pieces;
 }

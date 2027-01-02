@@ -111,6 +111,23 @@ void main() {
     matching: find.text(text, findRichText: true),
   );
 
+  /// One of the buttons on the row at [index] of the list as it stands.
+  Finder button(String name, [int index = 0]) =>
+      find.byKey(ValueKey((name, store.entries[index].id)));
+
+  /// [text] as it is floated beside the card.
+  Finder floated(String text) => find.descendant(
+    of: find.byType(CustomScrollView),
+    matching: find.text(text),
+  );
+
+  Future<TestGesture> mouseAt(WidgetTester tester, Offset at) async {
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: at);
+    addTearDown(mouse.removePointer);
+    return mouse;
+  }
+
   Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
     await tester.sendKeyEvent(key);
     await tester.pump();
@@ -161,7 +178,7 @@ void main() {
     await tester.pump();
     expect(find.text('Nothing matches'), findsOneWidget);
     // Nothing selected, so nothing to act on, by button or by key.
-    expect(find.text('Delete'), findsNothing);
+    expect(button('delete'), findsNothing);
     await press(tester, LogicalKeyboardKey.enter);
     expect(copied, isEmpty);
     expect(closed, 0);
@@ -188,40 +205,120 @@ void main() {
     expect(closed, 1);
   });
 
-  testWidgets('the controls act on the selected entry and stay open', (
+  testWidgets('every row has buttons, which act on it alone', (tester) async {
+    await seed(tester, ['a', 'b', 'c']);
+    await pumpOverlay(tester);
+
+    // The one in the middle, while the first is the selected one.
+    await tester.tap(button('pin', 1));
+    await tester.pump();
+    expect(store.entries.map((e) => e.pinned), [false, true, false]);
+    await tester.tap(button('delete', 1));
+    await tester.pump();
+    expect(store.entries.map((e) => e.text), ['c', 'a']);
+    expect(copied, isEmpty);
+    expect(closed, 0);
+
+    await tester.tap(button('copy', 1));
+    await tester.pump();
+    expect(copied, ['a']);
+    expect(closed, 1);
+  });
+
+  testWidgets('the keys act on the selected entry and stay open', (
     tester,
   ) async {
     await seed(tester, ['a', 'b', 'c']);
     await pumpOverlay(tester);
 
-    // Outside the list, all of them.
-    for (final label in ['Clear', 'Copy', 'Pin', 'Delete']) {
-      expect(find.text(label), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(ListView),
-          matching: find.text(label),
-        ),
-        findsNothing,
-      );
-    }
-
     await press(tester, LogicalKeyboardKey.arrowDown);
-    await tester.tap(find.text('Pin'));
-    await tester.pump();
-    expect(store.entries[1].pinned, isTrue);
-    expect(find.text('Unpin'), findsOneWidget);
-
-    await tester.tap(find.text('Delete'));
-    await tester.pump();
+    await press(tester, LogicalKeyboardKey.delete);
     expect(store.entries.map((e) => e.text), ['c', 'a']);
     // The one that moved up into its place is selected.
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await press(tester, LogicalKeyboardKey.keyP);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     expect(store.entries.last.pinned, isTrue);
-    expect(copied, isEmpty);
     expect(closed, 0);
+  });
+
+  testWidgets('resting on an entry shows all of it beside the card', (
+    tester,
+  ) async {
+    final long = [for (var i = 0; i < 2000; i++) 'line $i'].join('\n');
+    await seed(tester, [long, 'short one']);
+    await pumpOverlay(tester);
+    // Nothing under the list, and nothing until it is asked for.
+    expect(find.byType(CustomScrollView), findsNothing);
+
+    final mouse = await mouseAt(tester, Offset.zero);
+    final short = tester.getRect(row('short one'));
+    await mouse.moveTo(short.centerLeft + const Offset(4, 0));
+    await tester.pump(kHistoryHoverRest * 2);
+    expect(floated('short one'), findsOneWidget);
+    final list = tester.getRect(find.byType(ListView));
+    final float = tester.getRect(find.byType(CustomScrollView));
+    expect(float.left, greaterThan(list.right));
+    expect(float.height, lessThan(40), reason: 'as short as its contents');
+
+    // On to the long one, then into what it shows, which stays and scrolls.
+    await mouse.moveTo(short.centerLeft + const Offset(4, kHistoryRowHeight));
+    await tester.pump(kHistoryHoverRest * 2);
+    expect(floated('short one'), findsNothing);
+    await mouse.moveTo(tester.getCenter(find.byType(CustomScrollView)));
+    await tester.pump(kHistoryHoverLeave * 2);
+    expect(find.byType(CustomScrollView), findsOneWidget);
+    await tester.tap(find.byType(CustomScrollView));
+    expect(closed, 0);
+    final position = tester
+        .state<ScrollableState>(
+          find.descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .position;
+    for (var i = 0; i < 20; i++) {
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pump();
+    }
+    expect(find.textContaining('line 1999'), findsOneWidget);
+
+    await mouse.moveTo(const Offset(5, 5));
+    await tester.pump(kHistoryHoverLeave * 2);
+    expect(find.byType(CustomScrollView), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the arrows show what they move to, and typing hides it', (
+    tester,
+  ) async {
+    await seed(tester, ['a', 'b']);
+    await pumpOverlay(tester);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(floated('a'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), 'b');
+    await tester.pump();
+    expect(find.byType(CustomScrollView), findsNothing);
+  });
+
+  testWidgets('with no room beside the card it covers neither its row nor a '
+      'click', (tester) async {
+    await seed(tester, ['a', 'b', 'c']);
+    await pumpOverlay(tester);
+    tester.view.physicalSize = const Size(800, 600);
+    await tester.pumpAndSettle();
+
+    final mouse = await mouseAt(tester, Offset.zero);
+    await mouse.moveTo(tester.getCenter(row('c')));
+    await tester.pump(kHistoryHoverRest * 2);
+    expect(floated('c'), findsOneWidget);
+    expect(
+      tester.getRect(find.byType(CustomScrollView)).top,
+      greaterThan(tester.getRect(row('c')).bottom),
+    );
+    await tester.tap(row('b'), warnIfMissed: false);
+    expect(copied, ['b']);
   });
 
   testWidgets('Delete is the field\'s while it has something to delete', (
@@ -249,25 +346,21 @@ void main() {
     await seed(tester, ['a', 'b', 'c', 'd']);
     await pumpOverlay(tester);
 
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: tester.getCenter(row('d')));
-    addTearDown(mouse.removePointer);
-    // Down across the list to the controls, never stopping.
+    final mouse = await mouseAt(tester, tester.getCenter(row('d')));
+    // Up across the list and off it, never stopping.
     for (final text in ['c', 'b', 'a']) {
       await mouse.moveTo(tester.getCenter(row(text)));
       await tester.pump(kHistoryHoverRest ~/ 2);
     }
-    await mouse.moveTo(tester.getCenter(find.text('Delete')));
+    await mouse.moveTo(const Offset(5, 5));
     await tester.pump(kHistoryHoverRest * 2);
-    await tester.tap(find.text('Delete'));
-    await tester.pump();
+    await press(tester, LogicalKeyboardKey.delete);
     expect(store.entries.map((e) => e.text), ['c', 'b', 'a']);
 
     // Resting on one does select it.
     await mouse.moveTo(tester.getCenter(row('b')));
     await tester.pump(kHistoryHoverRest * 2);
-    await tester.tap(find.text('Delete'));
-    await tester.pump();
+    await press(tester, LogicalKeyboardKey.delete);
     expect(store.entries.map((e) => e.text), ['c', 'a']);
   });
 

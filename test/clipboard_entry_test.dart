@@ -254,4 +254,28 @@ void main() {
       expect(watchFailureFor(3, '').message, contains('exit code 3'));
     });
   });
+
+  group('clipboardTextPieces', () {
+    test('a short text is one piece, its indent kept', () {
+      expect(clipboardTextPieces('\n\n  a\n b\n\n'), ['  a\n b']);
+      expect(clipboardTextPieces(''), ['']);
+    });
+
+    test('a long one loses nothing, and breaks between lines', () {
+      final text = [for (var i = 0; i < 500; i++) 'line $i'].join('\n');
+      final pieces = clipboardTextPieces(text, maxChars: 100);
+      expect(pieces.length, greaterThan(10));
+      expect(pieces.join('\n'), text);
+      expect(pieces.every((p) => p.length <= 100), isTrue);
+    });
+
+    test('one endless line is cut, never through a character', () {
+      final text = 'x${'😀' * 300}';
+      final pieces = clipboardTextPieces(text, maxChars: 100);
+      expect(pieces.join(), text);
+      for (final piece in pieces) {
+        expect(piece.codeUnits.last & 0xFC00, isNot(0xD800));
+      }
+    });
+  });
 }

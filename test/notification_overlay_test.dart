@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:moonswing/history_overlay.dart';
 import 'package:moonswing_core/config.dart';
 import 'package:moonswing/modules/notifications.dart';
 import 'package:moonswing/notification_service.dart';
@@ -291,6 +292,97 @@ void _activationTests(NotificationStore store) {
       seed(body: 'The first line\nand the second');
       await pumpPanel(tester);
       expect(find.text('The first line\nand the second'), findsOneWidget);
+    });
+
+    testWidgets('search and list are left of the entry, settings below both', (
+      tester,
+    ) async {
+      seed(body: 'The first line\nand the second');
+      await pumpPanel(tester);
+
+      final list = tester.getRect(find.byType(ListView));
+      final field = tester.getRect(find.byType(EditableText));
+      final body = tester.getRect(find.text('The first line\nand the second'));
+      expect(field.bottom, lessThan(list.top));
+      expect(field.right, lessThan(list.right));
+      expect(body.left, greaterThan(list.right));
+      for (final type in [NotificationSilenceRow, NotificationSoundRow]) {
+        expect(
+          tester.getRect(find.byType(type)).top,
+          greaterThan(list.bottom),
+        );
+      }
+    });
+
+    testWidgets('the pane opens from the selected row, wherever it is', (
+      tester,
+    ) async {
+      for (var i = 0; i < 20; i++) {
+        seed(summary: 'number $i.');
+      }
+      await pumpPanel(tester);
+
+      final paint = find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is HistoryTabPainter,
+      );
+      // Where the tab is drawn, on the screen.
+      Rect? tab() {
+        final painter =
+            tester.widget<CustomPaint>(paint).painter! as HistoryTabPainter;
+        final box = tester.getRect(paint);
+        return painter.tabRect(box.size)?.shift(box.topLeft);
+      }
+
+      void expectTabOn(String text) {
+        final title = tester.getRect(row(text));
+        expect(tab()!.top, lessThan(title.top));
+        expect(tab()!.bottom, greaterThan(title.bottom));
+        // Reaches the pane, which starts where the list ends.
+        expect(
+          tab()!.right,
+          moreOrLessEquals(
+            tester.getRect(find.byType(ListView)).right,
+            epsilon: 1,
+          ),
+        );
+      }
+
+      expectTabOn('number 19.');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expectTabOn('number 18.');
+      for (var i = 0; i < 18; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      }
+      await tester.pump();
+      expectTabOn('number 0.');
+
+      // Scrolled out of sight, the tab goes with its row.
+      final position = tester
+          .state<ScrollableState>(
+            find.descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            ),
+          )
+          .position;
+      position.jumpTo(0);
+      await tester.pump();
+      expect(tab(), isNull);
+    });
+
+    testWidgets('a daemon failure arriving keeps what was typed', (
+      tester,
+    ) async {
+      seed(summary: 'Invoice');
+      await pumpPanel(tester);
+      await tester.enterText(find.byType(EditableText), 'invoice');
+      store.reportDaemonUnavailable('gone');
+      await tester.pumpAndSettle();
+      final field = tester.widget<EditableText>(find.byType(EditableText));
+      expect(field.controller.text, 'invoice');
+      expect(field.focusNode.hasFocus, isTrue);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('many long actions share the row', (tester) async {
