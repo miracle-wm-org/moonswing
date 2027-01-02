@@ -812,6 +812,30 @@ class FileBrowserController extends ChangeNotifier {
     return [for (var i = low; i <= high; i++) shown[i].path];
   }
 
+  /// Selects what a band drawn over the folder covers: [swept], in the order
+  /// shown, over what was selected [before] it began. Alone it replaces that;
+  /// [toggle] (Ctrl) turns each covered entry over, and [add] (Shift) adds
+  /// them. [backwards] is a band pulled up, whose end is its first entry.
+  void selectSwept(
+    List<String> swept, {
+    required Set<String> before,
+    bool toggle = false,
+    bool add = false,
+    bool backwards = false,
+  }) {
+    if (!allowMultiple) return;
+    final covered = swept.toSet();
+    selection.replace(
+      toggle
+          ? before.difference(covered).union(covered.difference(before))
+          : add
+          ? before.union(covered)
+          : covered,
+      anchor: swept.isEmpty ? null : (backwards ? swept.last : swept.first),
+      cursor: swept.isEmpty ? null : (backwards ? swept.first : swept.last),
+    );
+  }
+
   void selectAll() {
     if (!allowMultiple || visible.isEmpty) return;
     selection.replace(

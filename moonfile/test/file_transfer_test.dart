@@ -355,7 +355,8 @@ void main() {
       await settle(tester);
       final gesture = await pressOn(
         tester,
-        find.byKey(ValueKey(fixture.p('home/Documents/plan.md'))),
+        // By its name: a pull on the rest of a row selects.
+        find.text('plan.md'),
       );
       await gesture.moveBy(const Offset(30, 0));
       await tester.pump();
