@@ -774,8 +774,10 @@ newest first.
   first 20,000 characters of an entry are searched.
 - **Enter** or a click copies the entry and closes the overlay, ready to paste.
   **↑**/**↓** move, **Esc** or a click outside closes.
-- Under the list is the selected entry, with **Pin** (Ctrl+P) and **Delete**
-  (Delete). Rest the pointer on a row to select it.
+- Each entry has **Copy**, **Pin** (Ctrl+P) and **Delete** (Delete) buttons; the
+  keys act on the selected one.
+- Rest the pointer on an entry, or move to it with the arrows, to see all of it
+  beside the list. A long one scrolls.
 - Pinned entries survive trimming and **Clear**, above the list.
 
 ```toml

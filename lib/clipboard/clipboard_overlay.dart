@@ -18,9 +18,9 @@ import 'package:moonswing_core/shared_scopes.dart';
 import 'package:moonswing_core/theme/theme_config.dart';
 import 'package:moonswing_core/theme/tokens.dart';
 
-/// How much of a text entry is laid out under the list. It scrolls, but a
-/// copied log file is not all to be shaped for a pane five lines tall.
-const int _previewChars = 4000;
+/// The tallest a picture is shown. One is read whole at a glance, so it need
+/// not fill the screen as a long text does.
+const double _pictureHeight = 480;
 
 class ClipboardOverlay extends StatefulWidget {
   const ClipboardOverlay({
@@ -137,28 +137,66 @@ class _ClipboardOverlayState extends State<ClipboardOverlay> {
       previewBuilder: (context, entry) =>
           _ClipboardPreview(entry: entry, store: _store),
       itemControls: (entry, finish) => [
-        HistoryControl(
-          label: 'Copy',
+        _RowButton(
+          key: ValueKey(('copy', entry.id)),
           icon: ShellGlyph.copy,
-          shortcut: 'Enter',
           onTap: () => finish(() => widget.onCopy(entry)),
         ),
-        HistoryControl(
-          label: entry.pinned ? 'Unpin' : 'Pin',
+        _RowButton(
+          key: ValueKey(('pin', entry.id)),
           icon: ShellGlyph.pin,
-          shortcut: 'Ctrl+P',
+          active: entry.pinned,
           onTap: () => _store.togglePin(entry),
         ),
-        HistoryControl(
-          label: 'Delete',
+        _RowButton(
+          key: ValueKey(('delete', entry.id)),
           icon: ShellGlyph.trashCan,
-          shortcut: 'Del',
+          hoverColor: kErrorColor,
           onTap: () => _store.remove(entry),
         ),
       ],
       onSelect: widget.onCopy,
       onDelete: _store.remove,
       shortcuts: {LogicalKeyboardKey.keyP: _store.togglePin},
+    );
+  }
+}
+
+/// One of a row's buttons. [active] is lit, on a tint of its own: a pinned
+/// entry's pin, which is also how the list says it is pinned.
+class _RowButton extends StatelessWidget {
+  const _RowButton({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    this.active = false,
+    this.hoverColor,
+  });
+
+  final ShellGlyph icon;
+  final VoidCallback onTap;
+  final bool active;
+  final Color? hoverColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ThemeScope.of(context);
+    return RepaintBoundary(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: active ? theme.popupForeground.withValues(alpha: 0.16) : null,
+          borderRadius: BorderRadius.circular(ShellRadii.control),
+        ),
+        child: SettingsIconButton(
+          icon: icon,
+          size: ShellFontSizes.body,
+          color: theme.popupForeground.withValues(alpha: active ? 1 : 0.55),
+          // The row behind is a fill of the accent's in some palettes, so not
+          // the accent.
+          hoverColor: hoverColor ?? theme.popupForeground,
+          onTap: onTap,
+        ),
+      ),
     );
   }
 }
@@ -206,14 +244,6 @@ class _ClipboardRow extends StatelessWidget {
             trailing: formatCopiedAt(entry.copiedAt, now),
           ),
         ),
-        if (entry.pinned) ...[
-          const SizedBox(width: 10),
-          ShellIcon(
-            ShellGlyph.pin,
-            size: ShellFontSizes.caption,
-            color: theme.popupForeground,
-          ),
-        ],
       ],
     );
   }
@@ -230,7 +260,8 @@ class _ClipboardRow extends StatelessWidget {
   };
 }
 
-/// The selected entry, as much of it as there is room for.
+/// An entry in full, as short as its contents; what is taller than the room it
+/// is given scrolls.
 class _ClipboardPreview extends StatelessWidget {
   const _ClipboardPreview({required this.entry, required this.store});
 
@@ -242,35 +273,113 @@ class _ClipboardPreview extends StatelessWidget {
     final theme = ThemeScope.of(context);
     switch (entry.kind) {
       case ClipboardKind.text:
-        return SingleChildScrollView(
-          child: Text(
-            clipboardTextPreview(entry.text ?? '', maxChars: _previewChars),
-            style: TextStyle(
-              fontSize: ShellFontSizes.body,
-              height: 1.3,
-              color: theme.popupForeground,
-            ),
-          ),
-        );
+        return _TextPreview(text: entry.text ?? '');
       case ClipboardKind.image:
-        return _Thumbnail(path: store.payloadPath(entry)!);
+        return _Picture(path: store.payloadPath(entry)!);
       case ClipboardKind.files:
         return _FileList(paths: entry.paths);
       case ClipboardKind.media:
       case ClipboardKind.binary:
-        return Align(
-          alignment: Alignment.topLeft,
-          child: Text(
-            entry.mime,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: ShellFontSizes.body,
-              color: theme.muted,
-            ),
-          ),
+        return Text(
+          '${entry.mime} · ${formatClipboardSize(entry.size)}',
+          style: TextStyle(fontSize: ShellFontSizes.body, color: theme.muted),
         );
     }
+  }
+}
+
+/// All of a text, in pieces: it may be two megabytes, and shaping that as one
+/// paragraph would hold up every bar. Only the pieces in view are laid out.
+class _TextPreview extends StatefulWidget {
+  const _TextPreview({required this.text});
+
+  final String text;
+
+  @override
+  State<_TextPreview> createState() => _TextPreviewState();
+}
+
+class _TextPreviewState extends State<_TextPreview> {
+  late List<String> _pieces = clipboardTextPieces(widget.text);
+
+  @override
+  void didUpdateWidget(_TextPreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.text != oldWidget.text) {
+      _pieces = clipboardTextPieces(widget.text);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ThemeScope.of(context);
+    return _LazyColumn(
+      count: _pieces.length,
+      itemBuilder: (context, index) => Text(
+        _pieces[index],
+        style: TextStyle(
+          fontSize: ShellFontSizes.body,
+          height: 1.3,
+          color: theme.popupForeground,
+        ),
+      ),
+    );
+  }
+}
+
+/// A scrolling column as short as its children, which builds only those in
+/// view.
+class _LazyColumn extends StatelessWidget {
+  const _LazyColumn({required this.count, required this.itemBuilder});
+
+  final int count;
+  final IndexedWidgetBuilder itemBuilder;
+
+  @override
+  Widget build(BuildContext context) => CustomScrollView(
+    primary: false,
+    shrinkWrap: true,
+    slivers: [SliverList.builder(itemCount: count, itemBuilder: itemBuilder)],
+  );
+}
+
+/// A picture at its own size, or as much smaller as the room makes it, and
+/// decoded no larger than that.
+class _Picture extends StatelessWidget {
+  const _Picture({required this.path});
+
+  final String path;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ThemeScope.of(context);
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
+    return Align(
+      alignment: Alignment.topLeft,
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: _pictureHeight),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(ShellRadii.control),
+          child: Image(
+            image: ResizeImage(
+              FileImage(File(path)),
+              width: (kHistoryFloatWidth * dpr).round(),
+              height: (_pictureHeight * dpr).round(),
+              policy: ResizeImagePolicy.fit,
+            ),
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.medium,
+            gaplessPlayback: true,
+            errorBuilder: (context, _, _) => ShellIcon(
+              ShellGlyph.image,
+              size: 28,
+              color: theme.popupForeground.withValues(alpha: 0.3),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -316,9 +425,6 @@ class _Thumbnail extends StatelessWidget {
   }
 }
 
-/// How many of a copied-files entry's paths are laid out.
-const int _previewFiles = 50;
-
 /// The files of a copied-files entry, by path. A single picture is drawn as
 /// itself.
 class _FileList extends StatelessWidget {
@@ -331,34 +437,19 @@ class _FileList extends StatelessWidget {
     final theme = ThemeScope.of(context);
     if (paths.length == 1 &&
         fileKindForPath(paths.single) == ClipboardFileKind.image) {
-      return Row(
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Capped, or a panorama would squeeze its own name off the card.
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 240),
-            child: _Thumbnail(path: paths.single),
-          ),
-          const SizedBox(width: 10),
-          Expanded(child: _fileRow(theme, paths.single)),
+          Flexible(child: _Picture(path: paths.single)),
+          const SizedBox(height: 10),
+          _fileRow(theme, paths.single),
         ],
       );
     }
-    final rest = paths.length - _previewFiles;
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final path in paths.take(_previewFiles)) _fileRow(theme, path),
-          if (rest > 0)
-            Text(
-              '$rest more',
-              style: TextStyle(
-                fontSize: ShellFontSizes.secondary,
-                color: theme.muted,
-              ),
-            ),
-        ],
-      ),
+    return _LazyColumn(
+      count: paths.length,
+      itemBuilder: (context, index) => _fileRow(theme, paths[index]),
     );
   }
 
@@ -387,8 +478,6 @@ class _FileList extends StatelessWidget {
           Expanded(
             child: Text(
               path,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: ShellFontSizes.body,
                 color: theme.popupForeground,
