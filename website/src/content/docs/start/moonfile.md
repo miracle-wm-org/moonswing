@@ -28,8 +28,8 @@ Name a folder to open it there: `moonfile ~/Downloads`.
 
 The sidebar lists your folders, the places you pinned, the Trash, and the drives and volumes
 you have mounted. The path bar's crumbs go up; click beside them, or press `Ctrl+L`, to type a
-path. Type in the search field (`Ctrl+F`) to filter the folder you are in, or press
-`Ctrl+Shift+F` to [look in every folder](#search-everywhere).
+path. Type in the search field (`Ctrl+F`) to filter the folder you are in, or switch it to
+**Everywhere** (`Ctrl+Shift+F`) to [look in every folder](#search-everywhere).
 
 | Key | Does |
 |---|---|
@@ -58,14 +58,15 @@ The grid and list views, the sort order and the pinned places are remembered.
 
 ## Search everywhere
 
-`Ctrl+Shift+F` looks for a name in every folder on the computer, starting with your home
+`Ctrl+Shift+F`, or **Everywhere** in the search field, looks for a name in every folder on the computer, starting with your home
 folder. Whatever you had typed into the search field is what it looks for, and a search of a
 folder that finds nothing offers **Search everywhere** too. Every word you type has to be in
 the name, in any order.
 
 Results arrive as they are found, best match first, each with the folder it is in — click a
 column to sort by it instead. Open, rename, copy, drag or trash them where they are, or
-right-click one for **Open containing folder**. `Escape` goes back to the folder you were in,
+right-click one for **Open containing folder**. `Ctrl+F`, or **Folder** in the search field,
+looks for the same words in only the folder you were in; `Escape` goes back to the folder you were in,
 and Back from a folder you opened returns to the results.
 
 Hidden files are searched only while they are shown (`Ctrl+H`). Network shares and the

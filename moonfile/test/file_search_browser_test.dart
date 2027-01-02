@@ -14,6 +14,7 @@ import 'package:moonfile/browser/file_browser.dart';
 import 'package:moonfile/files/file_search.dart';
 import 'package:moonfile/files/prefs.dart';
 import 'package:moonfile/picker/file_picker_request.dart';
+import 'package:moonswing_host/moonswing_host.dart';
 
 import 'browser_harness.dart';
 
@@ -39,6 +40,29 @@ void main() {
   List<String> shown() => [for (final entry in controller.visible) entry.name];
 
   Finder row(String relative) => find.byKey(ValueKey(fixture.p(relative)));
+
+  /// One side of the switch in the search field.
+  Finder scope(String label) => find.descendant(
+    of: find.byType(MoonswingSearchScopes<bool>),
+    matching: find.text(label),
+  );
+
+  /// [label] anywhere but in that switch.
+  Finder columnHeader(String label) => find.byWidgetPredicate(
+    (widget) =>
+        widget is Text &&
+        widget.data == label &&
+        !scope(label).evaluate().any((found) => found.widget == widget),
+  );
+
+  bool everywhereLit(WidgetTester tester) => tester
+      .widget<MoonswingSearchScopes<bool>>(
+        find.byType(MoonswingSearchScopes<bool>),
+      )
+      .selected;
+
+  EditableText field(WidgetTester tester) =>
+      tester.widget<EditableText>(find.byType(EditableText).first);
 
   Future<void> searchEverywhere(WidgetTester tester) async {
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
@@ -78,7 +102,7 @@ void main() {
     expect(fixture.searches.single.showHidden, isFalse);
     // A list, whichever view the folders are in, saying where it was found.
     expect(controller.viewMode, FileViewMode.grid);
-    expect(find.text('Folder'), findsOneWidget);
+    expect(columnHeader('Folder'), findsOneWidget);
     expect(find.text('~/Documents'), findsOneWidget);
     expect(find.text('Search for “plan”'), findsOneWidget);
     expect(browserSummary(controller), '1 found');
@@ -127,6 +151,72 @@ void main() {
           .text,
       'plan',
     );
+  });
+
+  testWidgets('Ctrl+F brings a search of the disk back to its folder', (
+    tester,
+  ) async {
+    await open(tester);
+    await searchEverywhere(tester);
+    expect(everywhereLit(tester), isTrue);
+    await type(tester, 'notes');
+    await withControl(
+      tester,
+      () => tester.sendKeyEvent(LogicalKeyboardKey.keyF),
+    );
+    expect(controller.inSearch, isFalse);
+    expect(everywhereLit(tester), isFalse);
+    expect(controller.location, fixture.home);
+    // For the same words, which the field still holds.
+    expect(controller.query, 'notes');
+    expect(shown(), ['notes.txt']);
+    expect(field(tester).controller.text, 'notes');
+    expect(field(tester).focusNode.hasFocus, isTrue);
+  });
+
+  testWidgets('the switch in the field is the two shortcuts', (tester) async {
+    await open(tester);
+    await type(tester, 'plan');
+    expect(shown(), isEmpty);
+
+    // A corner, since a label's middle is hit whatever is around it.
+    await tester.tapAt(
+      tester.getTopLeft(
+            find.ancestor(
+              of: scope('Everywhere'),
+              matching: find.byType(MoonswingHoverRegion),
+            ),
+          ) +
+          const Offset(2, 2),
+    );
+    await settle(tester);
+    expect(controller.inSearch, isTrue);
+    expect(everywhereLit(tester), isTrue);
+    expect(shown(), ['plan.md']);
+    expect(field(tester).focusNode.hasFocus, isTrue);
+
+    await tester.tap(scope('Folder'));
+    await settle(tester);
+    expect(controller.inSearch, isFalse);
+    expect(everywhereLit(tester), isFalse);
+    expect(controller.query, 'plan');
+    expect(shown(), isEmpty);
+    expect(field(tester).focusNode.hasFocus, isTrue);
+  });
+
+  testWidgets('a search with no folder behind it comes back to home', (
+    tester,
+  ) async {
+    controller = fixture.controller(location: searchLocation('report'));
+    await pumpBrowser(
+      tester,
+      fixture.host,
+      FileBrowser(controller: controller),
+    );
+    await tester.tap(scope('Folder'));
+    await settle(tester);
+    expect(controller.location, fixture.home);
+    expect(shown(), ['report.pdf']);
   });
 
   testWidgets('nothing found says so, and says what was not looked at', (

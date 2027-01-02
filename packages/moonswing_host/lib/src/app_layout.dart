@@ -152,16 +152,19 @@ class MoonswingAppHeader extends StatelessWidget {
       padding: kMoonswingAppHeaderPadding,
       child: Row(
         children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: MoonswingFontSizes.title,
-              fontFamily: theme.fontFamily,
-              fontWeight: FontWeight.w600,
-              color: theme.popupForeground,
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: MoonswingFontSizes.title,
+                fontFamily: theme.fontFamily,
+                fontWeight: FontWeight.w600,
+                color: theme.popupForeground,
+              ),
             ),
           ),
-          const Spacer(),
           ?trailing,
         ],
       ),

@@ -228,6 +228,7 @@ class ShellMoonswingHost extends MoonswingHost {
         theme: ThemeScope.of(context),
         hint: spec.hint,
         onChanged: spec.onChanged,
+        trailing: spec.trailing,
       );
 
   @override

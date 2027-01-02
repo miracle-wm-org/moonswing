@@ -404,7 +404,8 @@ class MoonswingPopupCard extends StatelessWidget {
       MoonswingHost.of(context).popupCard(context, this);
 }
 
-/// A search field: a magnifier, the text, and a clear button.
+/// A search field: a magnifier, the text, and a clear button — with
+/// [trailing], where there is one, inside the field's far end.
 class MoonswingSearchField extends StatelessWidget {
   const MoonswingSearchField({
     super.key,
@@ -412,12 +413,16 @@ class MoonswingSearchField extends StatelessWidget {
     required this.focusNode,
     required this.hint,
     required this.onChanged,
+    this.trailing,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
   final String hint;
   final ValueChanged<String> onChanged;
+
+  /// What the search itself is switched by: a `MoonswingSearchScopes`.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) =>

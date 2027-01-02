@@ -1277,7 +1277,10 @@ class StandaloneSearchField extends StatelessWidget {
       listenable: spec.focusNode,
       builder: (context, child) => Container(
         height: 34,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        padding: EdgeInsets.only(
+          left: 10,
+          right: spec.trailing == null ? 10 : 4,
+        ),
         decoration: BoxDecoration(
           color: theme.controlSurface,
           borderRadius: BorderRadius.circular(MoonswingRadii.control),
@@ -1318,6 +1321,10 @@ class StandaloneSearchField extends StatelessWidget {
                     ),
                   ),
           ),
+          if (spec.trailing case final trailing?) ...[
+            const SizedBox(width: 4),
+            trailing,
+          ],
         ],
       ),
     );

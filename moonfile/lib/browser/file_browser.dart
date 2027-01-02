@@ -32,6 +32,12 @@ import 'package:moonfile/picker/file_picker_request.dart';
 /// sidebar folds to its icons.
 const double kBrowserMinBodyWidth = 420;
 
+/// How wide the search field is, and how wide where the window is narrower
+/// than [_kNarrowHeader] — room for the title is what it gives up.
+const double _kSearchWidth = 340;
+const double _kNarrowSearchWidth = 280;
+const double _kNarrowHeader = 620;
+
 class FileBrowser extends StatefulWidget {
   const FileBrowser({
     super.key,
@@ -905,10 +911,15 @@ class FileBrowserState extends State<FileBrowser> {
     );
   }
 
-  /// Ctrl+Shift+F: the search field, looking in every folder rather than
-  /// this one — for whatever it already holds, when it holds something.
-  void _searchEverywhere() {
-    if (!_controller.inSearch) _controller.searchEverywhere(_search.text);
+  /// The search field, looking in every folder (Ctrl+Shift+F) or only in
+  /// this one (Ctrl+F) — for whatever it already holds, when it holds
+  /// something. The switch in the field is the same two.
+  void _searchIn({required bool everywhere}) {
+    if (everywhere != _controller.inSearch) {
+      everywhere
+          ? _controller.searchEverywhere(_search.text)
+          : _controller.searchHere();
+    }
     _focusSearch();
   }
 
@@ -931,7 +942,7 @@ class FileBrowserState extends State<FileBrowser> {
     final shift = keys.isShiftPressed;
     final alt = keys.isAltPressed;
     if (control && key == LogicalKeyboardKey.keyF) {
-      shift ? _searchEverywhere() : _focusSearch();
+      _searchIn(everywhere: shift);
       return KeyEventResult.handled;
     }
     if (control && key == LogicalKeyboardKey.keyL) {
@@ -1103,6 +1114,32 @@ class FileBrowserState extends State<FileBrowser> {
     ),
   );
 
+  Widget _searchField() => ValueListenableBuilder<bool>(
+    valueListenable: _everywhere,
+    builder: (context, everywhere, _) => MoonswingSearchField(
+      controller: _search,
+      focusNode: _searchFocus,
+      hint: everywhere ? 'Search everywhere' : 'Search this folder',
+      onChanged: (text) => _controller.query = text,
+      trailing: MoonswingSearchScopes<bool>(
+        scopes: const [
+          MoonswingSearchScope(
+            value: false,
+            label: 'Folder',
+            tooltip: 'Search this folder (Ctrl+F)',
+          ),
+          MoonswingSearchScope(
+            value: true,
+            label: 'Everywhere',
+            tooltip: 'Search every folder (Ctrl+Shift+F)',
+          ),
+        ],
+        selected: everywhere,
+        onSelected: (everywhere) => _searchIn(everywhere: everywhere),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final request = _request;
@@ -1157,20 +1194,14 @@ class FileBrowserState extends State<FileBrowser> {
           Positioned.fill(
             child: MoonswingAppScaffold(
               minBodyWidth: kBrowserMinBodyWidth,
-              header: MoonswingAppHeader(
-                title: request?.effectiveTitle ?? widget.title,
-                trailing: SizedBox(
-                  width: 240,
-                  child: ValueListenableBuilder<bool>(
-                    valueListenable: _everywhere,
-                    builder: (context, everywhere, _) => MoonswingSearchField(
-                      controller: _search,
-                      focusNode: _searchFocus,
-                      hint: everywhere
-                          ? 'Search everywhere'
-                          : 'Search this folder',
-                      onChanged: (text) => _controller.query = text,
-                    ),
+              header: LayoutBuilder(
+                builder: (context, constraints) => MoonswingAppHeader(
+                  title: request?.effectiveTitle ?? widget.title,
+                  trailing: SizedBox(
+                    width: constraints.maxWidth < _kNarrowHeader
+                        ? _kNarrowSearchWidth
+                        : _kSearchWidth,
+                    child: _searchField(),
                   ),
                 ),
               ),

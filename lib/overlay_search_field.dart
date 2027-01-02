@@ -32,6 +32,7 @@ class OverlaySearchField extends StatefulWidget {
     required this.hint,
     required this.onChanged,
     this.icon = ShellGlyph.search,
+    this.trailing,
   });
 
   final TextEditingController controller;
@@ -47,6 +48,9 @@ class OverlaySearchField extends StatefulWidget {
   /// The glyph at the leading edge.
   final ShellGlyph icon;
 
+  /// Inside the field's far end: what the search itself is switched by.
+  final Widget? trailing;
+
   @override
   State<OverlaySearchField> createState() => _OverlaySearchFieldState();
 }
@@ -58,7 +62,11 @@ class _OverlaySearchFieldState extends State<OverlaySearchField> {
   Widget build(BuildContext context) {
     final theme = widget.theme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      // A control inside is taller than the text, so the field gives up some
+      // of its padding rather than growing by it.
+      padding: widget.trailing == null
+          ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
+          : const EdgeInsets.fromLTRB(12, 7, 7, 7),
       decoration: BoxDecoration(
         color: theme.controlSurface,
         borderRadius: BorderRadius.circular(ShellRadii.card),
@@ -120,6 +128,10 @@ class _OverlaySearchFieldState extends State<OverlaySearchField> {
               ),
             ),
           ),
+          if (widget.trailing case final trailing?) ...[
+            const SizedBox(width: 8),
+            trailing,
+          ],
         ],
       ),
     );

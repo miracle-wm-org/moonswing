@@ -272,13 +272,15 @@ class FileBrowserController extends ChangeNotifier {
     return _go(next, select: select);
   }
 
-  Future<void> back() {
+  Future<void> back() => _stepBack();
+
+  Future<void> _stepBack({String query = ''}) {
     if (_back.isEmpty) return Future.value();
     final previous = _location;
     _forward.add(previous);
     // Coming back out of a folder leaves it selected, so a wrong turn is
     // one key press from the right one.
-    return _go(_back.removeLast(), select: previous);
+    return _go(_back.removeLast(), select: previous, query: query);
   }
 
   Future<void> forward() {
@@ -299,11 +301,11 @@ class FileBrowserController extends ChangeNotifier {
     );
   }
 
-  Future<void> _go(String location, {String? select}) {
+  Future<void> _go(String location, {String? select, String query = ''}) {
     _location = location;
     _entries = const [];
     _error = null;
-    _query = '';
+    _query = query;
     _typing?.cancel();
     _pendingSelection = select == null ? null : [select];
     selection.clear();
@@ -536,6 +538,18 @@ class FileBrowserController extends ChangeNotifier {
   Future<void> endSearch() {
     if (!inSearch) return Future.value();
     return canGoBack ? back() : open(home);
+  }
+
+  /// Looks for the same words in only the folder the search was started
+  /// from: [searchEverywhere] the other way round.
+  Future<void> searchHere() {
+    if (!inSearch) return Future.value();
+    final words = query;
+    if (canGoBack) return _stepBack(query: words);
+    // Opened at a search, so there is no folder behind it.
+    _back.add(_location);
+    _forward.clear();
+    return _go(home, query: words);
   }
 
   /// The words changed under a search: the place is the same place, so no
