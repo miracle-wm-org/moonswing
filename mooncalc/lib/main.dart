@@ -1,12 +1,12 @@
-// Mooncalc: calculations, unit conversions and number bases, as an app of its
-// own.
+// Mooncalc: calculations, unit conversions, number bases and times, as an app of
+// its own.
 //
 // The arithmetic is `lib/calc/`, which the shell's launcher answers the same
 // queries from — so `5 km to mi` comes to the same thing in either. The shell
 // need not be running; its theme is read from `~/.config/moonswing/` and
 // followed as it changes.
 //
-// `mooncalc converter` (or `scientific`, `programmer`) opens on that page.
+// `mooncalc converter` (or `scientific`, `programmer`, `time`) opens on that page.
 
 import 'package:flutter/widgets.dart';
 import 'package:moonswing_host/moonswing_host.dart';

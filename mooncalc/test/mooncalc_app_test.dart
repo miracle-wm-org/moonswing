@@ -1,5 +1,5 @@
-// The app: the window and its four pages, the calculator's field, tape and
-// keypad, the converter and the number bases, and copying any answer.
+// The app: the window and its five pages, the calculator's field, tape and
+// keypad, the converter, the number bases and the times, and copying any answer.
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
@@ -12,6 +12,7 @@ import 'package:mooncalc/calc/expression.dart';
 import 'package:mooncalc/calculator/calculator_page.dart';
 import 'package:mooncalc/calculator/keypad.dart';
 import 'package:mooncalc/programmer/programmer_page.dart';
+import 'package:mooncalc/time/time_page.dart';
 
 /// The standalone host, except that copying is written down rather than done.
 class RecordingHost extends StandaloneMoonswingHost {
@@ -84,7 +85,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('a window of four pages, opening on the calculator', (
+  testWidgets('a window of five pages, opening on the calculator', (
     tester,
   ) async {
     await pumpApp(tester);
@@ -327,6 +328,122 @@ void main() {
     expect(find.text('Not a whole number in hexadecimal.'), findsOneWidget);
   });
 
+  group('the time page', () {
+    final field = find.descendant(
+      of: find.byType(TimePage),
+      matching: find.byType(EditableText),
+    );
+
+    testWidgets('says a time in every form, and copies one', (tester) async {
+      await pumpApp(
+        tester,
+        page: MooncalcPage.time,
+        size: const Size(900, 1500),
+      );
+      await tester.enterText(field, '1700000000000');
+      await tester.pump();
+      expect(find.text('Read as: Unix milliseconds.'), findsOneWidget);
+      expect(find.text('Tue 14 Nov 2023, 22:13:20 UTC'), findsOneWidget);
+      expect(find.text('133444736000000000'), findsOneWidget);
+
+      final row = find.ancestor(
+        of: find.text('133444736000000000'),
+        matching: find.byType(Row),
+      );
+      await tester.tap(
+        find.descendant(
+          of: row.first,
+          matching: find.byType(MoonswingIconButton),
+        ),
+      );
+      await tester.pump();
+      expect(host.copied, ['133444736000000000']);
+
+      await tester.enterText(field, 'teatime');
+      await tester.pump();
+      expect(find.text('Not a time Mooncalc can read.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+    });
+
+    testWidgets('moves a time between zones found by typing', (tester) async {
+      await pumpApp(
+        tester,
+        page: MooncalcPage.time,
+        size: const Size(900, 1500),
+      );
+      await tester.enterText(field, '2027-01-02 09:00');
+      await tester.pump();
+
+      Future<void> pick(int dropdown, String typed, String label) async {
+        await tester.tap(
+          find.byWidgetPredicate((w) => w is MoonswingDropdown).at(dropdown),
+        );
+        await tester.pump();
+        await tester.pump();
+        await tester.enterText(find.byType(EditableText).last, typed);
+        await tester.pump();
+        await tester.tap(find.text(label));
+        await tester.pump();
+      }
+
+      await pick(1, 'new york', 'New York — America');
+      await pick(2, 'tokyo', 'Tokyo — Asia');
+      expect(
+        find.text('Sat 2 Jan 2027, 23:00:00 JST (+09:00)'),
+        findsOneWidget,
+      );
+      expect(find.text('2027-01-02T14:00:00Z'), findsOneWidget);
+    });
+
+    testWidgets('switching the format keeps the time', (tester) async {
+      await pumpApp(
+        tester,
+        page: MooncalcPage.time,
+        size: const Size(900, 1500),
+      );
+      await tester.enterText(field, '1700000000');
+      await tester.pump();
+      await tester.tap(
+        find.byWidgetPredicate((w) => w is MoonswingDropdown).first,
+      );
+      await tester.pump();
+      await tester.enterText(find.byType(EditableText).last, 'filetime');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(
+        tester.widget<EditableText>(field).controller.text,
+        '133444736000000000',
+      );
+      expect(find.text('Tue 14 Nov 2023, 22:13:20 UTC'), findsOneWidget);
+    });
+
+    testWidgets('ticks each second, and only while it shows', (tester) async {
+      var now = DateTime.utc(2027, 1, 2, 9, 0, 0, 250);
+      Widget page({required bool active}) => MoonswingStandaloneApp(
+        title: '',
+        settings: ValueNotifier(MoonswingSettings.defaults),
+        host: const StandaloneMoonswingHost(),
+        child: Overlay.wrap(
+          child: TimePage(active: active, clock: () => now),
+        ),
+      );
+      await tester.pumpWidget(page(active: true));
+      expect(find.text('1798880400'), findsWidgets);
+      now = DateTime.utc(2027, 1, 2, 9, 0, 1, 3);
+      await tester.pump(const Duration(milliseconds: 750));
+      expect(find.text('1798880401003'), findsOneWidget);
+
+      await tester.pumpWidget(page(active: false));
+      await tester.pump();
+      now = DateTime.utc(2027, 1, 2, 9, 0, 2);
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text('1798880402000'), findsNothing);
+      await tester.pumpWidget(page(active: true));
+      await tester.pump();
+      expect(find.text('1798880402000'), findsOneWidget);
+    });
+  });
+
   testWidgets('the mouse\'s back button steps back through the pages', (
     tester,
   ) async {
@@ -343,6 +460,7 @@ void main() {
   test('a page is named on the command line by its name', () {
     expect(MooncalcPage.named('converter'), MooncalcPage.converter);
     expect(MooncalcPage.named('Programmer'), MooncalcPage.programmer);
+    expect(MooncalcPage.named('time'), MooncalcPage.time);
     expect(MooncalcPage.named('nope'), isNull);
   });
 

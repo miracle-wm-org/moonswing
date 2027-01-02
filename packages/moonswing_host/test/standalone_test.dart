@@ -214,7 +214,9 @@ void main() {
     addTearDown(gesture.removePointer);
     final button = find.byType(MoonswingIconButton);
     await gesture.moveTo(tester.getCenter(button));
-    await tester.pump(kMoonswingTooltipDelay + const Duration(milliseconds: 50));
+    await tester.pump(
+      kMoonswingTooltipDelay + const Duration(milliseconds: 50),
+    );
 
     final tip = tester.getRect(find.text('Quit'));
     final target = tester.getRect(button);
@@ -376,5 +378,74 @@ void main() {
         (fontAwesomeOf(glyph).codePoint, fontAwesomeOf(glyph).fontFamily),
     };
     expect(faces, hasLength(MoonswingGlyph.values.length));
+  });
+
+  testWidgets('a long dropdown is filtered, and opens where there is room', (
+    tester,
+  ) async {
+    final settings = ValueNotifier(MoonswingSettings.defaults);
+    addTearDown(settings.dispose);
+    String? chosen;
+    Widget app(Alignment place, int count) => MoonswingStandaloneApp(
+      title: '',
+      settings: settings,
+      host: const StandaloneMoonswingHost(),
+      child: Overlay.wrap(
+        child: Align(
+          alignment: place,
+          child: SizedBox(
+            width: 200,
+            child: MoonswingDropdown<String>(
+              items: [
+                for (var i = 0; i < count; i++)
+                  MoonswingDropdownItem(value: '$i', label: 'Choice $i'),
+              ],
+              selected: null,
+              onSelected: (value) => chosen = value,
+            ),
+          ),
+        ),
+      ),
+    );
+    final trigger = find.byWidgetPredicate((w) => w is MoonswingDropdown);
+
+    // Short: no field.
+    await tester.pumpWidget(app(Alignment.topLeft, 3));
+    await tester.tap(trigger);
+    await tester.pump();
+    expect(find.byType(EditableText), findsNothing);
+    await tester.tap(find.text('Choice 2'));
+    await tester.pump();
+    expect(chosen, '2');
+
+    // At the foot of the window: over its trigger, only what shows built.
+    await tester.pumpWidget(app(Alignment.bottomLeft, 400));
+    await tester.tap(trigger);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Choice 399'), findsNothing);
+    final field = find.byType(EditableText);
+    expect(tester.widget<EditableText>(field).focusNode.hasFocus, isTrue);
+    expect(
+      tester.getRect(find.text('Choice 0')).bottom,
+      lessThan(tester.getRect(trigger).top),
+    );
+    await tester.enterText(field, 'CHOICE 399');
+    await tester.pump();
+    await tester.tap(find.text('Choice 399'));
+    await tester.pump();
+    expect(chosen, '399');
+    expect(field, findsNothing);
+
+    // Nothing matching says so, and Escape closes it.
+    await tester.tap(trigger);
+    await tester.pump();
+    await tester.pump();
+    await tester.enterText(field, 'nope');
+    await tester.pump();
+    expect(find.text('No matches.'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(field, findsNothing);
   });
 }

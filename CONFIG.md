@@ -761,7 +761,7 @@ calculation, a conversion (`5 km to mi`) or a number base (`255 in hex`).
 - Escape clears the field, then closes the calculator.
 
 No settings, and not in the default layout: add `"calculator"` to a panel. The
-scientific keys, the converter and the programmer page are in the Mooncalc app.
+scientific keys, the converter, the programmer page and the time page are in the Mooncalc app.
 
 ### Clipboard
 

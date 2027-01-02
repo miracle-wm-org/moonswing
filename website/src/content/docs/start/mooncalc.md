@@ -1,6 +1,6 @@
 ---
 title: Mooncalc
-description: Calculations, unit conversions and number bases — the launcher's answers, in a window.
+description: Calculations, unit conversions, number bases and times — the launcher's answers, in a window.
 sidebar:
   order: 11
 ---
@@ -54,11 +54,24 @@ many bits it takes and the word it fits in. Type it in the base chosen above the
 a prefix — `0x`, `0b`, `0o` — in any. Switching the base rewrites what is typed in it. Each copy
 button copies the number with its prefix.
 
+## Time
+
+**Now** is the current time — local, UTC, ISO 8601, Unix seconds and milliseconds, and the ISO
+week — ticking as you watch.
+
+**Convert** takes a time in one form and lists it in all the others: readable, ISO 8601, RFC 2822,
+Unix seconds to nanoseconds, Julian date, Windows FILETIME, .NET ticks, NTP and Apple seconds. Type
+a Unix time or a date such as `2027-01-02 15:04`; **Automatic** works out which it is, and **Read
+as** names it when it cannot. The clock button fills in the time now.
+
+To move between time zones, pick the one the time is **from** and the one it goes **to**. A time
+that says its own offset (`2027-01-02T15:04:05+01:00`) keeps it.
+
 ## Install and run
 
 It comes with the [snap](../install/): start **Mooncalc** from your launcher, or run `mooncalc`
 (`moonswing.mooncalc` if the install script could not add the alias). `mooncalc scientific`,
-`mooncalc converter` or `mooncalc programmer` opens on that page.
+`mooncalc converter`, `mooncalc programmer` or `mooncalc time` opens on that page.
 
 From source, `make install` installs it beside the shell (see [Build from source](../build/));
 on its own:

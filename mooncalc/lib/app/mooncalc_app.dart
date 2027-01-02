@@ -1,5 +1,5 @@
-// Mooncalc's window: the calculator, plain and scientific, the converter and the number bases,
-// filling a `MoonswingStandaloneApp` drawn through the standalone host in the
+// Mooncalc's window: the calculator, plain and scientific, the converter, the
+// number bases and the times, filling a `MoonswingStandaloneApp` drawn through the standalone host in the
 // shell's theme.
 
 import 'package:flutter/widgets.dart';
@@ -10,13 +10,15 @@ import 'package:mooncalc/calculator/calculator_page.dart';
 import 'package:mooncalc/calculator/calculator_session.dart';
 import 'package:mooncalc/converter/converter_page.dart';
 import 'package:mooncalc/programmer/programmer_page.dart';
+import 'package:mooncalc/time/time_page.dart';
 
 /// Mooncalc's pages, in its sidebar's order.
 enum MooncalcPage {
   calculator('Calculator', MoonswingGlyph.equals),
   scientific('Scientific', MoonswingGlyph.function),
   converter('Converter', MoonswingGlyph.swap),
-  programmer('Programmer', MoonswingGlyph.code);
+  programmer('Programmer', MoonswingGlyph.code),
+  time('Time', MoonswingGlyph.clock);
 
   const MooncalcPage(this.label, this.glyph);
 
@@ -131,6 +133,7 @@ class _MooncalcHomeState extends State<MooncalcHome> {
               MooncalcPage.calculator || MooncalcPage.scientific => 0,
               MooncalcPage.converter => 1,
               MooncalcPage.programmer => 2,
+              MooncalcPage.time => 3,
             },
             children: [
               CalculatorPage(
@@ -142,6 +145,7 @@ class _MooncalcHomeState extends State<MooncalcHome> {
               ),
               const ConverterPage(),
               const ProgrammerPage(),
+              TimePage(active: shown == MooncalcPage.time),
             ],
           ),
         ),

@@ -6,6 +6,6 @@ Comment=Calculations, unit conversions and number bases
 Exec=@BINDIR@/mooncalc
 Icon=org.moonswing.Mooncalc
 Categories=Utility;Calculator;
-Keywords=calculator;calc;math;convert;units;conversion;hex;binary;
+Keywords=calculator;calc;math;convert;units;conversion;hex;binary;time;unix;timestamp;epoch;
 StartupWMClass=org.moonswing.Mooncalc
 Terminal=false
