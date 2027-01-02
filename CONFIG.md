@@ -551,11 +551,12 @@ silenced, and plays once for a burst.
 - **Enter** or a click opens what the notification is about — its default
   action, or the application that sent it — and closes the list. One with
   nothing to open is marked read.
-- Under the list is the selected notification in full, with **Dismiss**
+- Beside the list is the selected notification in full, with **Dismiss**
   (Delete), **Mark read** (Ctrl+R) and its own actions. Rest the pointer on a
   row to select it.
-- Above the list are **Mark all read**, the silence switch (also in the bell's
-  right-click menu; stored as `[notifications] silenced`) and the sound row.
+- Above the list is **Mark all read**. Along the bottom are the silence switch
+  (also in the bell's right-click menu; stored as `[notifications] silenced`)
+  and the sound row.
 - Marking read removes nothing. It clears the bell's count and the floating
   card. Opening the list marks nothing read.
 

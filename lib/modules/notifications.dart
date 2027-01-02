@@ -404,22 +404,17 @@ class NotificationOverlay extends StatelessWidget {
             onTap: store.markAllRead,
           ),
       ],
-      notice: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      sideBySide: true,
+      // Above the list, not inside it: with the daemon down the list is
+      // empty, and "all caught up" alone is a lie the user would act on.
+      notice: store.daemonUnavailable
+          ? NotificationDaemonBanner(theme: theme)
+          : null,
+      footer: Row(
         children: [
-          // Above the list, not inside it: with the daemon down the list is
-          // empty, and "all caught up" alone is a lie the user would act on.
-          if (store.daemonUnavailable) ...[
-            NotificationDaemonBanner(theme: theme),
-            const SizedBox(height: 8),
-          ],
-          Row(
-            children: [
-              Expanded(child: NotificationSilenceRow(theme: theme)),
-              const SizedBox(width: 8),
-              Expanded(child: NotificationSoundRow(theme: theme)),
-            ],
-          ),
+          Expanded(child: NotificationSilenceRow(theme: theme)),
+          const SizedBox(width: 8),
+          Expanded(child: NotificationSoundRow(theme: theme)),
         ],
       ),
       empty: const HistoryEmpty(
@@ -432,7 +427,8 @@ class NotificationOverlay extends StatelessWidget {
             'open what it is about.',
       ),
       rowBuilder: (context, item) => _NotificationRow(item: item, now: now),
-      previewBuilder: (context, item) => _NotificationPreview(item: item),
+      previewBuilder: (context, item) => 
+          _NotificationPreview(item: item, now: now),
       itemControls: (item, finish) => [
         HistoryControl(
           label: 'Open',
@@ -499,14 +495,29 @@ class _NotificationRow extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: HistoryRowText(
-            title: historyOneLine(item.summary),
-            detail: historyOneLine(item.body),
-            trailing: [
-              if (item.appName.isNotEmpty) item.appName,
-              formatCopiedAt(item.arrivedAt, now),
-            ].join(' · '),
-            emphasised: !item.read,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              HistoryRowText(
+                title: historyOneLine(item.summary),
+                trailing: formatCopiedAt(item.arrivedAt, now),
+                emphasised: !item.read,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                [
+                  if (item.appName.isNotEmpty) item.appName,
+                  if (item.body.isNotEmpty) historyOneLine(item.body),
+                ].join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: ShellFontSizes.secondary,
+                  color: theme.muted,
+                ),
+              ),
+            ],
           ),
         ),
       ],
@@ -516,9 +527,10 @@ class _NotificationRow extends StatelessWidget {
 
 /// The selected notification in full: a row has room for one line of it.
 class _NotificationPreview extends StatelessWidget {
-  const _NotificationPreview({required this.item});
+  const _NotificationPreview({required this.item, required this.now});
 
   final NotificationItem item;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
@@ -539,8 +551,19 @@ class _NotificationPreview extends StatelessWidget {
               color: theme.popupForeground,
             ),
           ),
+          const SizedBox(height: 2),
+          Text(
+            [
+              if (item.appName.isNotEmpty) item.appName,
+              formatCopiedAt(item.arrivedAt, now),
+            ].join(' · '),
+            style: TextStyle(
+              fontSize: ShellFontSizes.secondary,
+              color: theme.muted,
+            ),
+          ),
           if (body.isNotEmpty) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 12),
             Text(
               body,
               style: TextStyle(
@@ -559,7 +582,7 @@ class _NotificationPreview extends StatelessWidget {
 /// The overlay's "do not disturb" switch — the discoverable half of the pair the
 /// bell's right-click is the quick half of.
 ///
-/// It sits beside the sound it silences, between the search and the list.
+/// It sits beside the sound it silences, along the bottom of the overlay.
 ///
 /// Rebuilt by [NotificationOverlay]'s store listener, like
 /// [NotificationDaemonBanner] and for the same reason — the flag it renders and

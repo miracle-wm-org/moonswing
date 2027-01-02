@@ -6,6 +6,9 @@
 // acts on one entry sits under it, applied to whichever is selected. A row
 // carries no button of its own: it is one thing, and choosing it is the only
 // thing a click on it can mean.
+//
+// Side by side, the selected entry is a pane to the right of the list instead
+// of a strip under it, and its row is the tab that pane opens from.
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -35,6 +38,13 @@ const double kHistoryListHeight = 308;
 /// The selected entry in full, under the list, over one line of buttons. Fixed
 /// for the same reason; a longer entry scrolls in it.
 const double kHistoryPreviewHeight = 104;
+
+/// The card, and the search, list and entry in it, side by side.
+const double kHistorySplitCardWidth = 880;
+const double kHistorySplitHeight = 460;
+
+/// A row of two lines, for the narrower list beside a pane.
+const double kHistoryTallRowHeight = 54;
 
 /// How long the pointer rests on a row before that row is the selected one.
 ///
@@ -80,6 +90,8 @@ class HistoryOverlay<T extends Object> extends StatefulWidget {
     this.shortcuts = const {},
     required this.empty,
     this.loading = false,
+    this.sideBySide = false,
+    this.footer,
   });
 
   /// Flipped to ask for the exit; [onClosed] tears the window down after it.
@@ -106,13 +118,14 @@ class HistoryOverlay<T extends Object> extends StatefulWidget {
   /// What acts on the whole list, beside [summary].
   final List<Widget> viewControls;
 
-  /// Between those and the list: what is wrong, or a view's settings.
+  /// What is wrong: between those and the list or, [sideBySide], above both
+  /// columns.
   final Widget? notice;
 
   final Widget Function(BuildContext context, T item) rowBuilder;
   final Widget Function(BuildContext context, T item) previewBuilder;
 
-  /// What acts on the selected entry, under the list.
+  /// What acts on the selected entry, under it.
   final List<Widget> Function(T item, HistoryFinish finish) itemControls;
 
   /// Enter, or a click on a row. The overlay closes with it.
@@ -129,6 +142,13 @@ class HistoryOverlay<T extends Object> extends StatefulWidget {
 
   /// Whether [items] is still being read.
   final bool loading;
+
+  /// Puts the selected entry beside the list rather than under it, with rows
+  /// [kHistoryTallRowHeight] tall.
+  final bool sideBySide;
+
+  /// Across the bottom of the card: settings of the whole thing.
+  final Widget? footer;
 
   @override
   State<HistoryOverlay<T>> createState() => _HistoryOverlayState<T>();
@@ -251,10 +271,10 @@ class _HistoryOverlayState<T extends Object> extends State<HistoryOverlay<T>> {
     });
   }
 
-  /// A row's height: [kHistoryRowHeight], grown with the theme's type, since a
+  /// A row's height: [HistoryOverlay.sideBySide]'s or the other, grown with the theme's type, since a
   /// fixed extent would cut a large one off.
   double get _extent =>
-      kHistoryRowHeight *
+      (widget.sideBySide ? kHistoryTallRowHeight : kHistoryRowHeight) *
       math.max(1.0, MediaQuery.textScalerOf(context).scale(1));
 
   void _move(int delta) {
@@ -282,7 +302,10 @@ class _HistoryOverlayState<T extends Object> extends State<HistoryOverlay<T>> {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
-    final page = math.max(1, kHistoryListHeight ~/ _extent);
+    final listHeight = _scrollController.hasClients
+        ? _scrollController.position.viewportDimension
+        : kHistoryListHeight;
+    final page = math.max(1, listHeight ~/ _extent);
     switch (event.logicalKey) {
       case LogicalKeyboardKey.escape:
         _requestClose();
@@ -346,16 +369,12 @@ class _HistoryOverlayState<T extends Object> extends State<HistoryOverlay<T>> {
   }
 
   Widget _buildCard(ThemeConfig theme) {
-    final filtering = _query.trim().isNotEmpty;
-    final summary = filtering
-        ? '${_results.length} of ${widget.items.length}'
-        : widget.summary;
     return GestureDetector(
       // Absorbs taps, so a click inside the card does not dismiss it.
       behavior: HitTestBehavior.opaque,
       onTap: () {},
       child: SizedBox(
-        width: kLauncherCardWidth,
+        width: widget.sideBySide ? kHistorySplitCardWidth : kLauncherCardWidth,
         child: OverlayCard(
           color: theme.popupBackground,
           padding: const EdgeInsets.all(10),
@@ -363,64 +382,155 @@ class _HistoryOverlayState<T extends Object> extends State<HistoryOverlay<T>> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              OverlaySearchField(
-                controller: _searchController,
-                focusNode: _searchFocus,
-                theme: theme,
-                hint: widget.hint,
-                onChanged: _onQueryChanged,
-              ),
-              const SizedBox(height: 8),
-              // At least one button tall whether or not there is one, so the
-              // list stays put when the last of them goes.
-              ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: _controlHeight,
-                ),
-                child: Row(
-                  children: [
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        summary ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: ShellFontSizes.secondary,
-                          color: theme.muted,
-                        ),
-                      ),
-                    ),
-                    for (final control in widget.viewControls) ...[
-                      const SizedBox(width: 6),
-                      control,
-                    ],
-                  ],
-                ),
-              ),
-              if (widget.notice case final notice?) ...[
+              if (widget.sideBySide) ..._sideBySide(theme) else ..._stacked(theme),
+              if (widget.footer case final footer?) ...[
                 const SizedBox(height: 8),
-                notice,
+                Container(height: 1, color: theme.divider),
+                const SizedBox(height: 4),
+                footer,
               ],
-              const SizedBox(height: 8),
-              // Flexible, then a fixed height: one size however many rows, and
-              // less only where the output is too short for it.
-              Flexible(
-                child: SizedBox(
-                  height: kHistoryListHeight,
-                  child: _buildList(theme),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Container(height: 1, color: theme.divider),
-              const SizedBox(height: 8),
-              ValueListenableBuilder<int>(
-                valueListenable: _selected,
-                builder: (context, _, _) => _buildSelected(),
-              ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  List<Widget> _stacked(ThemeConfig theme) => [
+    _buildSearch(theme),
+    const SizedBox(height: 8),
+    _buildSummary(theme),
+    if (widget.notice case final notice?) ...[
+      const SizedBox(height: 8),
+      notice,
+    ],
+    const SizedBox(height: 8),
+    // Flexible, then a fixed height: one size however many rows, and
+    // less only where the output is too short for it.
+    Flexible(
+      child: SizedBox(height: kHistoryListHeight, child: _buildList(theme)),
+    ),
+    const SizedBox(height: 8),
+    Container(height: 1, color: theme.divider),
+    const SizedBox(height: 8),
+    // One height whatever is selected, and with nothing selected, or the card
+    // would move under the pointer.
+    SizedBox(
+      height: kHistoryPreviewHeight + 8 + _controlHeight * _scale,
+      child: _buildSelected(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+      ),
+    ),
+  ];
+
+  List<Widget> _sideBySide(ThemeConfig theme) => [
+    if (widget.notice case final notice?) ...[
+      notice,
+      const SizedBox(height: 8),
+    ],
+    Flexible(
+      // Keyed, so a notice coming or going above it does not cost the field
+      // what was typed into it.
+      key: const ValueKey('history-columns'),
+      child: SizedBox(
+        height: kHistorySplitHeight,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            IgnorePointer(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: HistoryTabPainter(
+                    scroll: _scrollController,
+                    selected: _selected,
+                    count: widget.loading ? 0 : _results.length,
+                    extent: _extent,
+                    fill: theme.accent.withValues(alpha: 0.12),
+                    line: theme.accentText.withValues(alpha: 0.7),
+                  ),
+                ),
+              ),
+            ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  flex: _listFlex,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(right: _tabGap),
+                        child: _buildSearch(theme),
+                      ),
+                      const SizedBox(height: 8),
+                      Padding(
+                        padding: const EdgeInsets.only(right: _tabGap),
+                        child: _buildSummary(theme),
+                      ),
+                      const SizedBox(height: 8),
+                      // Last, and to the column's foot: the painter measures
+                      // the list up from there.
+                      Expanded(child: _buildList(theme)),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  flex: _paneFlex,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    child: widget.items.isEmpty && !widget.loading
+                        ? widget.empty
+                        : _buildSelected(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                            ),
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  ];
+
+  Widget _buildSearch(ThemeConfig theme) => OverlaySearchField(
+    controller: _searchController,
+    focusNode: _searchFocus,
+    theme: theme,
+    hint: widget.hint,
+    onChanged: _onQueryChanged,
+  );
+
+  Widget _buildSummary(ThemeConfig theme) {
+    final summary = _query.trim().isNotEmpty
+        ? '${_results.length} of ${widget.items.length}'
+        : widget.summary;
+    // At least one button tall whether or not there is one, so the list stays
+    // put when the last of them goes.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _controlHeight),
+      child: Row(
+        children: [
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              summary ?? '',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: ShellFontSizes.secondary,
+                color: theme.muted,
+              ),
+            ),
+          ),
+          for (final control in widget.viewControls) ...[
+            const SizedBox(width: 6),
+            control,
+          ],
+        ],
       ),
     );
   }
@@ -429,7 +539,10 @@ class _HistoryOverlayState<T extends Object> extends State<HistoryOverlay<T>> {
     if (widget.loading) {
       return Center(child: LoadingIndicator(color: theme.muted, size: 18));
     }
-    if (widget.items.isEmpty) return widget.empty;
+    if (widget.items.isEmpty) {
+      // Side by side, the pane says it.
+      return widget.sideBySide ? const SizedBox.shrink() : widget.empty;
+    }
     if (_results.isEmpty) {
       return Center(
         child: Text(
@@ -455,11 +568,17 @@ class _HistoryOverlayState<T extends Object> extends State<HistoryOverlay<T>> {
             builder: (context, selected, child) => HoverRegion(
               onTap: () => _finish(() => widget.onSelect(item)),
               builder: (context, hovered) => Container(
-                margin: const EdgeInsets.symmetric(vertical: 1),
+                margin: EdgeInsets.fromLTRB(
+                  0,
+                  1,
+                  widget.sideBySide ? _tabGap : 0,
+                  1,
+                ),
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 decoration: BoxDecoration(
+                  // Side by side, the tab painted behind it is its highlight.
                   color: index == selected
-                      ? theme.surfaceHover
+                      ? (widget.sideBySide ? null : theme.surfaceHover)
                       : hovered
                       ? theme.surfaceHover.atMostAlpha(0.14)
                       : null,
@@ -474,45 +593,148 @@ class _HistoryOverlayState<T extends Object> extends State<HistoryOverlay<T>> {
     );
   }
 
-  /// The selected entry in full, over what can be done to it. One height
-  /// whatever is selected, and with nothing selected, or the card would move
-  /// under the pointer: a second line of buttons takes its room from the
-  /// preview, and any more scroll.
-  Widget _buildSelected() {
-    final item = _selectedItem;
-    final scale = math.max(1.0, MediaQuery.textScalerOf(context).scale(1));
-    return SizedBox(
-      height: kHistoryPreviewHeight + 8 + _controlHeight * scale,
-      child: item == null
-          ? null
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: Padding(
-                    // Keyed, so one entry's scroll is not the next one's.
-                    key: ValueKey(widget.idOf(item)),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: widget.previewBuilder(context, item),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: _controlHeight * scale * 2 + 6,
-                  ),
-                  child: SingleChildScrollView(
-                    child: Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: widget.itemControls(item, _finish),
-                    ),
-                  ),
-                ),
-              ],
+  double get _scale =>
+      math.max(1.0, MediaQuery.textScalerOf(context).scale(1));
+
+  /// The selected entry in full, over what can be done to it, filling a box
+  /// whose size does not follow the selection: a second line of buttons takes
+  /// its room from the preview, and any more scroll.
+  Widget _buildSelected({required EdgeInsets padding}) {
+    return ValueListenableBuilder<int>(
+      valueListenable: _selected,
+      builder: (context, _, _) {
+        final item = widget.loading ? null : _selectedItem;
+        if (item == null) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Padding(
+                // Keyed, so one entry's scroll is not the next one's.
+                key: ValueKey(widget.idOf(item)),
+                padding: padding,
+                child: widget.previewBuilder(context, item),
+              ),
             ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: widget.sideBySide ? padding : EdgeInsets.zero,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: _controlHeight * _scale * 2 + 6,
+                ),
+                child: SingleChildScrollView(
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: widget.itemControls(item, _finish),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
+}
+
+/// How the two columns share the card, side by side.
+const int _listFlex = 2;
+const int _paneFlex = 3;
+
+/// Between the list and the pane, which only the selected row's tab crosses.
+const double _tabGap = 10;
+
+/// The pane beside the list and the selected row, as one shape: a tab and the
+/// page it opens, filled together and outlined together, with no line between
+/// them. That outline is what says which row the pane is showing.
+///
+/// Painted behind both columns rather than as either's decoration, since the
+/// shape is neither's, and repainted from the scroll position and the
+/// selection with no rebuild.
+@visibleForTesting
+class HistoryTabPainter extends CustomPainter {
+  HistoryTabPainter({
+    required this.scroll,
+    required this.selected,
+    required this.count,
+    required this.extent,
+    required this.fill,
+    required this.line,
+  }) : super(repaint: Listenable.merge([scroll, selected]));
+
+  final ScrollController scroll;
+  final ValueNotifier<int> selected;
+  final int count;
+  final double extent;
+  final Color fill;
+  final Color line;
+
+  static const Radius _radius = Radius.circular(ShellRadii.card);
+
+  /// Where the pane is, in a box of [size].
+  Rect paneRect(Size size) => Rect.fromLTRB(
+    size.width * _listFlex / (_listFlex + _paneFlex),
+    0,
+    size.width,
+    size.height,
+  ).deflate(0.5);
+
+  /// The selected row as far as it is scrolled into view, reaching the pane;
+  /// null when none of it is.
+  Rect? tabRect(Size size) {
+    if (selected.value >= count || !scroll.hasClients) return null;
+    final position = scroll.position;
+    if (!position.hasPixels || !position.hasViewportDimension) return null;
+    final listTop = size.height - position.viewportDimension;
+    final rowTop = listTop + selected.value * extent - position.pixels;
+    final top = math.max(rowTop + 1, listTop) + 0.5;
+    final bottom = math.min(rowTop + extent - 1, size.height) - 0.5;
+    // Shorter than its corners, a sliver would be drawn as a spike.
+    if (bottom - top < _radius.y * 2) return null;
+    return Rect.fromLTRB(0.5, top, paneRect(size).left, bottom);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pane = paneRect(size);
+    var shape = Path()..addRRect(RRect.fromRectAndRadius(pane, _radius));
+    if (tabRect(size) case final tab?) {
+      shape = Path.combine(
+        PathOperation.union,
+        shape,
+        Path()
+          ..addRRect(
+            RRect.fromRectAndCorners(
+              // Past the pane's own corner, or a row level with it would leave
+              // a notch there.
+              Rect.fromLTRB(tab.left, tab.top, tab.right + _radius.x, tab.bottom),
+              topLeft: _radius,
+              bottomLeft: _radius,
+            ),
+          ),
+      );
+    }
+    canvas
+      ..drawPath(shape, Paint()..color = fill)
+      ..drawPath(
+        shape,
+        Paint()
+          ..color = line
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1,
+      );
+  }
+
+  @override
+  bool shouldRepaint(HistoryTabPainter old) =>
+      old.scroll != scroll ||
+      old.selected != selected ||
+      old.count != count ||
+      old.extent != extent ||
+      old.fill != fill ||
+      old.line != line;
 }
 
 const double _controlHeight = ShellSizes.iconButton + 6;
