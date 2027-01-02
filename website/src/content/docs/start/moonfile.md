@@ -47,6 +47,11 @@ path. Type in the search field (`Ctrl+F`) to filter the folder you are in, or pr
 | `Alt+Enter` | Properties |
 | `F5`, `Ctrl+R` | Read the folder again |
 
+To select several files, press beside them and drag a box over them; drag past the top or bottom
+edge to scroll. Hold `Ctrl` to add or remove what the box covers, or `Shift` to add to what is
+already selected. `Ctrl`+click and `Shift`+click select one more, and a range. Everything in the
+table and the right-click menu then acts on all of them, and dragging any one drags the lot.
+
 Right-click a file, or the empty space in a folder, for everything else: **Copy to…** and
 **Move to…**, **Duplicate**, **Copy path**, **New file**, and **Properties** — size on disk,
 permissions, and whether a file may run as a program. A copy or move that would land on a file

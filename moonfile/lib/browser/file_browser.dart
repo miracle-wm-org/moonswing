@@ -861,6 +861,7 @@ class FileBrowserState extends State<FileBrowser> {
 
   /// Backs out of one thing, and answers whether there was anything.
   bool _escape() {
+    if (_content.currentState?.cancelBand() ?? false) return true;
     if (MoonswingHost.of(context).dismissFloats(context)) return true;
     if (_float.value != null) {
       _dismissFloat();
